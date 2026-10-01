@@ -1,8 +1,13 @@
+import Joi from 'joi';
+import mongoose from 'mongoose';
 import Order from '../models/Order.js';
+import JournalEntry from '../models/JournalEntry.js';
+import AccountingAccount from '../models/AccountingAccount.js';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
 import SiteSettings from '../models/SiteSettings.js';
 import Promotion from '../models/Promotion.js';
+import Vendor from '../models/Vendor.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
@@ -10,10 +15,18 @@ import { createRazorpayOrder, verifyRazorpaySignature } from '../services/razorp
 import { validateCouponForSubtotal } from './couponController.js';
 import PromotionService from '../services/promotionService.js';
 import { notifyOrderUpdate } from '../services/orderNotificationService.js';
-import { decrementStock } from '../utils/inventoryUtils.js';
+import {
+  cancelOrderAndReleaseInventory,
+  cancelOrderReservation,
+  confirmOrderPayment,
+  createOrderWithStock,
+  getOrderReservationExpiry,
+  setOrderPaymentStatus,
+} from '../services/inventoryReservationService.js';
 import { validateCustomization } from '../utils/customizationValidation.js';
 import User from '../models/User.js';
 import { generateInvoice } from '../services/invoiceService.js';
+import { createJournalEntry, ensureDefaultAccounts, moneyRound } from '../services/accountingService.js';
 
 
 export const createOrder = asyncHandler(async (req, res) => {
@@ -42,7 +55,11 @@ export const createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Please provide a valid 6-digit postal code');
   }
 
-  const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+  const cart = await Cart.findOne({ user: req.user._id }).populate({
+    path: 'items.product',
+    select: '+costPrice',
+    populate: { path: 'collections', select: 'name slug' },
+  });
   if (!cart || cart.items.length === 0) throw new ApiError(400, 'Your cart is empty');
 
   const settings = await SiteSettings.getSingleton();
@@ -72,6 +89,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       variantName,
       quantity: item.quantity,
       price: item.priceAtAddition,
+      costPrice: item.product.costPrice || 0,
       customizations: item.customizations,
       customizationPrice: item.customizationPrice,
     };
@@ -101,6 +119,10 @@ export const createOrder = asyncHandler(async (req, res) => {
       price: item.priceAtAddition,
       categoryId: item.product.category,
       variantSku: item.variantSku,
+      collectionTags: [
+        ...(item.product.tags || []),
+        ...(item.product.collections || []).flatMap(({ name, slug }) => [name, slug]),
+      ],
     }));
 
     const evaluatedPromotions = await PromotionService.evaluatePromotions(
@@ -163,7 +185,18 @@ export const createOrder = asyncHandler(async (req, res) => {
     }
   }
 
-  const order = await Order.create({
+  // Revalidate non-payment orders before reserving stock and persisting them.
+  if (paymentMethod !== 'razorpay' && appliedPromotion) {
+    const promotion = await Promotion.findById(appliedPromotion.promotionId);
+    if (!promotion || promotion.status !== 'active' || promotion.isDeleted) {
+      throw new ApiError(400, 'Promotion is no longer available');
+    }
+    if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
+      throw new ApiError(400, 'Promotion has reached its usage limit');
+    }
+  }
+
+  const order = await createOrderWithStock({
     user: req.user._id,
     orderItems,
     shippingAddress,
@@ -181,37 +214,24 @@ export const createOrder = asyncHandler(async (req, res) => {
     whatsappCharge: whatsappSurcharge,
     taxPrice: 0,
     totalPrice,
+  }, {
+    reservationExpiresAt: paymentMethod === 'razorpay' ? getOrderReservationExpiry() : undefined,
   });
 
   if (paymentMethod === 'razorpay') {
-    const razorpayOrder = await createRazorpayOrder(totalPrice, order._id.toString());
-    order.paymentResult = { razorpayOrderId: razorpayOrder.id, status: 'created' };
-    await order.save();
+    let razorpayOrder;
+    try {
+      razorpayOrder = await createRazorpayOrder(totalPrice, order._id.toString());
+      order.paymentResult = { razorpayOrderId: razorpayOrder.id, status: 'created' };
+      await order.save();
+    } catch (error) {
+      await cancelOrderReservation(order._id, 'Payment initialization failed');
+      throw error;
+    }
 
     return res
       .status(201)
       .json(new ApiResponse(201, { order, razorpayOrder }, 'Order created, proceed to payment'));
-  }
-
-  // For WhatsApp orders, validate promotion is still applicable before finalizing
-  if (order.promotionId) {
-    const promotion = await Promotion.findById(order.promotionId);
-    if (!promotion || promotion.status !== 'active' || promotion.isDeleted) {
-      throw new ApiError(400, 'Promotion is no longer available');
-    }
-    if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
-      throw new ApiError(400, 'Promotion has reached its usage limit');
-    }
-  }
-
-  // WhatsApp orders are confirmed manually over chat — the order is already
-  // created in the database (admin sees it immediately, exactly like a
-  // Razorpay order) before we ever redirect the customer. Stock is reserved
-  // and the cart is cleared now because, like COD, placing the order IS the
-  // successful action here — there's no separate online payment step left
-  // to fail or be cancelled.
-  for (const item of orderItems) {
-    await decrementStock(item);
   }
 
   // Increment promotion usage count if promotion was applied
@@ -281,55 +301,41 @@ export const createOrder = asyncHandler(async (req, res) => {
 export const verifyPayment = asyncHandler(async (req, res) => {
   const { orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
-  const isValid = verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
-  if (!isValid) throw new ApiError(400, 'Payment verification failed');
-
   const order = await Order.findById(orderId);
   if (!order) throw new ApiError(404, 'Order not found');
+  if (order.paymentMethod !== 'razorpay' || order.paymentResult?.razorpayOrderId !== razorpayOrderId) {
+    throw new ApiError(400, 'Payment does not match this order');
+  }
+
+  const isValid = verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
+  if (!isValid) throw new ApiError(400, 'Payment verification failed');
 
   // Prevent duplicate payment verification
   if (order.isPaid) {
     return res.status(200).json(new ApiResponse(200, { order }, 'Payment already verified'));
   }
 
-  // Validate promotion is still applicable before confirming payment
-  if (order.promotionId) {
-    const promotion = await Promotion.findById(order.promotionId);
-    if (!promotion || promotion.status !== 'active' || promotion.isDeleted) {
-      throw new ApiError(400, 'Promotion is no longer available');
-    }
-    if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
-      throw new ApiError(400, 'Promotion has reached its usage limit');
-    }
-  }
-
-  order.isPaid = true;
-  order.paidAt = new Date();
-  order.orderStatus = 'confirmed';
-  order.paymentStatus = 'paid';
-  order.paymentResult = {
+  const { order: paidOrder, wasAlreadyPaid } = await confirmOrderPayment(order._id, razorpayOrderId, {
     razorpayOrderId,
     razorpayPaymentId,
     razorpaySignature,
     status: 'paid',
-  };
-  await order.save();
-
-  for (const item of order.orderItems) {
-    await decrementStock(item);
+  });
+  if (wasAlreadyPaid) {
+    return res.status(200).json(new ApiResponse(200, { order: paidOrder }, 'Payment already verified'));
   }
 
   // Increment promotion usage count if promotion was applied
-  if (order.promotionId) {
-    const promotion = await Promotion.findById(order.promotionId);
+  if (paidOrder.promotionId) {
+    const promotion = await Promotion.findById(paidOrder.promotionId);
     if (promotion) {
       await promotion.incrementUsage();
     }
   }
 
   // Clear cart only if order has a user (guest orders don't have carts)
-  if (order.user) {
-    const cart = await Cart.findOne({ user: order.user });
+  if (paidOrder.user) {
+    const cart = await Cart.findOne({ user: paidOrder.user });
     if (cart) {
       cart.items = [];
       cart.couponCode = null;
@@ -337,7 +343,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     }
   }
 
-  res.status(200).json(new ApiResponse(200, { order }, 'Payment verified successfully'));
+  res.status(200).json(new ApiResponse(200, { order: paidOrder }, 'Payment verified successfully'));
 });
 
 export const getMyOrders = asyncHandler(async (req, res) => {
@@ -346,17 +352,122 @@ export const getMyOrders = asyncHandler(async (req, res) => {
 });
 
 export const getOrderById = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id)
+  const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
+  const query = Order.findById(req.params.id)
     .populate('user', 'name email')
     .populate('orderItems.product', 'name images price discountPrice stock variants');
+  if (isAdmin) {
+    query
+      .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
+      .populate('vendor', 'name')
+      .populate('vendorPaymentAccount', 'name code');
+  }
+  const order = await query;
   if (!order) throw new ApiError(404, 'Order not found');
 
   // Guest orders (user: null) can only be accessed by admins
   const isOwner = order.user && order.user._id.toString() === req.user._id.toString();
-  const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
   if (!isOwner && !isAdmin) throw new ApiError(403, 'Not authorized to view this order');
 
   res.status(200).json(new ApiResponse(200, { order }, 'Order fetched successfully'));
+});
+
+export const updateOrderVendor = asyncHandler(async (req, res) => {
+  const schema = Joi.object({
+    vendorId: Joi.alternatives().try(Joi.string().hex().length(24), Joi.valid('', null)).required(),
+    vendorCost: Joi.number().min(0).precision(2).required(),
+  }).unknown(false);
+  const { error, value } = schema.validate(req.body);
+  if (error) throw new ApiError(400, 'Invalid vendor assignment', error.details.map((item) => item.message));
+  if (value.vendorId && value.vendorCost <= 0) throw new ApiError(400, 'Enter a vendor cost greater than zero');
+  if (!value.vendorId && value.vendorCost !== 0) throw new ApiError(400, 'Clear the vendor cost when removing the vendor');
+
+  const order = await Order.findById(req.params.id)
+    .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount');
+  if (!order) throw new ApiError(404, 'Order not found');
+  if (order.vendorPaymentStatus === 'paid') {
+    throw new ApiError(409, 'Vendor assignment cannot be changed after its payment has been posted');
+  }
+
+  const vendor = value.vendorId ? await Vendor.findOne({ _id: value.vendorId, isActive: true }) : null;
+  if (value.vendorId && !vendor) throw new ApiError(404, 'Active vendor not found');
+  order.vendor = vendor?._id || null;
+  order.vendorCost = value.vendorId ? moneyRound(value.vendorCost) : 0;
+  order.vendorPaymentStatus = 'unpaid';
+  order.vendorPaidAt = null;
+  order.vendorPaymentAccount = null;
+  await order.save();
+
+  const updated = await Order.findById(order._id)
+    .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
+    .populate('vendor', 'name');
+  res.status(200).json(new ApiResponse(200, { order: updated }, 'Order vendor updated'));
+});
+
+export const recordOrderVendorPayment = asyncHandler(async (req, res) => {
+  const schema = Joi.object({
+    entryDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    paymentAccount: Joi.string().hex().length(24).required(),
+  }).unknown(false);
+  const { error, value } = schema.validate(req.body);
+  if (error) throw new ApiError(400, 'Invalid vendor payment details', error.details.map((item) => item.message));
+  const validatedDate = new Date(`${value.entryDate}T00:00:00Z`);
+  if (Number.isNaN(validatedDate.getTime()) || validatedDate.toISOString().slice(0, 10) !== value.entryDate) {
+    throw new ApiError(400, 'Provide a valid vendor payment date');
+  }
+  const parsedDate = new Date(`${value.entryDate}T00:00:00+05:30`);
+
+  const session = await mongoose.startSession();
+  let updatedOrder;
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findById(req.params.id)
+        .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
+        .populate({ path: 'vendor', select: 'name', options: { session } })
+        .session(session);
+      if (!order) throw new ApiError(404, 'Order not found');
+      if (!order.vendor || order.vendorCost <= 0) throw new ApiError(400, 'Assign a vendor and cost before recording payment');
+      if (order.vendorPaymentStatus === 'paid') throw new ApiError(409, 'Vendor payment has already been recorded');
+
+      const paymentAccount = await AccountingAccount.findOne({
+        _id: value.paymentAccount,
+        type: 'asset',
+        isActive: true,
+      }).session(session);
+      if (!paymentAccount) throw new ApiError(400, 'Choose an active cash or bank account');
+
+      const accounts = await ensureDefaultAccounts(session);
+      const expenseAccount = accounts.find((account) => account.systemCode === 'operating_expenses');
+      if (!expenseAccount) throw new Error('Default operating expenses account is unavailable');
+      const amount = moneyRound(order.vendorCost);
+      await createJournalEntry({
+        entryDate: parsedDate,
+        description: `Vendor payment to ${order.vendor.name} for order #${order._id.toString().slice(-8).toUpperCase()}`,
+        sourceType: 'expense',
+        sourceId: order._id.toString(),
+        sourceKey: `vendor-payment:${order._id}`,
+        lines: [
+          { account: expenseAccount._id, debit: amount },
+          { account: paymentAccount._id, credit: amount },
+        ],
+        createdBy: req.user._id,
+        session,
+      });
+      order.vendorPaymentStatus = 'paid';
+      order.vendorPaidAt = parsedDate;
+      order.vendorPaymentAccount = paymentAccount._id;
+      await order.save({ session });
+      updatedOrder = order;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  const order = await Order.findById(updatedOrder._id)
+    .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
+    .populate('vendor', 'name')
+    .populate('vendorPaymentAccount', 'name code');
+  res.status(201).json(new ApiResponse(201, { order }, 'Vendor payment recorded as an expense'));
 });
 
 export const getAllOrders = asyncHandler(async (req, res) => {
@@ -394,18 +505,29 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { order }, 'Order status unchanged'));
   }
 
-  // Handle cancellation - restore stock
-  if (orderStatus === 'cancelled' && previousStatus !== 'cancelled') {
-    for (const item of order.orderItems) {
-      if (item.variantSku) {
-        await Product.updateOne(
-          { _id: item.product, 'variants.sku': item.variantSku },
-          { $inc: { 'variants.$.stock': item.quantity } }
-        );
-      } else {
-        await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });
-      }
+  if (orderStatus === 'cancelled') {
+    const { order: cancelledOrder, previousStatus: actualPreviousStatus } =
+      await cancelOrderAndReleaseInventory(order._id, {
+        cancelReason: req.body.cancelReason || '',
+        changedBy: req.user._id,
+      });
+    if (actualPreviousStatus === 'cancelled') {
+      return res.status(200).json(new ApiResponse(200, { order: cancelledOrder }, 'Order status unchanged'));
     }
+
+    const emailSent = await notifyOrderUpdate(
+      cancelledOrder._id,
+      'order_status_changed',
+      { orderStatus: actualPreviousStatus }
+    );
+
+    return res.status(200).json(new ApiResponse(
+      200,
+      { order: cancelledOrder, emailSent },
+      emailSent !== false
+        ? 'Order status updated successfully'
+        : 'Order status updated, but the notification email could not be sent'
+    ));
   }
 
   // Update status and add to history
@@ -438,23 +560,15 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
 });
 
 export const updatePaymentStatus = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
-  if (!order) throw new ApiError(404, 'Order not found');
-
   const { paymentStatus } = req.body;
   if (!['pending', 'paid', 'failed', 'refunded'].includes(paymentStatus)) {
     throw new ApiError(400, 'Please provide a valid payment status');
   }
+  if (paymentStatus === 'refunded') {
+    throw new ApiError(400, 'Record a refund from the Accounts panel so the ledger and payment status stay in sync');
+  }
 
-  // Store previous payment status for notification
-  const previousPaymentStatus = order.paymentStatus;
-
-  order.paymentStatus = paymentStatus;
-  // Keep the existing boolean in sync so older views relying on it stay accurate.
-  order.isPaid = paymentStatus === 'paid';
-  if (paymentStatus === 'paid' && !order.paidAt) order.paidAt = new Date();
-
-  await order.save();
+  const { order, previousPaymentStatus } = await setOrderPaymentStatus(req.params.id, paymentStatus);
 
   const emailSent = await notifyOrderUpdate(
     order._id,
@@ -507,7 +621,14 @@ export const updateOrderTracking = asyncHandler(async (req, res) => {
 export const deleteOrder = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw new ApiError(404, 'Order not found');
+  const hasAccountingEntries = await JournalEntry.exists({ sourceId: order._id.toString() });
+  if (hasAccountingEntries) {
+    throw new ApiError(409, 'Orders with accounting entries cannot be deleted. Cancel or refund the order to preserve the audit trail.');
+  }
 
+  if (order.stockReservationStatus === 'reserved') {
+    await cancelOrderReservation(order._id, 'Order deleted by admin');
+  }
   await order.deleteOne();
 
   res.status(200).json(new ApiResponse(200, null, 'Order deleted successfully'));
@@ -518,10 +639,18 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   const { 
     userId, newCustomer, shippingAddress, 
     paymentMethod, paymentStatus, orderItems, 
-    agreedPrice, shippingPrice, couponCode, 
+    agreedPrice, shippingPrice, couponCode, orderDate,
     giftMessage = '', orderNotes = '', internalNotes = '', 
     sendEmail = false 
   } = req.body;
+
+  if (typeof orderDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(orderDate)) {
+    throw new ApiError(400, 'Please provide a valid order date');
+  }
+  const orderCreatedAt = new Date(`${orderDate}T00:00:00.000Z`);
+  if (Number.isNaN(orderCreatedAt.getTime()) || orderCreatedAt.toISOString().slice(0, 10) !== orderDate) {
+    throw new ApiError(400, 'Please provide a valid order date');
+  }
 
   if (!['razorpay', 'whatsapp', 'cod', 'gpay'].includes(paymentMethod)) {
     throw new ApiError(400, 'Please select a valid payment method');
@@ -547,7 +676,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   const stockRequirements = {};
 
   for (const item of orderItems) {
-    const product = await Product.findById(item.product);
+    const product = await Product.findById(item.product).select('+costPrice');
     if (!product || !product.isActive || product.isDeleted) {
       throw new ApiError(400, `Product ${item.name || item.product} is no longer available`);
     }
@@ -610,6 +739,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
       variantName,
       quantity: item.quantity,
       price: basePrice,
+      costPrice: product.costPrice || 0,
       customizations: validatedCustomizations,
       customizationPrice,
     });
@@ -618,25 +748,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   let finalUser = null;
   let userCreated = false;
 
-  if (newCustomer) {
-    const existingUser = await User.findOne({ email: newCustomer.email });
-    if (existingUser) {
-      throw new ApiError(409, 'A customer with this email already exists.');
-    }
-    finalUser = await User.create({
-      name: newCustomer.name,
-      email: newCustomer.email,
-      phone: newCustomer.phone,
-      password: newCustomer.password,
-    });
-    userCreated = true;
-  } else if (userId) {
-    const existingUser = await User.findById(userId);
-    if (!existingUser) throw new ApiError(404, 'Selected customer not found');
-    finalUser = existingUser;
-  }
-
-  const itemsPrice = finalOrderItems.reduce(
+  const cataloguePrice = finalOrderItems.reduce(
     (sum, item) => sum + (item.price + item.customizationPrice) * item.quantity,
     0
   );
@@ -647,7 +759,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   
   if (couponCode) {
     try {
-      const result = await validateCouponForSubtotal(couponCode, itemsPrice);
+      const result = await validateCouponForSubtotal(couponCode, cataloguePrice);
       couponDiscount = result.discount;
       appliedCoupon = result.coupon;
     } catch (error) {
@@ -666,7 +778,24 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   }
 
   try {
-    const order = await Order.create({
+    if (newCustomer) {
+      const existingUser = await User.findOne({ email: newCustomer.email });
+      if (existingUser) {
+        throw new ApiError(409, 'A customer with this email already exists.');
+      }
+      finalUser = await User.create({
+        name: newCustomer.name,
+        email: newCustomer.email,
+        phone: newCustomer.phone,
+        password: newCustomer.password,
+      });
+      userCreated = true;
+    } else if (userId) {
+      finalUser = await User.findById(userId);
+      if (!finalUser) throw new ApiError(404, 'Selected customer not found');
+    }
+
+    const order = await createOrderWithStock({
       user: finalUser ? finalUser._id : null,
       orderItems: finalOrderItems,
       shippingAddress,
@@ -675,8 +804,8 @@ export const createManualOrder = asyncHandler(async (req, res) => {
       giftMessage,
       orderNotes,
       internalNotes,
-      itemsPrice,
-      cataloguePrice: itemsPrice, // Store original catalogue value for manual orders
+      itemsPrice: agreedPrice,
+      cataloguePrice,
       shippingPrice: shippingPrice || 0,
       discountPrice: couponDiscount, // Store coupon discount as discountPrice
       couponCode: appliedCoupon ? appliedCoupon.code : null,
@@ -687,11 +816,8 @@ export const createManualOrder = asyncHandler(async (req, res) => {
       paidAt: paymentStatus === 'paid' ? new Date() : undefined,
       paymentStatus,
       orderStatus: 'confirmed',
+      createdAt: orderCreatedAt,
     });
-
-    for (const item of finalOrderItems) {
-      await decrementStock(item);
-    }
 
     const emailSent = sendEmail && shippingAddress.email
       ? await notifyOrderUpdate(order._id, 'order_created')

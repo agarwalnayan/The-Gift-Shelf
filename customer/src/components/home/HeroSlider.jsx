@@ -16,18 +16,24 @@ import { HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
  */
 const HeroSlider = ({ banners, isLoading }) => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isAutoplayPaused, setIsAutoplayPaused] = useState(() =>
+    Boolean(
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+  );
 
   useEffect(() => {
     setActiveIndex(0);
   }, [banners]);
 
   useEffect(() => {
-    if (banners.length <= 1) return undefined;
+    if (banners.length <= 1 || isAutoplayPaused) return undefined;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % banners.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [banners.length]);
+  }, [banners.length, isAutoplayPaused]);
 
   const heightClasses = 'h-[220px] sm:h-[340px] md:h-[460px] lg:h-[650px]';
 
@@ -62,7 +68,8 @@ const HeroSlider = ({ banners, isLoading }) => {
           <BannerWrapper
             key={banner._id}
             aria-hidden={!isActive}
-            className={`absolute inset-0 transition-opacity duration-700 ${
+            tabIndex={isActive ? undefined : -1}
+            className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${
               isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
             {...wrapperProps}
@@ -110,6 +117,15 @@ const HeroSlider = ({ banners, isLoading }) => {
               />
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setIsAutoplayPaused((paused) => !paused)}
+            aria-pressed={isAutoplayPaused}
+            aria-label={isAutoplayPaused ? 'Resume automatic slide rotation' : 'Pause automatic slide rotation'}
+            className="absolute bottom-2 right-3 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-charcoal shadow hover:bg-white sm:bottom-3 sm:right-4"
+          >
+            {isAutoplayPaused ? 'Play' : 'Pause'}
+          </button>
         </>
       )}
     </section>

@@ -10,6 +10,7 @@ import {
   getCustomers,
   getUserById,
   updateUserStatus,
+  updateUserRole,
   resetUserPassword,
   searchUsers,
 } from '../controllers/userController.js';
@@ -31,6 +32,7 @@ router.get('/search', authorizeRoles('admin', 'superadmin'), searchUsers);
 router.get('/customers', authorizeRoles('admin', 'superadmin'), getCustomers);
 router.get('/:id', authorizeRoles('admin', 'superadmin'), getUserById);
 router.patch('/:id/status', authorizeRoles('admin', 'superadmin'), updateUserStatus);
+router.patch('/:id/role', authorizeRoles('superadmin'), updateUserRole);
 router.patch('/:id/reset-password', authorizeRoles('admin', 'superadmin'), resetUserPassword);
 
 export default router;

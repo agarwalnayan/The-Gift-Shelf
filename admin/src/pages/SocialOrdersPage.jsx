@@ -109,9 +109,13 @@ const SocialOrdersPage = () => {
     }
   };
 
-  const copyCompletionLink = (completionUrl) => {
-    navigator.clipboard.writeText(completionUrl);
-    toast.success('Link copied to clipboard');
+  const copyCompletionLink = async (completionUrl) => {
+    try {
+      await navigator.clipboard.writeText(completionUrl);
+      toast.success('Link copied to clipboard');
+    } catch {
+      toast.error('Unable to copy link. Please copy it manually.');
+    }
   };
 
   const groupedRequests = useMemo(() => groupOrdersByDate(filteredRequests), [filteredRequests]);

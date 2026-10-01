@@ -6,7 +6,7 @@ export const createCatalogMasterSchema = Joi.object({
   slug: Joi.string().trim().lowercase().required(),
 
   type: Joi.string()
-    .valid("tag", "occasion", "recipient")
+    .valid("tag", "occasion", "recipient", "collection")
     .required(),
 
   description: Joi.string().allow("").default(""),
@@ -25,7 +25,7 @@ export const updateCatalogMasterSchema = Joi.object({
 
   slug: Joi.string().trim().lowercase(),
 
-  type: Joi.string().valid("tag", "occasion", "recipient"),
+  type: Joi.string().valid("tag", "occasion", "recipient", "collection"),
 
   description: Joi.string().allow(""),
 

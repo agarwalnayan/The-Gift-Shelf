@@ -79,7 +79,7 @@ const CreateSocialOrderPage = () => {
     const item = {
       product: selectedProduct._id,
       name: selectedProduct.name,
-      image: selectedProduct.images[0]?.url,
+      image: selectedProduct.images?.[0]?.url,
       variantSku: selectedVariant?.sku || null,
       quantity,
       price: selectedVariant?.price || selectedProduct.price,
@@ -135,9 +135,13 @@ const CreateSocialOrderPage = () => {
     }
   };
 
-  const copyCompletionLink = () => {
-    navigator.clipboard.writeText(completionUrl);
-    toast.success('Link copied to clipboard');
+  const copyCompletionLink = async () => {
+    try {
+      await navigator.clipboard.writeText(completionUrl);
+      toast.success('Link copied to clipboard');
+    } catch {
+      toast.error('Unable to copy link. Please copy it manually.');
+    }
   };
 
   return (
@@ -293,7 +297,7 @@ const CreateSocialOrderPage = () => {
           <div className="border border-ink/20 rounded-lg p-4 bg-white">
             <div className="flex items-start gap-4">
               <img
-                src={selectedProduct.images[0]?.url}
+                src={selectedProduct.images?.[0]?.url || '/placeholder-product.png'}
                 alt={selectedProduct.name}
                 className="w-20 h-20 object-cover rounded-lg"
               />

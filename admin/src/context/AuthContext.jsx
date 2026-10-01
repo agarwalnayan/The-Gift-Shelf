@@ -32,8 +32,8 @@ export const AuthProvider = ({ children }) => {
     const { data } = await loginApi(credentials);
     const loggedInUser = data.data.user;
 
-    if (!['admin', 'superadmin'].includes(loggedInUser.role)) {
-      throw new Error('You do not have permission to access the admin panel');
+    if (!['admin', 'superadmin', 'accounts'].includes(loggedInUser.role)) {
+      throw new Error('You do not have permission to access the staff panels');
     }
 
     localStorage.setItem('tgs_admin_token', data.data.token);

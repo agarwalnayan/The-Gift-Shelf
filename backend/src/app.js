@@ -12,7 +12,7 @@ import catalogMasterRoutes from "./routes/catalogMasterRoutes.js";
 
 const app = express();
 
-const corsOrigins = [env.clientUrl, env.adminUrl];
+const corsOrigins = [env.clientUrl, env.adminUrl, env.accountsUrl];
 if (env.nodeEnv === 'development') {
   corsOrigins.push(
     'http://localhost:5173',

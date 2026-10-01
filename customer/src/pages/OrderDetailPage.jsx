@@ -121,6 +121,12 @@ const OrderDetailPage = () => {
       </h1>
       <p className="mt-2 text-sm text-charcoal/60">Status: {statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus}</p>
 
+      {order.stockReservationStatus === 'unavailable' && (
+        <div role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your payment was received, and we are checking stock availability. Our team will contact you shortly with an update.
+        </div>
+      )}
+
       <div className="mt-6 rounded-lg bg-primary-50 border border-primary-100 px-4 py-3">
         <p className="text-sm font-medium text-primary-600">🎉 Thank you for your order!</p>
       </div>
@@ -220,10 +226,23 @@ const OrderDetailPage = () => {
           </p>
 
           <div className="mt-6 border-t border-charcoal/10 pt-4 text-sm">
-            <div className="flex justify-between text-charcoal/70">
-              <span>Subtotal</span>
-              <span>₹{order.itemsPrice}</span>
-            </div>
+            {order.orderSource === 'manual' && order.cataloguePrice > order.itemsPrice ? (
+              <>
+                <div className="flex justify-between text-charcoal/70">
+                  <span>Catalogue Price</span>
+                  <span>₹{order.cataloguePrice}</span>
+                </div>
+                <div className="flex justify-between text-green-600">
+                  <span>Manual Price Discount</span>
+                  <span>-₹{order.cataloguePrice - order.itemsPrice}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-between text-charcoal/70">
+                <span>Subtotal</span>
+                <span>₹{order.itemsPrice}</span>
+              </div>
+            )}
             {order.discountPrice > 0 && (
               <div className="flex justify-between text-green-600">
                 <span>Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>

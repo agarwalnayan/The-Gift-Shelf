@@ -75,9 +75,11 @@ const ProductDiscoveryFilters = ({
           size={18}
         />
         <input
+          type="search"
           value={searchDraft}
           onChange={(event) => setSearchDraft(event.target.value)}
           placeholder="Search for gifts…"
+          aria-label="Search for gifts"
           className="input-field w-full pl-9"
         />
       </form>
@@ -87,6 +89,7 @@ const ProductDiscoveryFilters = ({
           <select
             value={filters.category}
             onChange={(event) => onChange({ category: event.target.value })}
+            aria-label="Filter by category"
             className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
           >
             <option value="">All Categories</option>
@@ -102,6 +105,7 @@ const ProductDiscoveryFilters = ({
           <select
             value={filters.occasion}
             onChange={(event) => onChange({ occasion: event.target.value })}
+            aria-label="Filter by occasion"
             className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
           >
             <option value="">All Occasions</option>
@@ -117,6 +121,7 @@ const ProductDiscoveryFilters = ({
           <select
             value={filters.recipient}
             onChange={(event) => onChange({ recipient: event.target.value })}
+            aria-label="Filter by recipient"
             className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
           >
             <option value="">All Recipients</option>
@@ -131,6 +136,7 @@ const ProductDiscoveryFilters = ({
         <select
           value={filters.sort}
           onChange={(event) => onChange({ sort: event.target.value })}
+          aria-label="Sort gifts"
           className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
         >
           {sortOptions.map((option) => (
@@ -143,6 +149,8 @@ const ProductDiscoveryFilters = ({
         <button
           type="button"
           onClick={() => setIsPriceOpen((open) => !open)}
+          aria-expanded={isPriceOpen}
+          aria-controls="price-filter-fields"
           className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-colors ${
             filters.minPrice || filters.maxPrice
               ? 'border-primary-300 bg-primary-50 text-primary-700'
@@ -181,14 +189,16 @@ const ProductDiscoveryFilters = ({
         </div>
       )}
 
-      {isPriceOpen && (
-        <form
-          onSubmit={submitPriceFilters}
-          className="flex flex-wrap items-end gap-3 rounded-2xl border border-charcoal/10 bg-primary-50/60 p-4"
-        >
+      <form
+        id="price-filter-fields"
+        hidden={!isPriceOpen}
+        onSubmit={submitPriceFilters}
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-charcoal/10 bg-primary-50/60 p-4"
+      >
           <div>
-            <label className="mb-1 block text-xs font-medium text-charcoal/60">Min (₹)</label>
+            <label htmlFor="min-price-filter" className="mb-1 block text-xs font-medium text-charcoal/60">Min (₹)</label>
             <input
+              id="min-price-filter"
               type="number"
               min={0}
               value={minPriceDraft}
@@ -197,8 +207,9 @@ const ProductDiscoveryFilters = ({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-charcoal/60">Max (₹)</label>
+            <label htmlFor="max-price-filter" className="mb-1 block text-xs font-medium text-charcoal/60">Max (₹)</label>
             <input
+              id="max-price-filter"
               type="number"
               min={0}
               value={maxPriceDraft}
@@ -209,8 +220,7 @@ const ProductDiscoveryFilters = ({
           <button type="submit" className="btn-primary px-4 py-2.5">
             Apply
           </button>
-        </form>
-      )}
+      </form>
     </div>
   );
 };

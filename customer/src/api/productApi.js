@@ -1,6 +1,7 @@
 import axiosInstance from './axiosInstance.js';
 
-export const getProductsApi = (params) => axiosInstance.get('/products', { params });
+export const getProductsApi = (params, config = {}) =>
+  axiosInstance.get('/products', { ...config, params });
 
 export const getProductBySlugApi = (slug) => axiosInstance.get(`/products/${slug}`);
 

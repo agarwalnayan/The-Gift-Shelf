@@ -172,6 +172,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       min: 0,
       default: 0,
+      select: false,
     },
     stock: {
       type: Number,
@@ -194,6 +195,12 @@ const productSchema = new mongoose.Schema(
     tags: [{ type: String, trim: true }],
     occasion: [{ type: String, trim: true }],
     recipient: [{ type: String, trim: true }],
+    collections: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'CatalogMaster',
+      },
+    ],
     material: {
       type: String,
       trim: true,

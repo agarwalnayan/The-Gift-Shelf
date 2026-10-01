@@ -131,18 +131,16 @@ export const generateInvoicePDF = async (order) => {
 
       doc.fontSize(10).font('Helvetica');
       
-      // For manual orders, show catalogue price and special price adjustment
-      if (order.orderSource === 'manual' && order.cataloguePrice !== order.itemsPrice) {
+      // For discounted manual orders, show the catalogue price and the manual discount.
+      if (order.orderSource === 'manual' && order.cataloguePrice > order.itemsPrice) {
         doc.text('Catalogue Price:', 400, y);
         doc.text(formatCurrency(order.cataloguePrice), 480, y);
         y += 15;
         
-        const specialPriceAdjustment = order.cataloguePrice - order.itemsPrice;
-        if (specialPriceAdjustment > 0) {
-          doc.text('Special Price Adjustment:', 400, y);
-          doc.text(`-${formatCurrency(specialPriceAdjustment)}`, 480, y);
-          y += 15;
-        }
+        const manualPriceDiscount = order.cataloguePrice - order.itemsPrice;
+        doc.text('Manual Price Discount:', 400, y);
+        doc.text(`-${formatCurrency(manualPriceDiscount)}`, 480, y);
+        y += 15;
       } else {
         doc.text('Subtotal:', 400, y);
         doc.text(formatCurrency(order.itemsPrice), 480, y);

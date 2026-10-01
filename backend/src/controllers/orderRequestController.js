@@ -1,6 +1,5 @@
 import crypto from 'crypto';
 import OrderRequest from '../models/OrderRequest.js';
-import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import SiteSettings from '../models/SiteSettings.js';
@@ -9,7 +8,7 @@ import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { env } from '../config/env.js';
 import { notifyOrderUpdate } from '../services/orderNotificationService.js';
-import { decrementStock } from '../utils/inventoryUtils.js';
+import { createOrderWithStock } from '../services/inventoryReservationService.js';
 import { validateCustomization } from '../utils/customizationValidation.js';
 
 const TOKEN_EXPIRY_DAYS = 7;
@@ -32,7 +31,7 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
   // Also validate prices server-side to prevent frontend manipulation
   const validatedItems = [];
   for (const item of items) {
-    const product = await Product.findById(item.product);
+    const product = await Product.findById(item.product).select('+costPrice');
     if (!product || !product.isActive || product.isDeleted) {
       throw new ApiError(400, `Product ${item.name} is no longer available`);
     }
@@ -65,6 +64,7 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
     validatedItems.push({
       ...item,
       price: cataloguePrice, // Use server-authoritative price
+      costPrice: product.costPrice || 0,
       image: product.images?.[0]?.url || '', // Ensure image is set
     });
   }
@@ -194,7 +194,7 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
 
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-  const orderRequest = await OrderRequest.findOne({ token: hashedToken });
+  const orderRequest = await OrderRequest.findOne({ token: hashedToken }).select('+items.costPrice');
 
   if (!orderRequest) {
     throw new ApiError(404, 'Invalid or expired order request link');
@@ -210,60 +210,25 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'This order request has expired');
   }
 
-  // Atomic status transition to prevent duplicate submissions
-  const updated = await OrderRequest.findOneAndUpdate(
-    { _id: orderRequest._id, status: 'pending' },
-    { status: 'completed' },
-    { new: true }
-  );
+  // Validate products and stock again
+  for (const item of orderRequest.items) {
+    const product = await Product.findById(item.product);
+    if (!product || !product.isActive || product.isDeleted) {
+      throw new ApiError(400, `Product ${item.name} is no longer available`);
+    }
 
-  if (!updated) {
-    throw new ApiError(400, 'This order request has already been completed');
+    if (item.variantSku) {
+      const variant = product.variants.find(v => v.sku === item.variantSku && v.isActive);
+      if (!variant) {
+        throw new ApiError(400, `Variant for ${item.name} is no longer available`);
+      }
+      if (variant.stock < item.quantity) {
+        throw new ApiError(400, `Insufficient stock for ${item.name} variant`);
+      }
+    } else if (product.stock < item.quantity) {
+      throw new ApiError(400, `Insufficient stock for ${item.name}`);
+    }
   }
-
-  try {
-    // Validate products and stock again
-    for (const item of orderRequest.items) {
-      const product = await Product.findById(item.product);
-      if (!product || !product.isActive || product.isDeleted) {
-        throw new ApiError(400, `Product ${item.name} is no longer available`);
-      }
-
-      if (item.variantSku) {
-        const variant = product.variants.find(v => v.sku === item.variantSku && v.isActive);
-        if (!variant) {
-          throw new ApiError(400, `Variant for ${item.name} is no longer available`);
-        }
-        if (variant.stock < item.quantity) {
-          throw new ApiError(400, `Insufficient stock for ${item.name} variant`);
-        }
-      } else {
-        if (product.stock < item.quantity) {
-          throw new ApiError(400, `Insufficient stock for ${item.name}`);
-        }
-      }
-    }
-
-    // Handle user creation with optional account creation
-    let user = null;
-    let userCreated = false;
-    
-    if (createAccount) {
-      // Customer wants to create an account with their password
-      const existingUser = await User.findOne({ email });
-      if (existingUser) {
-        throw new ApiError(409, 'This email already has a TGS account. Please log in to your account.');
-      }
-      // Create user with customer-provided password
-      user = await User.create({
-        name: fullName,
-        email,
-        password,
-        phone,
-      });
-      userCreated = true;
-    }
-    // If createAccount is false, user remains null (guest order)
 
     // Use the Admin's agreed price directly - no server recalculation
     // The Admin has already agreed on the price with the customer
@@ -335,9 +300,24 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
       country: country || 'India',
     };
 
+    let user = null;
+    let userCreated = false;
+    if (createAccount) {
+      const existingUser = await User.findOne({ email });
+      if (existingUser) {
+        throw new ApiError(409, 'This email already has a TGS account. Please log in to your account.');
+      }
+      user = await User.create({
+        name: fullName,
+        email,
+        password,
+        phone,
+      });
+      userCreated = true;
+    }
+
     try {
-      // Create the Order using Admin's agreed price
-      const order = await Order.create({
+      const order = await createOrderWithStock({
         user: user?._id, // null for guest orders
         orderItems: finalOrderItems,
         shippingAddress,
@@ -355,16 +335,18 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
         paidAt: new Date(),
         paymentStatus: 'paid',
         orderStatus: 'confirmed',
+      }, {
+        afterOrderCreated: async (createdOrder, session) => {
+          const result = await OrderRequest.updateOne(
+            { _id: orderRequest._id, status: 'pending', expiresAt: { $gt: new Date() } },
+            { $set: { status: 'completed', completedOrder: createdOrder._id } },
+            { session }
+          );
+          if (result.modifiedCount !== 1) {
+            throw new ApiError(400, 'This order request has already been completed');
+          }
+        },
       });
-
-      // Deduct stock
-      for (const item of finalOrderItems) {
-        await decrementStock(item);
-      }
-
-      // Link order to orderRequest
-      orderRequest.completedOrder = order._id;
-      await orderRequest.save();
 
       const emailSent = await notifyOrderUpdate(order._id, 'order_created');
 
@@ -376,16 +358,9 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
         ? 'Order completed successfully'
         : 'Order completed, but the confirmation email could not be sent'));
     } catch (error) {
-      // Rollback user creation if order/inventory failed
       if (userCreated && user) {
         await User.findByIdAndDelete(user._id);
       }
       throw error;
     }
-  } catch (error) {
-    // Revert status on error
-    orderRequest.status = 'pending';
-    await orderRequest.save();
-    throw error;
-  }
 });

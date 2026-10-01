@@ -19,10 +19,8 @@ import ConfirmDialog from "../components/common/ConfirmDialog";
 import EmptyState from "../components/common/EmptyState";
 import { TableSkeleton } from "../components/common/Skeleton";
 import PageHeader from "../components/common/PageHeader.jsx";
-import Button from "../components/common/Button.jsx";
 import FormGrid from "../components/common/FormGrid.jsx";
 import Input from "../components/common/Input.jsx";
-import TableCard from "../components/common/TableCard.jsx";
 
 const baseFilters = {
   search: "",
@@ -60,7 +58,7 @@ const BadgesPage = () => {
       const { data } = await getBadgesApi(params);
 
       setBadges(data.data.badges || []);
-      setTotalPages(Math.ceil((data.data.badges?.length || 0) / 20) || 1);
+      setTotalPages(data.data.totalPages || 1);
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
@@ -118,9 +116,11 @@ const BadgesPage = () => {
     try {
       await deleteBadgeApi(confirmState.id);
 
-      setBadges((prev) =>
-        prev.filter((item) => item._id !== confirmState.id)
-      );
+      if (page > 1 && badges.length === 1) {
+        setPage(page - 1);
+      } else {
+        await loadBadges();
+      }
 
       toast.success("Badge deleted successfully");
       setConfirmState({ isOpen: false, id: null });
@@ -139,15 +139,15 @@ const BadgesPage = () => {
       <PageHeader
         title="Badges"
         description="Manage visual merchandising labels for products"
-        action={
-          <Button to="/badges/create" variant="primary">
+        actions={
+          <Link to="/badges/create" className="btn-primary">
             <HiOutlinePlus className="mr-2 h-5 w-5" />
             Add Badge
-          </Button>
+          </Link>
         }
       />
 
-      <TableCard>
+      <div className="card space-y-4">
         <FormGrid columns={3}>
           <Input
             placeholder="Search badges..."
@@ -177,10 +177,10 @@ const BadgesPage = () => {
             title="No badges found"
             description="Get started by creating your first badge"
             action={
-              <Button to="/badges/create" variant="primary">
+              <Link to="/badges/create" className="btn-primary">
                 <HiOutlinePlus className="mr-2 h-5 w-5" />
                 Add Badge
-              </Button>
+              </Link>
             }
           />
         ) : (
@@ -246,6 +246,7 @@ const BadgesPage = () => {
                     <td className="px-4 py-3">
                       <Toggle
                         checked={badge.active}
+                        ariaLabel={`Active status for ${badge.name}`}
                         onChange={(value) =>
                           handleToggleStatus(badge._id, value)
                         }
@@ -256,10 +257,12 @@ const BadgesPage = () => {
                         <Link
                           to={`/badges/${badge._id}/edit`}
                           className="text-primary-600 hover:text-primary-700"
+                          aria-label={`Edit ${badge.name}`}
                         >
                           <HiOutlinePencilSquare className="h-5 w-5" />
                         </Link>
                         <button
+                          type="button"
                           onClick={() =>
                             setConfirmState({
                               isOpen: true,
@@ -267,6 +270,7 @@ const BadgesPage = () => {
                             })
                           }
                           className="text-red-600 hover:text-red-700"
+                          aria-label={`Delete ${badge.name}`}
                         >
                           <HiOutlineTrash className="h-5 w-5" />
                         </button>
@@ -281,18 +285,18 @@ const BadgesPage = () => {
 
         {totalPages > 1 && (
           <Pagination
-            currentPage={page}
+            page={page}
             totalPages={totalPages}
             onPageChange={setPage}
           />
         )}
-      </TableCard>
+      </div>
 
       <ConfirmDialog
         isOpen={confirmState.isOpen}
         title="Delete Badge"
         description="Are you sure you want to delete this badge? This action cannot be undone."
-        isConfirming={isConfirming}
+        isLoading={isConfirming}
         onConfirm={handleDelete}
         onCancel={() => setConfirmState({ isOpen: false, id: null })}
       />

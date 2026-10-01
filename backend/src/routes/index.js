@@ -15,6 +15,8 @@ import statsRoutes from './statsRoutes.js';
 import orderRequestRoutes from './orderRequestRoutes.js';
 import addressRoutes from './addressRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
+import accountingRoutes from './accountingRoutes.js';
+import vendorRoutes from './vendorRoutes.js';
 
 const router = express.Router();
 
@@ -34,5 +36,7 @@ router.use('/festivals', festivalRoutes);
 router.use('/stats', statsRoutes);
 router.use('/address', addressRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/accounting', accountingRoutes);
+router.use('/vendors', vendorRoutes);
 
 export default router;

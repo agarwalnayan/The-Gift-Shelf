@@ -1,37 +1,39 @@
+import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout.jsx';
 import ProtectedRoute from '../components/layout/ProtectedRoute.jsx';
 import ScrollToTop from '../components/common/ScrollToTop.jsx';
-import HomePage from '../pages/HomePage.jsx';
-import RakshaBandhanPage from '../pages/RakshaBandhanPage.jsx';
-import ProductListingPage from '../pages/ProductListingPage.jsx';
-import ProductDetailPage from '../pages/ProductDetailPage.jsx';
-import CategoriesPage from '../pages/CategoriesPage.jsx';
-import CategoryDetailPage from '../pages/CategoryDetailPage.jsx';
-import CartPage from '../pages/CartPage.jsx';
-import CheckoutPage from '../pages/CheckoutPage.jsx';
-import LoginPage from '../pages/LoginPage.jsx';
-import RegisterPage from '../pages/RegisterPage.jsx';
-import ForgotPasswordPage from '../pages/ForgotPasswordPage.jsx';
-import ResetPasswordPage from '../pages/ResetPasswordPage.jsx';
-import AccountPage from '../pages/AccountPage.jsx';
-import OrdersPage from '../pages/OrdersPage.jsx';
-import OrderDetailPage from '../pages/OrderDetailPage.jsx';
-import WishlistPage from '../pages/WishlistPage.jsx';
-import ProfilePage from '../pages/ProfilePage.jsx';
-import SavedAddressesPage from '../pages/SavedAddressesPage.jsx';
-import CouponsPage from '../pages/CouponsPage.jsx';
-import NotificationsPage from '../pages/NotificationsPage.jsx';
-import HelpSupportPage from '../pages/HelpSupportPage.jsx';
-import AboutPage from '../pages/AboutPage.jsx';
-import StaticInfoPage from '../pages/StaticInfoPage.jsx';
-import LandingPage from '../pages/LandingPage.jsx';
-import FeaturedSectionPage from '../pages/FeaturedSectionPage.jsx';
-import NotFoundPage from '../pages/NotFoundPage.jsx';
-import SocialOrderCompletionPage from '../pages/SocialOrderCompletionPage.jsx';
-import OrderSuccessPage from '../pages/OrderSuccessPage.jsx';
-import { useEffect } from 'react';
+import Loader from '../components/common/Loader.jsx';
 import { trackPageView } from '../services/analytics';
+
+const HomePage = lazy(() => import('../pages/HomePage.jsx'));
+const RakshaBandhanPage = lazy(() => import('../pages/RakshaBandhanPage.jsx'));
+const ProductListingPage = lazy(() => import('../pages/ProductListingPage.jsx'));
+const ProductDetailPage = lazy(() => import('../pages/ProductDetailPage.jsx'));
+const CategoriesPage = lazy(() => import('../pages/CategoriesPage.jsx'));
+const CategoryDetailPage = lazy(() => import('../pages/CategoryDetailPage.jsx'));
+const CartPage = lazy(() => import('../pages/CartPage.jsx'));
+const CheckoutPage = lazy(() => import('../pages/CheckoutPage.jsx'));
+const LoginPage = lazy(() => import('../pages/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('../pages/RegisterPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage.jsx'));
+const AccountPage = lazy(() => import('../pages/AccountPage.jsx'));
+const OrdersPage = lazy(() => import('../pages/OrdersPage.jsx'));
+const OrderDetailPage = lazy(() => import('../pages/OrderDetailPage.jsx'));
+const WishlistPage = lazy(() => import('../pages/WishlistPage.jsx'));
+const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'));
+const SavedAddressesPage = lazy(() => import('../pages/SavedAddressesPage.jsx'));
+const CouponsPage = lazy(() => import('../pages/CouponsPage.jsx'));
+const NotificationsPage = lazy(() => import('../pages/NotificationsPage.jsx'));
+const HelpSupportPage = lazy(() => import('../pages/HelpSupportPage.jsx'));
+const AboutPage = lazy(() => import('../pages/AboutPage.jsx'));
+const StaticInfoPage = lazy(() => import('../pages/StaticInfoPage.jsx'));
+const LandingPage = lazy(() => import('../pages/LandingPage.jsx'));
+const FeaturedSectionPage = lazy(() => import('../pages/FeaturedSectionPage.jsx'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
+const SocialOrderCompletionPage = lazy(() => import('../pages/SocialOrderCompletionPage.jsx'));
+const OrderSuccessPage = lazy(() => import('../pages/OrderSuccessPage.jsx'));
 
 const AppRoutes = () => {
   const location = useLocation();
@@ -40,7 +42,7 @@ const AppRoutes = () => {
     trackPageView(location.pathname);
   }, [location]);
   return (
-    <>
+    <Suspense fallback={<Loader fullScreen />}>
       <ScrollToTop />
       <Routes>
         <Route element={<MainLayout />}>
@@ -83,7 +85,7 @@ const AppRoutes = () => {
         <Route path="social-order/:token" element={<SocialOrderCompletionPage />} />
         <Route path="order-success/:orderId" element={<OrderSuccessPage />} />
       </Routes>
-    </>
+    </Suspense>
   );
 };
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
-import { getAllUsersApi, updateUserStatusApi } from '../api/userApi.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getAllUsersApi, updateUserRoleApi, updateUserStatusApi } from '../api/userApi.js';
 import Loader from '../components/common/Loader.jsx';
 
 const UsersPage = () => {
@@ -10,6 +11,7 @@ const UsersPage = () => {
   const [filteredUsers, setFilteredUsers] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const { user: currentUser } = useAuth();
 
   const loadUsers = async () => {
     setIsLoading(true);
@@ -52,6 +54,17 @@ const UsersPage = () => {
     }
   };
 
+  const handleRoleChange = async (id, role) => {
+    try {
+      await updateUserRoleApi(id, role);
+      toast.success('User role updated');
+      await loadUsers();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update user role');
+      await loadUsers();
+    }
+  };
+
   if (isLoading) return <Loader fullScreen />;
 
   return (
@@ -91,7 +104,22 @@ const UsersPage = () => {
                   </Link>
                 </td>
                 <td>{user.email}</td>
-                <td className="capitalize">{user.role}</td>
+                <td>
+                  {currentUser?.role === 'superadmin' && user._id !== currentUser._id ? (
+                    <select
+                      aria-label={`Role for ${user.name}`}
+                      value={user.role}
+                      onChange={(event) => handleRoleChange(user._id || user.id, event.target.value)}
+                      className="rounded-md border border-ink/15 bg-white px-2 py-1 text-sm capitalize"
+                    >
+                      {['customer', 'accounts', 'admin', 'superadmin'].map((role) => (
+                        <option key={role} value={role}>{role}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="capitalize">{user.role}</span>
+                  )}
+                </td>
                 <td>
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${

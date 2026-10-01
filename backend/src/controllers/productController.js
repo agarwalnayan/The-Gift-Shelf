@@ -62,6 +62,11 @@ const buildNestedFieldsFromBody = (body, baseSku) => {
   const tags = parseJsonField(body.tags, stringArraySchema, 'Tags');
   const occasion = parseJsonField(body.occasion, stringArraySchema, 'Occasion');
   const recipient = parseJsonField(body.recipient, stringArraySchema, 'Recipient');
+  const collections = parseJsonField(
+    body.collections,
+    Joi.array().items(Joi.string().trim().hex().length(24)),
+    'Collections'
+  );
   const attributes = parseJsonField(
     body.attributes,
     Joi.array().items(Joi.object({ key: Joi.string().trim(), value: Joi.string().trim() })),
@@ -82,6 +87,7 @@ const buildNestedFieldsFromBody = (body, baseSku) => {
   if (tags !== undefined) nested.tags = tags;
   if (occasion !== undefined) nested.occasion = occasion;
   if (recipient !== undefined) nested.recipient = recipient;
+  if (collections !== undefined) nested.collections = collections;
   if (attributes !== undefined) nested.attributes = attributes;
   if (weight !== undefined) nested.weight = weight;
   if (dimensions !== undefined) nested.dimensions = dimensions;
@@ -244,12 +250,24 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     }
   }
 
-  const skip = (Number(page) - 1) * Number(limit);
+  const requestedPage = Number(page);
+  const pageNum =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, 10000)
+      : 1;
+  const requestedLimit = Number(limit);
+  const limitNum =
+    Number.isSafeInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, 100)
+      : 12;
+  const skip = (pageNum - 1) * limitNum;
 
   const [products, total] = await Promise.all([
     Product.find(filter)
+      .select(privileged ? '+costPrice' : '-costPrice')
       .populate('category', 'name slug')
       .populate('subCategory', 'name slug')
+      .populate('collections', 'name slug')
       .populate('badges')
       .populate({
         path: 'promotions',
@@ -257,7 +275,7 @@ export const getAllProducts = asyncHandler(async (req, res) => {
       })
       .sort(sortOptions[sort] || { createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit)),
+      .limit(limitNum),
     Product.countDocuments(filter),
   ]);
 
@@ -267,8 +285,8 @@ export const getAllProducts = asyncHandler(async (req, res) => {
       {
         products,
         total,
-        page: Number(page),
-        totalPages: Math.ceil(total / Number(limit)),
+        page: pageNum,
+        totalPages: Math.ceil(total / limitNum),
       },
       'Products fetched successfully'
     )
@@ -287,8 +305,10 @@ export const getProductByIdOrSlug = asyncHandler(async (req, res) => {
   }
 
   const product = await Product.findOne(filter)
+    .select(privileged ? '+costPrice' : '-costPrice')
     .populate('category', 'name slug')
     .populate('subCategory', 'name slug')
+    .populate('collections', 'name slug')
     .populate('badges')
     .populate({
       path: 'promotions',

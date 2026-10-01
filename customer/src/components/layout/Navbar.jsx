@@ -37,23 +37,15 @@ const Navbar = () => {
     
     const fetchUnreadCount = async () => {
       try {
-        // Temporarily disable to isolate crash
-        if (!safeUser || !isMounted) {
-          if (isMounted) setUnreadCount(0);
+        if (!safeUser) {
+          setUnreadCount(0);
           return;
         }
-        
-        // Commented out temporarily to test if this is causing the crash
-        // const response = await getUnreadCountApi();
-        // if (!isMounted) return;
-        // if (response && response.data && response.data.data !== undefined) {
-        //   const count = response.data.data.unreadCount;
-        //   setUnreadCount(typeof count === 'number' ? count : 0);
-        // } else {
-        //   setUnreadCount(0);
-        // }
-        
-        if (isMounted) setUnreadCount(0);
+
+        const { data } = await getUnreadCountApi();
+        if (!isMounted) return;
+        const count = data?.data?.unreadCount;
+        setUnreadCount(typeof count === 'number' ? count : 0);
       } catch (error) {
         console.error('Failed to fetch unread count:', error);
         if (isMounted) {
@@ -84,6 +76,8 @@ const Navbar = () => {
           onClick={() => setIsMenuOpen((open) => !open)}
           className="flex h-9 w-9 items-center justify-center text-charcoal/70 md:hidden"
           aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-navigation"
         >
           {isMenuOpen ? <HiXMark size={22} /> : <HiBars3 size={22} />}
         </button>
@@ -112,6 +106,8 @@ const Navbar = () => {
             onClick={() => setIsSearchOpen((open) => !open)}
             className="text-charcoal/70 transition-colors hover:text-primary-600"
             aria-label="Search"
+            aria-expanded={isSearchOpen}
+            aria-controls="site-search"
           >
             <HiOutlineMagnifyingGlass size={22} />
           </button>
@@ -126,9 +122,9 @@ const Navbar = () => {
 
           {safeUser && safeUser._id && (
             <Link
-              to="/notifications"
+              to="/account/notifications"
               className="relative text-charcoal/70 transition-colors hover:text-primary-600"
-              aria-label="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             >
               <HiOutlineBell size={22} />
               {typeof unreadCount === 'number' && unreadCount > 0 && (
@@ -165,13 +161,14 @@ const Navbar = () => {
 
       {isSearchOpen && (
         <div className="border-t border-charcoal/10 bg-cream">
-          <form onSubmit={submitSearch} className="container-tgs flex items-center gap-2 py-3">
+          <form id="site-search" onSubmit={submitSearch} className="container-tgs flex items-center gap-2 py-3">
             <input
               autoFocus
               type="search"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search for gifts…"
+              aria-label="Search for gifts"
               className="input-field"
             />
             <button type="submit" className="btn-primary shrink-0 px-4 py-2.5">
@@ -182,7 +179,7 @@ const Navbar = () => {
       )}
 
       {isMenuOpen && (
-        <nav className="border-t border-charcoal/10 bg-cream md:hidden">
+        <nav id="mobile-navigation" className="border-t border-charcoal/10 bg-cream md:hidden">
           <div className="container-tgs flex flex-col py-3">
             {navLinks.map((link) => (
               <NavLink

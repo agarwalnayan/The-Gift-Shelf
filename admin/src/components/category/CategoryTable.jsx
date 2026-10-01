@@ -68,6 +68,7 @@ const CategoryTable = ({
       <Toggle
         checked={category.isActive}
         disabled={category.isDeleted}
+        ariaLabel={`Active status for ${category.name}`}
         onChange={(value) => onToggleActive(category._id, value)}
       />
     </td>,
@@ -75,6 +76,7 @@ const CategoryTable = ({
       <Toggle
         checked={category.isFeatured}
         disabled={category.isDeleted}
+        ariaLabel={`Featured status for ${category.name}`}
         onChange={(value) => onToggleFeatured(category._id, value)}
       />
     </td>,
@@ -157,6 +159,7 @@ const CategoryTable = ({
             <Toggle
               checked={category.isActive}
               disabled={category.isDeleted}
+              ariaLabel={`Active status for ${category.name}`}
               onChange={(value) => onToggleActive(category._id, value)}
             />
           </div>
@@ -165,6 +168,7 @@ const CategoryTable = ({
             <Toggle
               checked={category.isFeatured}
               disabled={category.isDeleted}
+              ariaLabel={`Featured status for ${category.name}`}
               onChange={(value) => onToggleFeatured(category._id, value)}
             />
           </div>

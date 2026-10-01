@@ -11,6 +11,11 @@ export const updatePaymentStatusApi = (id, paymentStatus) =>
 
 export const updateOrderTrackingApi = (id, payload) => axiosInstance.patch(`/orders/${id}/tracking`, payload);
 
+export const updateOrderVendorApi = (id, payload) => axiosInstance.patch(`/orders/${id}/vendor`, payload);
+
+export const recordOrderVendorPaymentApi = (id, payload) =>
+  axiosInstance.post(`/orders/${id}/vendor-payment`, payload);
+
 export const deleteOrderApi = (id) => axiosInstance.delete(`/orders/${id}`);
 
 export const createManualOrderApi = (payload) => axiosInstance.post('/orders/manual', payload);

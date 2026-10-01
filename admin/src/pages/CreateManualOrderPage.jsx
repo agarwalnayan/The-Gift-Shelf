@@ -14,9 +14,18 @@ import { getProductsApi } from '../api/productApi.js';
 import { createManualOrderApi } from '../api/orderApi.js';
 import { HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi2';
 
+const getTodayDateInputValue = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const CreateManualOrderPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [orderDate, setOrderDate] = useState(getTodayDateInputValue);
 
   // Customer Selection State
   const [customerMode, setCustomerMode] = useState('existing'); // 'existing' | 'new'
@@ -230,6 +239,7 @@ const CreateManualOrderPage = () => {
         } : shippingAddress,
         paymentMethod,
         paymentStatus,
+        orderDate,
         orderItems: orderItems.map(item => ({
           product: item.product,
           variantSku: item.variantSku || null,
@@ -556,6 +566,18 @@ const CreateManualOrderPage = () => {
           <h2 className="text-lg font-semibold text-ink mb-4">3. Commercials & Payment</h2>
           
           <div className="space-y-6">
+            <div>
+              <label htmlFor="order-date" className="block text-sm font-medium text-ink/70 mb-1">Order Date</label>
+              <input
+                id="order-date"
+                type="date"
+                value={orderDate}
+                onChange={(e) => setOrderDate(e.target.value)}
+                required
+                className="w-full rounded-xl border border-ink/20 px-4 py-2.5 outline-none focus:border-primary-500"
+              />
+            </div>
+
             {/* Commercial Breakdown */}
             <div className="bg-ink/5 rounded-xl p-4 space-y-3">
               <div className="flex justify-between items-center">

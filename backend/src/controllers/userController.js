@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import User from '../models/User.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
@@ -147,8 +146,6 @@ export const searchUsers = asyncHandler(async (req, res) => {
 });
 
 export const getCustomers = asyncHandler(async (req, res) => {
-  const Order = mongoose.model('Order');
-  
   // Find users who have placed at least one order
   const customers = await User.aggregate([
     {
@@ -156,6 +153,10 @@ export const getCustomers = asyncHandler(async (req, res) => {
         from: 'orders',
         localField: '_id',
         foreignField: 'user',
+        pipeline: [
+          { $project: { _id: 1 } },
+          { $limit: 1 },
+        ],
         as: 'orders'
       }
     },
@@ -166,7 +167,9 @@ export const getCustomers = asyncHandler(async (req, res) => {
     },
     {
       $project: {
-        password: 0
+        password: 0,
+        passwordResetToken: 0,
+        passwordResetExpires: 0,
       }
     }
   ]);
@@ -187,6 +190,9 @@ export const resetUserPassword = asyncHandler(async (req, res) => {
 
   const user = await User.findById(req.params.id);
   if (!user) throw new ApiError(404, 'User not found');
+  if (user.role !== 'customer' && req.user.role !== 'superadmin') {
+    throw new ApiError(403, 'Only a superadmin can manage another admin account');
+  }
 
   user.password = password;
   await user.save();
@@ -197,9 +203,32 @@ export const resetUserPassword = asyncHandler(async (req, res) => {
 export const updateUserStatus = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) throw new ApiError(404, 'User not found');
+  if (user.role !== 'customer' && req.user.role !== 'superadmin') {
+    throw new ApiError(403, 'Only a superadmin can manage another admin account');
+  }
 
   user.isActive = req.body.isActive;
   await user.save();
 
   res.status(200).json(new ApiResponse(200, { user: user.toSafeObject() }, 'User status updated'));
+});
+
+export const updateUserRole = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'superadmin') {
+    throw new ApiError(403, 'Only a superadmin can assign staff roles');
+  }
+  const { role } = req.body;
+  if (!['customer', 'accounts', 'admin', 'superadmin'].includes(role)) {
+    throw new ApiError(400, 'Please provide a valid user role');
+  }
+  if (req.params.id === req.user._id.toString()) {
+    throw new ApiError(400, 'You cannot change your own role');
+  }
+  const user = await User.findByIdAndUpdate(
+    req.params.id,
+    { $set: { role } },
+    { new: true, runValidators: true }
+  );
+  if (!user) throw new ApiError(404, 'User not found');
+  res.status(200).json(new ApiResponse(200, { user: user.toSafeObject() }, 'User role updated'));
 });

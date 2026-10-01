@@ -20,6 +20,8 @@ import {
   HiOutlineChatBubbleLeftRight,
   HiOutlineArchiveBox,
   HiOutlinePhoto,
+  HiOutlineBanknotes,
+  HiOutlineTruck,
 } from 'react-icons/hi2';
 
 const navGroups = [
@@ -44,9 +46,14 @@ const navGroups = [
     ],
   },
   {
+    label: 'Finance',
+    items: [{ label: 'Accounts', to: '/accounts', icon: HiOutlineBanknotes }],
+  },
+  {
     label: 'Orders',
     items: [
       { label: 'Orders', to: '/orders', icon: HiOutlineClipboardDocumentList },
+      { label: 'Vendors', to: '/vendors', icon: HiOutlineTruck },
       { label: 'Social Orders', to: '/social-orders', icon: HiOutlineChatBubbleLeftRight },
       { label: 'Customers', to: '/customers', icon: HiOutlineUsers },
     ],
@@ -83,6 +90,7 @@ const NavItems = ({ onNavigate, isCollapsed = false }) => {
               to={to}
               end={to === '/'}
               onClick={onNavigate}
+              aria-label={label}
               className={({ isActive }) =>
                 `flex items-center justify-center rounded-lg px-3 py-2.5 text-ink/60 transition-colors hover:bg-ink/5 ${
                   isActive ? 'bg-primary-50 text-primary-700' : ''
@@ -103,7 +111,9 @@ const NavItems = ({ onNavigate, isCollapsed = false }) => {
       {navGroups.map((group) => (
         <div key={group.label}>
           <button
+            type="button"
             onClick={() => toggleGroup(group.label)}
+            aria-expanded={Boolean(expandedGroups[group.label])}
             className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink"
           >
             <span>{group.label}</span>

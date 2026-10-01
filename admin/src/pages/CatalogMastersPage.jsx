@@ -216,6 +216,7 @@ const CatalogMastersPage = () => {
         <td key="active">
             <Toggle
                 checked={master.isActive}
+                ariaLabel={`Active status for ${master.name}`}
                 onChange={(value) =>
                     handleToggleStatus(
                         master._id,
@@ -321,6 +322,7 @@ const CatalogMastersPage = () => {
 
                 <Toggle
                     checked={master.isActive}
+                    ariaLabel={`Active status for ${master.name}`}
                     onChange={(value) =>
                         handleToggleStatus(
                             master._id,
@@ -356,7 +358,7 @@ const CatalogMastersPage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Catalog Masters"
-                description="Manage tags, occasions, and recipients"
+                description="Manage tags, occasions, recipients, and collections"
                 actions={
                     <Link to="/catalog-masters/new">
                         <Button>
@@ -401,6 +403,7 @@ const CatalogMastersPage = () => {
                             <option value="tag">Tags</option>
                             <option value="occasion">Occasions</option>
                             <option value="recipient">Recipients</option>
+                            <option value="collection">Collections</option>
                         </select>
                     </div>
 

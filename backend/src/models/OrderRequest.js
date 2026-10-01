@@ -23,6 +23,7 @@ const orderItemSchema = new mongoose.Schema(
     variantSku: { type: String, default: null },
     quantity: { type: Number, required: true, min: 1 },
     price: { type: Number, required: true },
+    costPrice: { type: Number, min: 0, default: 0, select: false },
     customizations: {
       type: [orderItemCustomizationSchema],
       default: [],
@@ -105,6 +106,15 @@ const orderRequestSchema = new mongoose.Schema(
 orderRequestSchema.index({ token: 1, status: 1 });
 orderRequestSchema.index({ status: 1, createdAt: -1 });
 orderRequestSchema.index({ createdBy: 1 });
+
+orderRequestSchema.set('toJSON', {
+  transform(_document, result) {
+    result.items?.forEach((item) => {
+      delete item.costPrice;
+    });
+    return result;
+  },
+});
 
 const OrderRequest = mongoose.model('OrderRequest', orderRequestSchema);
 

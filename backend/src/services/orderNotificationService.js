@@ -223,7 +223,13 @@ export const sendOrderStatusNotification = async (orderId, previousOrderStatus) 
 
     const orderNumber = order._id.toString().slice(-8).toUpperCase();
     const statusLabel = getStatusLabel(order.orderStatus);
-    const statusMessage = getStatusMessage(order.orderStatus);
+    const statusMessage = order.orderStatus === 'cancelled'
+      ? order.cancelReason === 'Payment window expired'
+        ? 'Your payment was not completed within 15 minutes, so the order was cancelled and the reserved stock released.'
+        : order.cancelReason === 'Payment initialization failed'
+          ? 'We could not start your payment, so the order was cancelled and the reserved stock released. Please try again.'
+          : getStatusMessage(order.orderStatus)
+      : getStatusMessage(order.orderStatus);
     let emailSent = false;
 
     const recipientEmail = order.user?.email || order.shippingAddress?.email;

@@ -24,6 +24,7 @@ const orderItemSchema = new mongoose.Schema(
     variantName: { type: String, default: null },
     quantity: { type: Number, required: true, min: 1 },
     price: { type: Number, required: true },
+    costPrice: { type: Number, min: 0, default: 0, select: false },
     customizations: {
       type: [orderItemCustomizationSchema],
       default: [],
@@ -107,6 +108,18 @@ const orderSchema = new mongoose.Schema(
     // GST removed store-wide; retained (always 0) so historical documents stay valid.
     taxPrice: { type: Number, required: true, default: 0 },
     totalPrice: { type: Number, required: true, default: 0 },
+    vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor', default: null, select: false },
+    vendorCost: { type: Number, min: 0, default: 0, select: false },
+    vendorPaymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid', select: false },
+    vendorPaidAt: { type: Date, default: null, select: false },
+    vendorPaymentAccount: { type: mongoose.Schema.Types.ObjectId, ref: 'AccountingAccount', default: null, select: false },
+    stockReservationStatus: {
+      type: String,
+      enum: ['none', 'reserved', 'committed', 'released', 'unavailable'],
+      default: 'none',
+    },
+    stockReservedUntil: { type: Date, default: null },
+    refundedAmount: { type: Number, min: 0, default: 0 },
     isPaid: { type: Boolean, default: false },
     paidAt: { type: Date },
     // Granular admin-controlled payment state. `isPaid` is kept in sync
@@ -138,6 +151,18 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ user: 1 }, { sparse: true });
+orderSchema.index({ stockReservationStatus: 1, stockReservedUntil: 1, paymentStatus: 1 });
+
+orderSchema.set('toJSON', {
+  transform(_document, result) {
+    result.orderItems?.forEach((item) => {
+      delete item.costPrice;
+    });
+    return result;
+  },
+});
 
 const Order = mongoose.model('Order', orderSchema);
 

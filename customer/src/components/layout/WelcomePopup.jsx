@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiXMark } from 'react-icons/hi2';
 import { useMarketing } from '../../context/MarketingContext.jsx';
@@ -14,6 +14,9 @@ const SESSION_KEY = 'tgs_welcome_popup_shown';
 const WelcomePopup = ({ firstName }) => {
   const { welcomePopup, isLoading } = useMarketing();
   const [isVisible, setIsVisible] = useState(false);
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
 
   useEffect(() => {
     if (isLoading || !welcomePopup?.enabled) return undefined;
@@ -27,10 +30,52 @@ const WelcomePopup = ({ firstName }) => {
     return () => clearTimeout(timer);
   }, [isLoading, welcomePopup]);
 
+  useEffect(() => {
+    if (!isVisible) return undefined;
+
+    const previouslyFocused = document.activeElement;
+    closeButtonRef.current?.focus();
+
+    return () => {
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, [isVisible]);
+
   const handleClose = () => {
     setIsVisible(false);
     if (welcomePopup?.showOncePerSession) {
       sessionStorage.setItem(SESSION_KEY, 'true');
+    }
+  };
+
+  const handleDialogKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      handleClose();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+
+    const focusableElements = dialogRef.current?.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (!focusableElements?.length) {
+      event.preventDefault();
+      dialogRef.current?.focus();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+    if (event.shiftKey && document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement.focus();
     }
   };
 
@@ -39,9 +84,19 @@ const WelcomePopup = ({ firstName }) => {
   const isExternal = /^https?:\/\//.test(welcomePopup.ctaLink || '');
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/50 px-4">
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/50 px-4" onKeyDown={handleDialogKeyDown}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={welcomePopup.title ? titleId : undefined}
+        aria-label={welcomePopup.title ? undefined : 'Welcome'}
+        tabIndex={-1}
+        className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
+      >
         <button
+          ref={closeButtonRef}
+          type="button"
           onClick={handleClose}
           aria-label="Close"
           className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-charcoal/70 hover:text-charcoal"
@@ -60,7 +115,7 @@ const WelcomePopup = ({ firstName }) => {
             <p className="mb-1 text-sm font-medium text-primary-600">Hi {firstName} 👋</p>
           )}
           {welcomePopup.title && (
-            <h2 className="font-display text-xl font-semibold text-charcoal">{welcomePopup.title}</h2>
+            <h2 id={titleId} className="font-display text-xl font-semibold text-charcoal">{welcomePopup.title}</h2>
           )}
           {welcomePopup.description && <p className="mt-2 text-sm text-charcoal/70">{welcomePopup.description}</p>}
 

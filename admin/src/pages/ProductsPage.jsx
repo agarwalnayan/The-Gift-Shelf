@@ -266,6 +266,7 @@ const ProductsPage = () => {
       <Toggle
         checked={product.isActive}
         disabled={product.isDeleted}
+        ariaLabel={`Active status for ${product.name}`}
         onChange={(v) => handleToggleActive(product._id, v)}
       />
     </td>,
@@ -273,6 +274,7 @@ const ProductsPage = () => {
       <Toggle
         checked={product.publishStatus === 'published'}
         disabled={product.isDeleted}
+        ariaLabel={`Publish status for ${product.name}`}
         onChange={(v) => handleTogglePublish(product._id, v)}
       />
     </td>,
@@ -280,6 +282,7 @@ const ProductsPage = () => {
       <Toggle
         checked={product.isFeatured}
         disabled={product.isDeleted}
+        ariaLabel={`Featured status for ${product.name}`}
         onChange={(v) => handleToggleFeatured(product._id, v)}
       />
     </td>,
@@ -374,6 +377,7 @@ const ProductsPage = () => {
             <Toggle
               checked={product.isActive}
               disabled={product.isDeleted}
+              ariaLabel={`Active status for ${product.name}`}
               onChange={(v) => handleToggleActive(product._id, v)}
             />
           </div>
@@ -382,6 +386,7 @@ const ProductsPage = () => {
             <Toggle
               checked={product.publishStatus === 'published'}
               disabled={product.isDeleted}
+              ariaLabel={`Publish status for ${product.name}`}
               onChange={(v) => handleTogglePublish(product._id, v)}
             />
           </div>

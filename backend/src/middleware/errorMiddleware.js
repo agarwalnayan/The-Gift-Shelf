@@ -10,7 +10,8 @@ export const errorHandler = (err, req, res, next) => {
 
   if (!(error instanceof ApiError)) {
     const statusCode = error.statusCode || 500;
-    error = new ApiError(statusCode, error.message || 'Internal server error');
+    const message = statusCode >= 500 ? 'Internal server error' : error.message || 'Internal server error';
+    error = new ApiError(statusCode, message);
   }
 
   if (err.name === 'CastError') {

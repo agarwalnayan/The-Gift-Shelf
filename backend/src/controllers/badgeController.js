@@ -35,7 +35,7 @@ export const createBadge = asyncHandler(async (req, res) => {
 });
 
 export const getBadges = asyncHandler(async (req, res) => {
-  const { active, search } = req.query;
+  const { active, search, page = 1, limit = 20 } = req.query;
   const filter = { isDeleted: { $ne: true } };
 
   if (active !== undefined) {
@@ -49,9 +49,27 @@ export const getBadges = asyncHandler(async (req, res) => {
     ];
   }
 
-  const badges = await Badge.find(filter).sort({ priority: -1, createdAt: -1 });
+  const requestedPage = Number(page);
+  const requestedLimit = Number(limit);
+  const pageNum = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, 10000)
+    : 1;
+  const limitNum = Number.isSafeInteger(requestedLimit) && requestedLimit > 0
+    ? Math.min(requestedLimit, 100)
+    : 20;
+  const skip = (pageNum - 1) * limitNum;
 
-  res.status(200).json(new ApiResponse(200, { badges }, 'Badges fetched successfully'));
+  const [badges, total] = await Promise.all([
+    Badge.find(filter).sort({ priority: -1, createdAt: -1 }).skip(skip).limit(limitNum),
+    Badge.countDocuments(filter),
+  ]);
+
+  res.status(200).json(new ApiResponse(200, {
+    badges,
+    total,
+    page: pageNum,
+    totalPages: Math.ceil(total / limitNum),
+  }, 'Badges fetched successfully'));
 });
 
 export const getBadgeById = asyncHandler(async (req, res) => {

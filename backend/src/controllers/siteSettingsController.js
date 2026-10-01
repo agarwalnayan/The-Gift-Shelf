@@ -11,7 +11,7 @@ export const getSiteSettings = async (req, res) => {
     } catch (error) {
         res.status(500).json({
             success: false,
-            message: error.message,
+            message: 'Failed to retrieve site settings.',
         });
     }
 };
@@ -36,7 +36,7 @@ export const updateSiteSettings = async (req, res) => {
     } catch (error) {
         res.status(500).json({
             success: false,
-            message: error.message,
+            message: 'Failed to update site settings.',
         });
     }
 };

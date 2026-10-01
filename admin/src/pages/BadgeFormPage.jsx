@@ -165,12 +165,15 @@ const BadgeFormPage = () => {
           </FormGrid>
 
           <div className="mt-4">
-            <Input
-              label="Description"
+            <label htmlFor="badge-description" className="mb-1.5 block text-sm font-medium text-ink/80">
+              Description
+            </label>
+            <textarea
+              id="badge-description"
               placeholder="Internal admin description"
-              {...form.register("description")}
-              textarea
               rows={3}
+              className="input-field"
+              {...form.register("description")}
             />
           </div>
 

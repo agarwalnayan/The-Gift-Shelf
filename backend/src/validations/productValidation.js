@@ -22,6 +22,7 @@ const scalarProductFields = {
   tags: Joi.string().allow('', null),
   occasion: Joi.string().allow('', null),
   recipient: Joi.string().allow('', null),
+  collections: Joi.string().allow('', null),
   attributes: Joi.string().allow('', null),
   weight: Joi.string().allow('', null),
   dimensions: Joi.string().allow('', null),

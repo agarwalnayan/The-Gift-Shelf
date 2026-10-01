@@ -25,7 +25,7 @@ const catalogMasterSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ["tag", "occasion", "recipient"],
+      enum: ["tag", "occasion", "recipient", "collection"],
       required: true,
     },
 

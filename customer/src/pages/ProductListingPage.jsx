@@ -20,6 +20,8 @@ const ProductListingPage = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
@@ -43,9 +45,12 @@ const ProductListingPage = () => {
   }, [page]);
 
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
     const isInitialLoad = products.length === 0;
     if (isInitialLoad) setIsLoading(true);
     else setIsFetching(true);
+    setLoadError(false);
 
     const params = { limit: PAGE_SIZE, page, sort: filters.sort };
     if (filters.category) params.category = filters.category;
@@ -58,21 +63,35 @@ const ProductListingPage = () => {
 
     const isTextDriven = Boolean(filters.search);
     const timeoutId = setTimeout(() => {
-      getProductsApi(params)
+      getProductsApi(params, { signal: controller.signal })
         .then(({ data }) => {
+          if (cancelled) return;
           setProducts(data.data.products);
           setTotal(data.data.total);
           setTotalPages(data.data.totalPages || 1);
         })
+        .catch((error) => {
+          if (cancelled) return;
+          console.error('Failed to load products:', error);
+          setProducts([]);
+          setTotal(0);
+          setTotalPages(1);
+          setLoadError(true);
+        })
         .finally(() => {
+          if (cancelled) return;
           setIsLoading(false);
           setIsFetching(false);
         });
     }, isTextDriven ? 300 : 0);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, retryCount]);
 
   const updateFilters = (patch) => {
     const next = new URLSearchParams(searchParams);
@@ -115,7 +134,7 @@ const ProductListingPage = () => {
     <div className="container-tgs py-8 sm:py-12">
       <div className="mb-6 flex flex-col gap-1 sm:mb-8">
         <h1 className="font-display text-2xl font-semibold text-charcoal sm:text-3xl">{pageTitle}</h1>
-        {!isLoading && (
+        {!isLoading && !loadError && (
           <p className="text-sm text-charcoal/50">
             {total} gift{total === 1 ? '' : 's'}
             {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ''}
@@ -133,6 +152,12 @@ const ProductListingPage = () => {
 
       {isLoading ? (
         <Loader fullScreen />
+      ) : loadError ? (
+        <EmptyState
+          title="We couldn’t load gifts"
+          description="Please check your connection and try again."
+          action={<Button onClick={() => setRetryCount((count) => count + 1)}>Try again</Button>}
+        />
       ) : products.length === 0 ? (
         <EmptyState
           title="No gifts found"

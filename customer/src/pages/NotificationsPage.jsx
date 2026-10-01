@@ -59,12 +59,6 @@ const NotificationsPage = () => {
     }
   };
 
-  const handleNotificationClick = (notification) => {
-    if (!notification.read) {
-      handleMarkAsRead(notification._id);
-    }
-  };
-
   const formatTime = (dateString) => {
     if (!dateString) return 'Unknown time';
     const date = new Date(dateString);
@@ -123,8 +117,7 @@ const NotificationsPage = () => {
             return (
               <div
                 key={notification._id}
-                onClick={() => handleNotificationClick(notification)}
-                className={`rounded-2xl bg-white p-6 shadow-sm cursor-pointer transition-all hover:shadow-md ${
+                className={`rounded-2xl bg-white p-6 shadow-sm transition-shadow hover:shadow-md ${
                   !notification.read ? 'border-l-4 border-l-primary-500' : ''
                 }`}
               >
@@ -139,9 +132,8 @@ const NotificationsPage = () => {
                     <p className="text-sm text-charcoal/70 mb-3">{notification.message || ''}</p>
                     {notification.order && notification.order._id && (
                       <Link
-                        to={`/orders/${notification.order._id}`}
+                        to={`/account/orders/${notification.order._id}`}
                         className="inline-block text-sm text-primary-600 hover:text-primary-700 font-medium"
-                        onClick={(e) => e.stopPropagation()}
                       >
                         View Order #{getOrderNumber(notification.order._id)} →
                       </Link>
@@ -154,7 +146,6 @@ const NotificationsPage = () => {
                             target="_blank"
                             rel="noreferrer"
                             className="inline-block text-sm text-primary-600 hover:text-primary-700 font-medium"
-                            onClick={(e) => e.stopPropagation()}
                           >
                             ⭐ Review The Gift Shelf on Google
                           </a>
@@ -165,7 +156,6 @@ const NotificationsPage = () => {
                             target="_blank"
                             rel="noreferrer"
                             className="inline-block text-sm text-green-600 hover:text-green-700 font-medium ml-3"
-                            onClick={(e) => e.stopPropagation()}
                           >
                             💬 WhatsApp Us
                           </a>
@@ -180,23 +170,21 @@ const NotificationsPage = () => {
                   <div className="flex items-center gap-2 ml-4">
                     {!notification.read && (
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMarkAsRead(notification._id);
-                        }}
+                        type="button"
+                        onClick={() => handleMarkAsRead(notification._id)}
                         className="p-2 text-charcoal/40 hover:text-primary-600 transition-colors"
                         title="Mark as read"
+                        aria-label="Mark notification as read"
                       >
                         <HiCheck size={18} />
                       </button>
                     )}
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(notification._id);
-                      }}
+                      type="button"
+                      onClick={() => handleDelete(notification._id)}
                       className="p-2 text-charcoal/40 hover:text-red-500 transition-colors"
                       title="Delete"
+                      aria-label="Delete notification"
                     >
                       <HiOutlineTrash size={18} />
                     </button>

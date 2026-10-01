@@ -173,6 +173,9 @@ return (
           <option value="recipient">
             Recipient
           </option>
+          <option value="collection">
+            Collection
+          </option>
         </select>
       </div>
 

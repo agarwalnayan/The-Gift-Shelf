@@ -50,6 +50,15 @@ npm run dev             # starts on http://localhost:5174
 
 To access the admin panel, promote a registered user's `role` field to `admin` or `superadmin` directly in MongoDB, since admin accounts are not self-registrable through the API.
 
+## Accounts Panel
+
+- The role-restricted accounts panel is available at `/accounts` and is designed to be served at `https://accounts.thegiftshelf.in`. Point that hostname to the Admin app's static build and configure SPA fallback to `index.html`; the app routes accounts-role users into the separate accounts workspace. Set backend `ACCOUNTS_URL=https://accounts.thegiftshelf.in` so credentialed API requests pass CORS.
+- A superadmin can promote a registered user to the `accounts` role in Admin → Users. Accounts users can access only the accounting workspace; admins/superadmins can access the rest of the Admin app. Both accounts users and admins can run the historical-order import.
+- The panel includes order-date sales, payment-date receipts, expense and refund journals, chart of accounts, manual balanced journals, trial balance, and statement-balance reconciliation. It creates balanced entries for new orders and payments. On first setup, import historical orders and enter verified opening balances as a balanced journal entry.
+- Product costs are snapshotted for new orders. Older orders do not have verified historical cost data, so profit figures for them are incomplete. Reconciliation compares a supplied statement balance with the ledger; no bank-feed integration is included.
+- Admins can manage vendors from Admin → Vendors, assign a vendor and purchase cost on each order, and record the full vendor payment with its date and cash/bank account. Recording payment creates a journaled operating expense that appears in Accounts reports; posted payments are immutable.
+- This is an operational bookkeeping tool, not tax or statutory filing advice. Have an accountant verify opening balances, account mapping, historical imports, and reports before relying on them for financial statements or filings.
+
 ## Backend Architecture
 
 - `src/config` — env, MongoDB, Cloudinary, Razorpay clients
@@ -66,7 +75,7 @@ JWT is issued on login/register and set as an httpOnly cookie, and also returned
 
 ## Payments
 
-Razorpay integration is wired end-to-end: order creation returns a Razorpay order, the client opens Razorpay Checkout, and `/orders/verify-payment` verifies the payment signature server-side before marking the order paid and decrementing stock. Replace the placeholder Razorpay keys in `.env` with real ones to go live.
+Razorpay integration is wired end-to-end: order creation reserves stock for 15 minutes in a MongoDB transaction, the client opens Razorpay Checkout, and `/orders/verify-payment` verifies the payment signature server-side before committing the reservation. Unpaid reservations are released automatically; orders paid after their reservation expires are flagged for manual inventory review. Transactions require MongoDB Atlas or another replica-set deployment.
 
 ## Category Management Module
 

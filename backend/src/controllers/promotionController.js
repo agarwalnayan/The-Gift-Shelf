@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Joi from 'joi';
 import Promotion from '../models/Promotion.js';
+import Product from '../models/Product.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
@@ -310,9 +311,27 @@ export const deletePromotion = asyncHandler(async (req, res) => {
 
 export const evaluatePromotions = asyncHandler(async (req, res) => {
   const { cartItems, subtotal, userId, isNewCustomer } = req.body;
+  const products = await Product.find({
+    _id: { $in: cartItems.map((item) => item.productId) },
+  })
+    .select('_id category tags collections')
+    .populate('collections', 'name slug')
+    .lean();
+  const productsById = new Map(products.map((product) => [product._id.toString(), product]));
+  const verifiedCartItems = cartItems.map((item) => {
+    const product = productsById.get(item.productId.toString());
+    return {
+      ...item,
+      categoryId: product?.category || null,
+      collectionTags: [
+        ...(product?.tags || []),
+        ...(product?.collections || []).flatMap(({ name, slug }) => [name, slug]),
+      ],
+    };
+  });
 
   const evaluatedPromotions = await PromotionService.evaluatePromotions(
-    cartItems,
+    verifiedCartItems,
     subtotal,
     userId,
     isNewCustomer

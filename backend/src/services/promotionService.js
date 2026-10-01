@@ -16,13 +16,19 @@ class PromotionService {
     const activePromotions = await Promotion.find({
       status: 'active',
       isDeleted: { $ne: true },
-      $or: [
-        { startDate: null },
-        { startDate: { $lte: now } },
-      ],
-      $or: [
-        { endDate: null },
-        { endDate: { $gte: now } },
+      $and: [
+        {
+          $or: [
+            { startDate: null },
+            { startDate: { $lte: now } },
+          ],
+        },
+        {
+          $or: [
+            { endDate: null },
+            { endDate: { $gte: now } },
+          ],
+        },
       ],
     })
       .sort({ priority: -1, createdAt: -1 })
@@ -115,10 +121,10 @@ class PromotionService {
     }
 
     if (target.scope === 'collections') {
-      // Check if any cart item matches collection tags
-      // This would require product tags to be loaded in cartItems
-      // For now, return true if collection tags are defined
-      return target.collectionTags && target.collectionTags.length > 0;
+      const targetTags = new Set(target.collectionTags.map((tag) => tag.trim().toLowerCase()));
+      return cartItems.some((item) =>
+        (item.collectionTags || []).some((tag) => targetTags.has(tag.trim().toLowerCase()))
+      );
     }
 
     return false;
@@ -451,9 +457,10 @@ class PromotionService {
     }
 
     if (target.scope === 'collections') {
-      // Would need to check product tags against collection tags
-      // For now, return all items if collection tags are defined
-      return target.collectionTags && target.collectionTags.length > 0 ? cartItems : [];
+      const targetTags = new Set(target.collectionTags.map((tag) => tag.trim().toLowerCase()));
+      return cartItems.filter((item) =>
+        (item.collectionTags || []).some((tag) => targetTags.has(tag.trim().toLowerCase()))
+      );
     }
 
     return cartItems;

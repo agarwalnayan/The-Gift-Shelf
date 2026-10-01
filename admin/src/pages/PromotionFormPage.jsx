@@ -494,14 +494,14 @@ const PromotionFormPage = () => {
 
           {targetScope === 'collections' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Collection Tags</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Product Collections</label>
               <input
                 value={collectionTags}
                 onChange={(e) => setCollectionTags(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="summer, sale, festival"
               />
-              <p className="text-xs text-gray-500 mt-1">Comma-separated tags</p>
+              <p className="text-xs text-gray-500 mt-1">Enter collection names or slugs assigned to products.</p>
             </div>
           )}
         </div>

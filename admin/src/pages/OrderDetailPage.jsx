@@ -8,7 +8,11 @@ import {
   updatePaymentStatusApi,
   updateOrderTrackingApi,
   deleteOrderApi,
+  updateOrderVendorApi,
+  recordOrderVendorPaymentApi,
 } from '../api/orderApi.js';
+import { getVendorsApi } from '../api/vendorApi.js';
+import { getAccountingAccountsApi } from '../api/accountingApi.js';
 import Loader from '../components/common/Loader.jsx';
 import Input from '../components/common/Input.jsx';
 import Button from '../components/common/Button.jsx';
@@ -25,7 +29,17 @@ const statusOptions = [
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'returned', label: 'Returned' },
 ];
-const paymentStatusOptions = ['pending', 'paid', 'failed', 'refunded'];
+const paymentStatusOptions = ['pending', 'paid', 'failed'];
+const indiaDate = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = (type) => parts.find((item) => item.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
 
 const statusStyles = {
   'pending': 'bg-yellow-100 text-yellow-700',
@@ -98,6 +112,8 @@ const OrderDetailPage = () => {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
   const [isSavingTracking, setIsSavingTracking] = useState(false);
+  const [isSavingVendor, setIsSavingVendor] = useState(false);
+  const [isRecordingVendorPayment, setIsRecordingVendorPayment] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -105,6 +121,12 @@ const OrderDetailPage = () => {
   const [trackingId, setTrackingId] = useState('');
   const [trackingUrl, setTrackingUrl] = useState('');
   const [internalNotes, setInternalNotes] = useState('');
+  const [vendors, setVendors] = useState([]);
+  const [assetAccounts, setAssetAccounts] = useState([]);
+  const [vendorId, setVendorId] = useState('');
+  const [vendorCost, setVendorCost] = useState('');
+  const [vendorPaymentDate, setVendorPaymentDate] = useState(indiaDate());
+  const [vendorPaymentAccount, setVendorPaymentAccount] = useState('');
 
   const loadOrder = () => {
     setIsLoading(true);
@@ -116,14 +138,64 @@ const OrderDetailPage = () => {
         setTrackingId(fetched.courier?.trackingId || '');
         setTrackingUrl(fetched.courier?.trackingUrl || '');
         setInternalNotes(fetched.internalNotes || '');
+        setVendorId(fetched.vendor?._id || '');
+        setVendorCost(fetched.vendorCost > 0 ? String(fetched.vendorCost) : '');
+        setVendorPaymentDate(fetched.vendorPaidAt ? indiaDate(new Date(fetched.vendorPaidAt)) : indiaDate());
+        setVendorPaymentAccount(fetched.vendorPaymentAccount?._id || '');
       })
       .finally(() => setIsLoading(false));
   };
 
   useEffect(() => {
-    loadOrder();
+    loadOrder().catch((error) => toast.error(error.response?.data?.message || 'Could not load order'));
+    getVendorsApi()
+      .then(({ data }) => setVendors(data.data.vendors || []))
+      .catch((error) => toast.error(error.response?.data?.message || 'Could not load vendors'));
+    getAccountingAccountsApi()
+      .then(({ data }) => setAssetAccounts((data.data.accounts || []).filter((account) => account.type === 'asset' && account.isActive)))
+      .catch((error) => toast.error(error.response?.data?.message || 'Could not load payment accounts'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  const isVendorDetailsSaved = Boolean(
+    order &&
+    vendorId === (order.vendor?._id || '') &&
+    Number(vendorCost || 0) === Number(order.vendorCost || 0)
+  );
+
+  const handleSaveVendor = async (event) => {
+    event.preventDefault();
+    setIsSavingVendor(true);
+    try {
+      const { data } = await updateOrderVendorApi(order._id, {
+        vendorId,
+        vendorCost: vendorId ? Number(vendorCost) : 0,
+      });
+      setOrder(data.data.order);
+      toast.success('Vendor and order cost saved');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not save order vendor');
+    } finally {
+      setIsSavingVendor(false);
+    }
+  };
+
+  const handleRecordVendorPayment = async (event) => {
+    event.preventDefault();
+    setIsRecordingVendorPayment(true);
+    try {
+      const { data } = await recordOrderVendorPaymentApi(order._id, {
+        entryDate: vendorPaymentDate,
+        paymentAccount: vendorPaymentAccount,
+      });
+      setOrder(data.data.order);
+      toast.success('Vendor payment recorded in the Accounts expense ledger');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not record vendor payment');
+    } finally {
+      setIsRecordingVendorPayment(false);
+    }
+  };
 
   const handleStatusChange = async (orderStatus) => {
     setIsUpdatingStatus(true);
@@ -224,6 +296,12 @@ const OrderDetailPage = () => {
         </span>
       </div>
 
+      {order.stockReservationStatus === 'unavailable' && (
+        <div role="alert" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Payment was received after the stock hold expired. Confirm inventory and contact the customer before fulfillment.
+        </div>
+      )}
+
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-2 space-y-6">
           <div className="card space-y-4 p-0">
@@ -286,6 +364,100 @@ const OrderDetailPage = () => {
               Save Fulfillment Details
             </Button>
           </div>
+
+          <section className="card space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-ink">Vendor and purchase cost</h3>
+              <p className="mt-1 text-xs text-ink/55">Vendor payments are posted automatically to Accounts expenses.</p>
+            </div>
+            <form onSubmit={handleSaveVendor} className="space-y-3">
+              <label className="block space-y-1.5 text-sm font-medium text-ink/80">
+                <span>Vendor</span>
+                <select
+                  className="input-field"
+                  value={vendorId}
+                  disabled={order.vendorPaymentStatus === 'paid'}
+                  onChange={(event) => {
+                    setVendorId(event.target.value);
+                    if (!event.target.value) setVendorCost('');
+                  }}
+                >
+                  <option value="">Select vendor</option>
+                  {vendors.map((vendor) => (
+                    <option key={vendor._id} value={vendor._id} disabled={!vendor.isActive && vendor._id !== vendorId}>
+                      {vendor.name}{vendor.isActive ? '' : ' (inactive)'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Input
+                label="Agreed vendor cost (₹)"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required={Boolean(vendorId)}
+                disabled={order.vendorPaymentStatus === 'paid'}
+                value={vendorCost}
+                onChange={(event) => setVendorCost(event.target.value)}
+                placeholder="Enter purchase cost"
+              />
+              <Button
+                type="submit"
+                isLoading={isSavingVendor}
+                disabled={order.vendorPaymentStatus === 'paid'}
+              >
+                Save vendor details
+              </Button>
+            </form>
+            <div className="border-t border-ink/10 pt-4">
+              <p className="text-sm">
+                Vendor payment: <strong className={order.vendorPaymentStatus === 'paid' ? 'text-green-700' : 'text-amber-700'}>
+                  {order.vendorPaymentStatus === 'paid' ? 'Paid' : 'Unpaid'}
+                </strong>
+              </p>
+              {order.vendorPaymentStatus === 'paid' ? (
+                <p className="mt-1 text-xs text-ink/55">
+                  ₹{Number(order.vendorCost || 0).toFixed(2)} paid on {new Date(order.vendorPaidAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  {order.vendorPaymentAccount?.name ? ` from ${order.vendorPaymentAccount.name}` : ''}
+                </p>
+              ) : vendorId && isVendorDetailsSaved ? (
+                <form onSubmit={handleRecordVendorPayment} className="mt-3 space-y-3">
+                  <Input
+                    label="Payment date"
+                    type="date"
+                    required
+                    value={vendorPaymentDate}
+                    onChange={(event) => setVendorPaymentDate(event.target.value)}
+                  />
+                  <label className="block space-y-1.5 text-sm font-medium text-ink/80">
+                    <span>Paid from</span>
+                    <select
+                      required
+                      className="input-field"
+                      value={vendorPaymentAccount}
+                      onChange={(event) => setVendorPaymentAccount(event.target.value)}
+                    >
+                      <option value="">Select cash or bank account</option>
+                      {assetAccounts.map((account) => (
+                        <option key={account._id} value={account._id}>{account.code} · {account.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button
+                    type="submit"
+                    isLoading={isRecordingVendorPayment}
+                    disabled={!Number(vendorCost)}
+                  >
+                    Record payment · ₹{Number(vendorCost || 0).toFixed(2)}
+                  </Button>
+                </form>
+              ) : (
+                <p className="mt-1 text-xs text-ink/55">
+                  {vendorId ? 'Save the vendor and cost changes before recording payment.' : 'Assign a vendor and cost to record its payment.'}
+                </p>
+              )}
+            </div>
+          </section>
         </div>
 
         <div className="card h-fit space-y-4">
@@ -307,18 +479,27 @@ const OrderDetailPage = () => {
 
           <div className="border-t border-ink/10 pt-4">
             <h3 className="text-sm font-semibold text-ink">Payment Status</h3>
-            <select
-              value={order.paymentStatus || (order.isPaid ? 'paid' : 'pending')}
-              disabled={isUpdatingPayment}
-              onChange={(e) => handlePaymentStatusChange(e.target.value)}
-              className="mt-2 w-full rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm font-medium text-ink"
-            >
-              {paymentStatusOptions.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+            {['paid', 'refunded'].includes(order.paymentStatus) || order.isPaid ? (
+              <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-sm font-medium capitalize text-ink">
+                {order.paymentStatus || 'paid'}
+                <span className="ml-2 text-xs font-normal text-ink/50">
+                  {(order.paymentStatus || 'paid') === 'paid' ? '· Record any refund from Accounts' : '· Refunded in Accounts ledger'}
+                </span>
+              </p>
+            ) : (
+              <select
+                value={order.paymentStatus || (order.isPaid ? 'paid' : 'pending')}
+                disabled={isUpdatingPayment}
+                onChange={(e) => handlePaymentStatusChange(e.target.value)}
+                className="mt-2 w-full rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm font-medium text-ink"
+              >
+                {paymentStatusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            )}
             <p className="mt-2 text-xs capitalize text-ink/50">Payment method: {order.paymentMethod}</p>
           </div>
 
@@ -339,10 +520,23 @@ const OrderDetailPage = () => {
           </div>
 
           <div className="border-t border-ink/10 pt-4 text-sm">
-            <div className="flex justify-between text-ink/70">
-              <span>Subtotal</span>
-              <span>₹{order.itemsPrice}</span>
-            </div>
+            {order.orderSource === 'manual' && order.cataloguePrice > order.itemsPrice ? (
+              <>
+                <div className="flex justify-between text-ink/70">
+                  <span>Catalogue Price</span>
+                  <span>₹{order.cataloguePrice}</span>
+                </div>
+                <div className="flex justify-between text-green-600">
+                  <span>Manual Price Discount</span>
+                  <span>-₹{order.cataloguePrice - order.itemsPrice}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-between text-ink/70">
+                <span>Subtotal</span>
+                <span>₹{order.itemsPrice}</span>
+              </div>
+            )}
             {order.discountPrice > 0 && (
               <div className="flex justify-between text-green-600">
                 <span>Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>

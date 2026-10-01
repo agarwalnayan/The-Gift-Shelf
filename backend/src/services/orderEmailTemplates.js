@@ -26,13 +26,11 @@ const buildOrderItemsTable = (orderItems) => {
 const buildOrderSummary = (order) => {
   const rows = [];
   
-  // For manual orders, show catalogue price and special price adjustment
-  if (order.orderSource === 'manual' && order.cataloguePrice !== order.itemsPrice) {
+  // For discounted manual orders, show the catalogue price and the manual discount.
+  if (order.orderSource === 'manual' && order.cataloguePrice > order.itemsPrice) {
     rows.push({ label: 'Catalogue Price', value: `₹${order.cataloguePrice}` });
-    const specialPriceAdjustment = order.cataloguePrice - order.itemsPrice;
-    if (specialPriceAdjustment > 0) {
-      rows.push({ label: 'Special Price Adjustment', value: `-₹${specialPriceAdjustment}` });
-    }
+    const manualPriceDiscount = order.cataloguePrice - order.itemsPrice;
+    rows.push({ label: 'Manual Price Discount', value: `-₹${manualPriceDiscount}` });
   } else {
     rows.push({ label: 'Subtotal', value: `₹${order.itemsPrice}` });
   }
@@ -330,7 +328,11 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     statusMessage = 'Your order has arrived.';
     websiteCTALabel = 'Explore The Gift Shelf';
   } else if (order.orderStatus === 'cancelled') {
-    statusMessage = 'Your order has been cancelled as requested.';
+    statusMessage = order.cancelReason === 'Payment window expired'
+      ? 'We did not receive your payment within 15 minutes, so the order was cancelled and the reserved stock released.'
+      : order.cancelReason === 'Payment initialization failed'
+        ? 'We could not start your payment, so the order was cancelled and the reserved stock released. Please try again.'
+        : 'Your order has been cancelled as requested.';
     websiteCTALabel = 'Explore Other Gifts';
   } else if (order.orderStatus === 'returned') {
     statusMessage = 'Your return has been processed.';

@@ -51,6 +51,7 @@ const defaultValues = {
   isActive: true,
   isFeatured: false,
   tags: [],
+  collections: [],
   occasion: [],
   recipient: [],
   weight: { value: 0, unit: 'g' },
@@ -96,6 +97,7 @@ const buildProductFormData = (values) => {
     "tags",
     JSON.stringify(values.tags || [])
   );
+  formData.append('collections', JSON.stringify(values.collections || []));
 
   formData.append(
     "occasion",
@@ -178,6 +180,7 @@ const buildResetValuesFromProduct = (p, { isDuplicate = false } = {}) => ({
   isActive: isDuplicate ? true : p.isActive,
   isFeatured: isDuplicate ? false : p.isFeatured,
   tags: p.tags || [],
+  collections: (p.collections || []).map((collection) => collection._id || collection),
   occasion: p.occasion || [],
   recipient: p.recipient || [],
   weight: p.weight || { value: 0, unit: 'g' },
@@ -236,7 +239,7 @@ const ProductFormPage = () => {
       .then(({ data }) => setCategories(data.data.categories))
       .catch(() => setCategories([]));
     
-    getBadgesApi({ active: 'true' })
+    getBadgesApi({ active: 'true', limit: 100 })
       .then(({ data }) => setBadges(data.data.badges || []))
       .catch(() => setBadges([]));
     
@@ -248,13 +251,18 @@ const ProductFormPage = () => {
   useEffect(() => {
     if (!isEditMode) return;
 
-    getProductByIdApi(id).then(({ data }) => {
-      const p = data.data.product;
-      setProduct(p);
-      reset(buildResetValuesFromProduct(p));
-      setIsLoading(false);
-    });
-  }, [id, isEditMode, reset]);
+    getProductByIdApi(id)
+      .then(({ data }) => {
+        const p = data.data.product;
+        setProduct(p);
+        reset(buildResetValuesFromProduct(p));
+      })
+      .catch((error) => {
+        toast.error(error.response?.data?.message || 'Failed to load product');
+        navigate('/products');
+      })
+      .finally(() => setIsLoading(false));
+  }, [id, isEditMode, reset, navigate]);
 
   // Duplicate Product: pre-fills the standard "Add Product" form with an
   // existing product's data via the already-existing GET /products/:id

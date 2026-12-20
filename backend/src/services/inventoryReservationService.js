@@ -18,6 +18,7 @@ const groupOrderItems = (orderItems) => {
   const requirements = new Map();
 
   for (const item of orderItems) {
+    if (item.isCustom) continue;
     const productId = item.product?._id ?? item.product;
     if (!productId) throw new Error('An order item is missing its product ID');
 

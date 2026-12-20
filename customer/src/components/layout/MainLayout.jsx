@@ -6,6 +6,7 @@ import Footer from './Footer.jsx';
 import MobileBottomNav from './MobileBottomNav.jsx';
 import WelcomePopup from './WelcomePopup.jsx';
 import CartDrawer from '../cart/CartDrawer.jsx';
+import SeasonalAmbience from './SeasonalAmbience.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const FIRST_NAME_KEY = 'tgs_first_name';
@@ -46,6 +47,7 @@ const MainLayout = () => {
       <Footer />
       <MobileBottomNav />
       <CartDrawer />
+      <SeasonalAmbience />
 
       {isReady && <WelcomePopup firstName={firstName} />}
     </div>

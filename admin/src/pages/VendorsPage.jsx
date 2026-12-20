@@ -135,9 +135,9 @@ const VendorsPage = () => {
               {vendors.map((vendor) => (
                 <tr key={vendor._id}>
                   <td className="font-medium">{vendor.name}</td>
-                  <td>{vendor.contactName || '—'}</td>
-                  <td>{vendor.phone || '—'}</td>
-                  <td>{vendor.email || '—'}</td>
+                  <td>{vendor.contactName || '-'}</td>
+                  <td>{vendor.phone || '-'}</td>
+                  <td>{vendor.email || '-'}</td>
                   <td><span className={vendor.isActive ? 'text-green-700' : 'text-ink/45'}>{vendor.isActive ? 'Active' : 'Inactive'}</span></td>
                   <td>
                     <div className="flex gap-2">
@@ -152,7 +152,7 @@ const VendorsPage = () => {
             </tbody>
           </table>
           {!isLoading && vendors.length === 0 && <p className="p-8 text-center text-sm text-ink/50">No vendors yet. Add your first vendor above.</p>}
-          {isLoading && <p className="p-8 text-center text-sm text-ink/50">Loading vendors…</p>}
+          {isLoading && <p className="p-8 text-center text-sm text-ink/50">Loading vendors...</p>}
         </div>
       </section>
     </div>

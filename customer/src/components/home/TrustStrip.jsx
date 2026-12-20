@@ -12,12 +12,12 @@ const TrustStrip = () => {
   ];
 
   return (
-    <div className="bg-white border-y border-charcoal/5 py-4">
+    <div className="border-y border-[#b21f36]/10 bg-gradient-to-r from-[#fff7f4] via-white to-[#f2fff5] py-4">
       <div className="container-tgs">
-        <div className="flex items-center justify-center gap-6 sm:gap-12 overflow-x-auto">
+        <div className="flex items-center justify-center gap-6 overflow-x-auto sm:gap-12">
           {features.map((feature, index) => (
             <div key={index} className="flex items-center gap-2 shrink-0">
-              <span className="text-xs font-medium text-charcoal uppercase tracking-wide">{feature}</span>
+              <span className="text-xs font-medium uppercase tracking-wide text-charcoal transition-colors hover:text-[#b21f36]">{feature}</span>
               {index < features.length - 1 && (
                 <span className="text-charcoal/20 mx-2">•</span>
               )}

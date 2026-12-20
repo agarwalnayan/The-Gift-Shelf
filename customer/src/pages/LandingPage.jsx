@@ -6,14 +6,6 @@ import Loader from '../components/common/Loader.jsx';
 import FeaturedCategories from '../components/home/FeaturedCategories.jsx';
 
 const LANDING_PAGE_CONFIGS = {
-  'raksha-bandhan-gifts': {
-    title: 'Raksha Bandhan Gifts',
-    description: 'Celebrate the bond of love with exclusive Rakhi gifts for your brother and sister',
-    metaTitle: 'Raksha Bandhan Gifts 2024 | Send Rakhi Online',
-    metaDescription: 'Find the perfect Raksha Bandhan gifts for brother and sister. Personalized Rakhi hampers, chocolates, and more with free delivery.',
-    filters: { occasion: 'Raksha Bandhan' },
-    showCategories: true,
-  },
   'gifts-for-brother': {
     title: 'Gifts for Brother',
     description: 'Find the perfect gift for your brother - from personalized items to trendy accessories',

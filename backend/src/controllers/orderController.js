@@ -12,7 +12,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { createRazorpayOrder, verifyRazorpaySignature } from '../services/razorpayService.js';
-import { validateCouponForSubtotal } from './couponController.js';
+import { validateCouponForSubtotal, incrementCouponUsage } from './couponController.js';
 import PromotionService from '../services/promotionService.js';
 import { notifyOrderUpdate } from '../services/orderNotificationService.js';
 import {
@@ -21,6 +21,8 @@ import {
   confirmOrderPayment,
   createOrderWithStock,
   getOrderReservationExpiry,
+  reserveStock,
+  restoreStock,
   setOrderPaymentStatus,
 } from '../services/inventoryReservationService.js';
 import { validateCustomization } from '../utils/customizationValidation.js';
@@ -242,6 +244,9 @@ export const createOrder = asyncHandler(async (req, res) => {
     }
   }
 
+  // Increment coupon usage count
+  await incrementCouponUsage(order.couponCode);
+
   cart.items = [];
   cart.couponCode = null;
   await cart.save();
@@ -332,6 +337,9 @@ export const verifyPayment = asyncHandler(async (req, res) => {
       await promotion.incrementUsage();
     }
   }
+
+  // Increment coupon usage count
+  await incrementCouponUsage(paidOrder.couponCode);
 
   // Clear cart only if order has a user (guest orders don't have carts)
   if (paidOrder.user) {
@@ -470,6 +478,256 @@ export const recordOrderVendorPayment = asyncHandler(async (req, res) => {
   res.status(201).json(new ApiResponse(201, { order }, 'Vendor payment recorded as an expense'));
 });
 
+export const updateManualOrderDetails = asyncHandler(async (req, res) => {
+  const schema = Joi.object({
+    orderDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+    agreedPrice: Joi.number().min(0).precision(2).required(),
+    shippingPrice: Joi.number().min(0).precision(2).required(),
+    orderItems: Joi.array().min(1).items(
+      Joi.object({
+        isCustom: Joi.valid(true).required(),
+        name: Joi.string().trim().min(1).max(120).required(),
+        price: Joi.number().positive().precision(2).required(),
+        quantity: Joi.number().integer().min(1).max(1000).required(),
+      }).unknown(false),
+      Joi.object({
+        isCustom: Joi.valid(false).default(false),
+        product: Joi.string().trim().hex().length(24).required(),
+        variantSku: Joi.string().trim().allow('', null).default(null),
+        quantity: Joi.number().integer().min(1).max(1000).required(),
+        customizations: Joi.array().items(Joi.object().unknown(true)).default([]),
+      }).unknown(false)
+    ).required(),
+  }).unknown(false);
+  const { error, value } = schema.validate(req.body);
+  if (error) throw new ApiError(400, 'Invalid manual order details', error.details.map((item) => item.message));
+
+  const parsedDate = new Date(`${value.orderDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== value.orderDate) {
+    throw new ApiError(400, 'Please provide a valid order date');
+  }
+
+  const session = await mongoose.startSession();
+  let updatedOrderId;
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findById(req.params.id)
+        .select('+orderItems.costPrice +manualOrderRevision +vendorPaymentStatus')
+        .session(session);
+      if (!order) throw new ApiError(404, 'Order not found');
+      if (order.orderSource !== 'manual') throw new ApiError(400, 'Only manual orders can be edited here');
+      if (order.orderStatus === 'cancelled' || order.paymentStatus === 'refunded' || order.refundedAmount > 0) {
+        throw new ApiError(409, 'Cancelled or refunded orders cannot be edited');
+      }
+
+      const currentProducts = new Set(order.orderItems
+        .filter((item) => !item.isCustom && item.product)
+        .map((item) => item.product.toString()));
+      const finalOrderItems = [];
+      let cataloguePrice = 0;
+
+      for (const item of value.orderItems) {
+        if (item.isCustom) {
+          const name = item.name.trim();
+          const price = moneyRound(item.price);
+          cataloguePrice += price * item.quantity;
+          finalOrderItems.push({
+            product: null,
+            isCustom: true,
+            name,
+            image: '',
+            variantSku: null,
+            variantName: null,
+            quantity: item.quantity,
+            price,
+            costPrice: 0,
+            customizations: [],
+            customizationPrice: 0,
+          });
+          continue;
+        }
+
+        const product = await Product.findById(item.product).select('+costPrice').session(session);
+        if (!product || ((!product.isActive || product.isDeleted) && !currentProducts.has(item.product))) {
+          throw new ApiError(400, `Product ${item.product} is no longer available`);
+        }
+        let variant = null;
+        if (item.variantSku) {
+          variant = product.variants.find((entry) => entry.sku === item.variantSku);
+          if (!variant || (!variant.isActive && !order.orderItems.some((oldItem) =>
+            oldItem.product?.toString() === item.product && oldItem.variantSku === item.variantSku
+          ))) {
+            throw new ApiError(400, `Variant for ${product.name} is no longer available`);
+          }
+        }
+        const existingItem = order.orderItems.find((oldItem) =>
+          oldItem.product?.toString() === item.product
+        );
+        const validatedCustomizations = existingItem
+          ? existingItem.customizations.map((customization) => customization.toObject())
+          : item.customizations.map((customization) => validateCustomization(product, customization));
+        const basePrice = variant?.price ?? product.price ?? 0;
+        const customizationPrice = validatedCustomizations.reduce(
+          (sum, customization) => sum + (customization.additionalPrice || 0),
+          0
+        );
+        cataloguePrice += (basePrice + customizationPrice) * item.quantity;
+        finalOrderItems.push({
+          product: product._id,
+          isCustom: false,
+          name: product.name,
+          image: product.images?.[0]?.url || '',
+          variantSku: item.variantSku || null,
+          variantName: variant?.attributes?.map((attribute) => attribute.value).join(' / ') || null,
+          quantity: item.quantity,
+          price: basePrice,
+          costPrice: product.costPrice || 0,
+          customizations: validatedCustomizations,
+          customizationPrice,
+        });
+      }
+
+      const totalPrice = moneyRound(value.agreedPrice - order.discountPrice + value.shippingPrice);
+      if (totalPrice <= 0) throw new ApiError(400, 'The final order amount must be greater than zero');
+
+      if (order.stockReservationStatus === 'committed') {
+        const quantitiesByStockKey = (items) => {
+          const quantities = new Map();
+          for (const item of items) {
+            if (item.isCustom || !item.product) continue;
+            const productId = item.product._id?.toString() || item.product.toString();
+            const key = `${productId}:${item.variantSku || 'base'}`;
+            const entry = quantities.get(key) || { ...item, product: productId, quantity: 0 };
+            entry.quantity += item.quantity;
+            quantities.set(key, entry);
+          }
+          return quantities;
+        };
+        const oldQuantities = quantitiesByStockKey(order.orderItems);
+        const newQuantities = quantitiesByStockKey(finalOrderItems);
+        const releases = [];
+        const reservations = [];
+        for (const [key, oldItem] of oldQuantities) {
+          const difference = oldItem.quantity - (newQuantities.get(key)?.quantity || 0);
+          if (difference > 0) releases.push({ ...oldItem, quantity: difference });
+        }
+        for (const [key, newItem] of newQuantities) {
+          const difference = newItem.quantity - (oldQuantities.get(key)?.quantity || 0);
+          if (difference > 0) reservations.push({ ...newItem, quantity: difference });
+        }
+        if (releases.length) await restoreStock(releases, session);
+        if (reservations.length) await reserveStock(reservations, session);
+      }
+
+      const accounts = await ensureDefaultAccounts(session);
+      const accountByCode = new Map(accounts.map((account) => [account.systemCode, account]));
+      const receivable = accountByCode.get('receivable');
+      const sales = accountByCode.get('sales');
+      const cogsAccount = accountByCode.get('cogs');
+      const inventoryAccount = accountByCode.get('inventory');
+      if (!receivable || !sales || !cogsAccount || !inventoryAccount) {
+        throw new Error('Required accounting accounts are unavailable');
+      }
+
+      const saleEntries = await JournalEntry.find({
+        sourceType: 'order_sale',
+        sourceId: order._id.toString(),
+        status: 'posted',
+      }).session(session).lean();
+      const cogsEntries = await JournalEntry.find({
+        sourceType: 'system',
+        sourceId: order._id.toString(),
+        status: 'posted',
+        sourceKey: { $regex: `^order-cogs(-edit)?:${order._id.toString()}(:|$)` },
+      }).session(session).lean();
+      const candidateEntries = [...saleEntries, ...cogsEntries];
+      const reversalKeys = candidateEntries.map((entry) =>
+        `manual-order-edit-reversal:${order._id}:${entry._id}`
+      );
+      const existingReversals = await JournalEntry.find({ sourceKey: { $in: reversalKeys } }, 'sourceKey')
+        .session(session)
+        .lean();
+      const reversedKeys = new Set(existingReversals.map((entry) => entry.sourceKey));
+      const entriesToReverse = candidateEntries.filter((entry) =>
+        !reversedKeys.has(`manual-order-edit-reversal:${order._id}:${entry._id}`)
+      );
+      for (const entry of entriesToReverse) {
+        await createJournalEntry({
+          entryDate: entry.entryDate,
+          description: `Reversal of ${entry.description} after manual order edit`,
+          sourceType: entry.sourceType === 'order_sale' ? 'order_sale_reversal' : 'system',
+          sourceId: order._id.toString(),
+          sourceKey: `manual-order-edit-reversal:${order._id}:${entry._id}`,
+          lines: entry.lines.map((line) => ({
+            account: line.account,
+            debit: line.credit,
+            credit: line.debit,
+          })),
+          createdBy: req.user._id,
+          session,
+        });
+      }
+
+      order.orderItems = finalOrderItems;
+      order.itemsPrice = moneyRound(value.agreedPrice);
+      order.cataloguePrice = moneyRound(cataloguePrice);
+      order.shippingPrice = moneyRound(value.shippingPrice);
+      order.totalPrice = totalPrice;
+      order.manualOrderRevision = (order.manualOrderRevision || 0) + 1;
+      order.createdAt = parsedDate;
+      await order.save({ session });
+      await Order.collection.updateOne(
+        { _id: order._id },
+        { $set: { createdAt: parsedDate } },
+        { session }
+      );
+
+      const revisionKey = order.manualOrderRevision;
+      await createJournalEntry({
+        entryDate: parsedDate,
+        description: `Sale for order #${order._id.toString().slice(-8).toUpperCase()} (revision ${revisionKey})`,
+        sourceType: 'order_sale',
+        sourceId: order._id.toString(),
+        sourceKey: `manual-order-edit-sale:${order._id}:${revisionKey}`,
+        lines: [
+          { account: receivable._id, debit: totalPrice },
+          { account: sales._id, credit: totalPrice },
+        ],
+        createdBy: req.user._id,
+        session,
+      });
+
+      const cost = moneyRound(finalOrderItems.reduce(
+        (sum, item) => sum + (Number(item.costPrice) || 0) * item.quantity,
+        0
+      ));
+      if (cost > 0) {
+        await createJournalEntry({
+          entryDate: parsedDate,
+          description: `Cost of goods for order #${order._id.toString().slice(-8).toUpperCase()} (revision ${revisionKey})`,
+          sourceType: 'system',
+          sourceId: order._id.toString(),
+          sourceKey: `order-cogs-edit:${order._id}:${revisionKey}`,
+          lines: [
+            { account: cogsAccount._id, debit: cost },
+            { account: inventoryAccount._id, credit: cost },
+          ],
+          createdBy: req.user._id,
+          session,
+        });
+      }
+      updatedOrderId = order._id;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  const updatedOrder = await Order.findById(updatedOrderId)
+    .populate('orderItems.product', 'name images price discountPrice stock variants')
+    .select('+orderItems.costPrice');
+  res.status(200).json(new ApiResponse(200, { order: updatedOrder }, 'Manual order updated'));
+});
+
 export const getAllOrders = asyncHandler(async (req, res) => {
   const { status, page = 1, limit = 20 } = req.query;
   const filter = status ? { orderStatus: status } : {};
@@ -492,7 +750,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   const { orderStatus } = req.body;
   
   // Validate order status
-  const validStatuses = ['pending', 'confirmed', 'preparing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned'];
+  const validStatuses = ['pending', 'confirmed', 'preparing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'ndr', 'cancelled', 'returned'];
   if (!validStatuses.includes(orderStatus)) {
     throw new ApiError(400, 'Invalid order status');
   }
@@ -676,6 +934,31 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   const stockRequirements = {};
 
   for (const item of orderItems) {
+    if (item.isCustom === true) {
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const price = Number(item.price);
+      const quantity = Number(item.quantity);
+      if (!name || name.length > 120 || !Number.isFinite(price) || price <= 0 || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
+        throw new ApiError(400, 'Custom items need a name, a price greater than zero, and a valid quantity');
+      }
+      finalOrderItems.push({
+        product: null,
+        isCustom: true,
+        name,
+        image: '',
+        variantSku: null,
+        variantName: null,
+        quantity,
+        price: moneyRound(price),
+        costPrice: 0,
+        customizations: [],
+        customizationPrice: 0,
+      });
+      continue;
+    }
+    if (!item.product || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1) {
+      throw new ApiError(400, 'Catalogue items need a product and a valid quantity');
+    }
     const product = await Product.findById(item.product).select('+costPrice');
     if (!product || !product.isActive || product.isDeleted) {
       throw new ApiError(400, `Product ${item.name || item.product} is no longer available`);

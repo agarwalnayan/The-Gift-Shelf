@@ -73,20 +73,32 @@ export const getAccountsDashboard = asyncHandler(async (req, res) => {
   const { start, end } = localDateRange(req.query.from, req.query.to);
   const cogsAccount = await AccountingAccount.findOne({ systemCode: 'cogs' });
   const salesReturnsAccount = await AccountingAccount.findOne({ systemCode: 'sales_returns' });
+  const salesAccount = await AccountingAccount.findOne({ systemCode: 'sales' });
   const [salesByDay, receipts, expenses, refunds, returnsByDay, cogsByDay] = await Promise.all([
-    JournalEntry.aggregate([
-      { $match: { status: 'posted', sourceType: 'order_sale', entryDate: { $gte: start, $lt: end } } },
-      { $unwind: '$lines' },
-      { $match: { 'lines.credit': { $gt: 0 } } },
-      { $group: { _id: { date: { $dateToString: { format: '%Y-%m-%d', date: '$entryDate', timezone: 'Asia/Kolkata' } }, sourceId: '$sourceId' }, amount: { $sum: '$lines.credit' } } },
-      {
-        $group: {
-          _id: '$_id.date',
-          amount: { $sum: '$amount' },
-          orders: { $sum: 1 },
+    salesAccount
+      ? JournalEntry.aggregate([
+        { $match: { status: 'posted', sourceType: { $in: ['order_sale', 'order_sale_reversal'] }, entryDate: { $gte: start, $lt: end } } },
+        { $unwind: '$lines' },
+        { $match: { 'lines.account': salesAccount._id, $or: [{ 'lines.credit': { $gt: 0 } }, { 'lines.debit': { $gt: 0 } }] } },
+        {
+          $group: {
+            _id: {
+              date: { $dateToString: { format: '%Y-%m-%d', date: '$entryDate', timezone: 'Asia/Kolkata' } },
+              sourceId: '$sourceId',
+            },
+            credits: { $sum: '$lines.credit' },
+            debits: { $sum: '$lines.debit' },
+          },
         },
-      },
-    ]),
+        {
+          $group: {
+            _id: '$_id.date',
+            amount: { $sum: { $subtract: ['$credits', '$debits'] } },
+            orders: { $sum: { $cond: [{ $gt: [{ $subtract: ['$credits', '$debits'] }, 0] }, 1, 0] } },
+          },
+        },
+      ])
+      : Promise.resolve([]),
     aggregateEntriesByDay('payment_receipt', { start, end }, 'debit'),
     aggregateEntriesByDay('expense', { start, end }, 'debit'),
     aggregateEntriesByDay('refund', { start, end }, 'credit'),
@@ -272,11 +284,18 @@ export const createExpense = asyncHandler(async (req, res) => {
   let entry;
   try {
     await session.withTransaction(async () => {
+      const sourceKey = expenseAccount.systemCode === 'meta_ads'
+        ? `meta-ads:${value.entryDate}`
+        : undefined;
+      if (sourceKey && await JournalEntry.exists({ sourceKey }).session(session)) {
+        throw new ApiError(409, 'Meta ad spend has already been recorded for this date');
+      }
       entry = await createJournalEntry({
         entryDate: new Date(`${value.entryDate}T00:00:00+05:30`),
         description: value.description,
         sourceType: 'expense',
         sourceId: value.reference,
+        sourceKey,
         lines: [
           { account: expenseAccount._id, debit: value.amount },
           { account: paymentAccount._id, credit: value.amount },
@@ -381,10 +400,11 @@ export const getRefundableOrders = asyncHandler(async (req, res) => {
 });
 
 export const getAccountingBackfillStatus = asyncHandler(async (req, res) => {
-  const [totalOrders, postedSales] = await Promise.all([
+  const [totalOrders, postedSalesSourceIds] = await Promise.all([
     Order.countDocuments({ totalPrice: { $gt: 0 } }),
-    JournalEntry.countDocuments({ sourceType: 'order_sale', status: 'posted' }),
+    JournalEntry.distinct('sourceId', { sourceType: 'order_sale', status: 'posted' }),
   ]);
+  const postedSales = postedSalesSourceIds.length;
   res.status(200).json(new ApiResponse(200, {
     totalOrders,
     postedSales,

@@ -10,9 +10,12 @@ import {
   deleteOrderApi,
   updateOrderVendorApi,
   recordOrderVendorPaymentApi,
+  updateManualOrderDetailsApi,
 } from '../api/orderApi.js';
 import { getVendorsApi } from '../api/vendorApi.js';
 import { getAccountingAccountsApi } from '../api/accountingApi.js';
+import { getProductsApi } from '../api/productApi.js';
+import ProductSearch from '../components/manual-order/ProductSearch.jsx';
 import Loader from '../components/common/Loader.jsx';
 import Input from '../components/common/Input.jsx';
 import Button from '../components/common/Button.jsx';
@@ -26,6 +29,7 @@ const statusOptions = [
   { value: 'shipped', label: 'Shipped' },
   { value: 'out_for_delivery', label: 'Out For Delivery' },
   { value: 'delivered', label: 'Delivered' },
+  { value: 'ndr', label: 'NDR (Delivery Failed)' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'returned', label: 'Returned' },
 ];
@@ -49,6 +53,7 @@ const statusStyles = {
   'shipped': 'bg-cyan-100 text-cyan-700',
   'out_for_delivery': 'bg-orange-100 text-orange-700',
   'delivered': 'bg-green-100 text-green-700',
+  'ndr': 'bg-amber-100 text-amber-800',
   'cancelled': 'bg-red-100 text-red-700',
   'returned': 'bg-gray-100 text-gray-700',
 };
@@ -114,6 +119,8 @@ const OrderDetailPage = () => {
   const [isSavingTracking, setIsSavingTracking] = useState(false);
   const [isSavingVendor, setIsSavingVendor] = useState(false);
   const [isRecordingVendorPayment, setIsRecordingVendorPayment] = useState(false);
+  const [isEditingOrder, setIsEditingOrder] = useState(false);
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -127,6 +134,9 @@ const OrderDetailPage = () => {
   const [vendorCost, setVendorCost] = useState('');
   const [vendorPaymentDate, setVendorPaymentDate] = useState(indiaDate());
   const [vendorPaymentAccount, setVendorPaymentAccount] = useState('');
+  const [availableProducts, setAvailableProducts] = useState([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [orderEdit, setOrderEdit] = useState({ orderDate: '', agreedPrice: '', shippingPrice: '', orderItems: [] });
 
   const loadOrder = () => {
     setIsLoading(true);
@@ -144,6 +154,123 @@ const OrderDetailPage = () => {
         setVendorPaymentAccount(fetched.vendorPaymentAccount?._id || '');
       })
       .finally(() => setIsLoading(false));
+  };
+
+  const startEditingOrder = async () => {
+    setOrderEdit({
+      orderDate: indiaDate(new Date(order.createdAt)),
+      agreedPrice: String(order.itemsPrice),
+      shippingPrice: String(order.shippingPrice),
+      orderItems: order.orderItems.map((item) => {
+        const product = item.product && typeof item.product === 'object' ? item.product : null;
+        const isCustom = Boolean(item.isCustom || !product);
+        return {
+          isCustom,
+          product: product?._id || '',
+          productDetails: product,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          variantSku: item.variantSku || '',
+          customizations: item.customizations || [],
+        };
+      }),
+    });
+    setIsEditingOrder(true);
+    if (availableProducts.length) return;
+    setIsLoadingProducts(true);
+    try {
+      const { data } = await getProductsApi({ limit: 100 });
+      setAvailableProducts(data.data.products || []);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not load products for order editing');
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  };
+
+  const addEditCatalogueProduct = (product) => {
+    setOrderEdit((current) => ({
+      ...current,
+      orderItems: [...current.orderItems, {
+        isCustom: false,
+        product: product._id,
+        productDetails: product,
+        name: product.name,
+        price: product.price,
+        quantity: 1,
+        variantSku: '',
+        customizations: [],
+      }],
+    }));
+  };
+
+  const addEditCustomItem = () => {
+    setOrderEdit((current) => ({
+      ...current,
+      orderItems: [...current.orderItems, {
+        isCustom: true,
+        product: '',
+        productDetails: null,
+        name: '',
+        price: '',
+        quantity: 1,
+        variantSku: '',
+        customizations: [],
+      }],
+    }));
+  };
+
+  const updateEditItem = (index, patch) => {
+    setOrderEdit((current) => ({
+      ...current,
+      orderItems: current.orderItems.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item),
+    }));
+  };
+
+  const removeEditItem = (index) => {
+    setOrderEdit((current) => ({
+      ...current,
+      orderItems: current.orderItems.filter((_, itemIndex) => itemIndex !== index),
+    }));
+  };
+
+  const saveManualOrder = async (event) => {
+    event.preventDefault();
+    if (!orderEdit.orderItems.length) {
+      toast.error('A manual order must contain at least one item');
+      return;
+    }
+    setIsSavingOrder(true);
+    try {
+      const payload = {
+        orderDate: orderEdit.orderDate,
+        agreedPrice: Number(orderEdit.agreedPrice),
+        shippingPrice: Number(orderEdit.shippingPrice),
+        orderItems: orderEdit.orderItems.map((item) => item.isCustom
+          ? {
+            isCustom: true,
+            name: item.name,
+            price: Number(item.price),
+            quantity: Number(item.quantity),
+          }
+          : {
+            isCustom: false,
+            product: item.product,
+            variantSku: item.variantSku || null,
+            quantity: Number(item.quantity),
+            customizations: item.customizations,
+          }),
+      };
+      const { data } = await updateManualOrderDetailsApi(order._id, payload);
+      setOrder(data.data.order);
+      setIsEditingOrder(false);
+      toast.success('Manual order details updated');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update manual order');
+    } finally {
+      setIsSavingOrder(false);
+    }
   };
 
   useEffect(() => {
@@ -267,6 +394,10 @@ const OrderDetailPage = () => {
 
   if (isLoading) return <Loader fullScreen />;
   if (!order) return null;
+  const canEditManualOrder = order.orderSource === 'manual'
+    && order.orderStatus !== 'cancelled'
+    && order.paymentStatus !== 'refunded'
+    && !(order.refundedAmount > 0);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -275,13 +406,28 @@ const OrderDetailPage = () => {
           <HiOutlineArrowLeft size={16} />
           Back to Orders
         </Link>
-        <button
-          onClick={() => setIsDeleteConfirmOpen(true)}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
-        >
-          <HiOutlineTrash size={16} />
-          Delete Order
-        </button>
+        <div className="flex items-center gap-2">
+          {order.orderSource === 'manual' && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canEditManualOrder}
+              onClick={() => {
+                if (isEditingOrder) setIsEditingOrder(false);
+                else startEditingOrder();
+              }}
+            >
+              {isEditingOrder ? 'Cancel edit' : 'Edit order'}
+            </Button>
+          )}
+          <button
+            onClick={() => setIsDeleteConfirmOpen(true)}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+          >
+            <HiOutlineTrash size={16} />
+            Delete Order
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 flex items-center justify-between">
@@ -308,7 +454,9 @@ const OrderDetailPage = () => {
             {order.orderItems.map((item, index) => (
               <div key={index} className="border-b border-ink/5 p-4 last:border-b-0">
                 <div className="flex items-center gap-4">
-                  <img src={item.image} alt={item.name} className="h-16 w-16 rounded-lg object-cover" />
+                  {item.image
+                    ? <img src={item.image} alt={item.name} className="h-16 w-16 rounded-lg object-cover" />
+                    : <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-[10px] font-medium text-primary-700">Custom</div>}
                   <div className="flex-1">
                     <p className="font-medium text-ink">{item.name}</p>
                     {item.variantSku && <p className="text-xs text-ink/40">Variant: {item.variantSku}</p>}
@@ -323,6 +471,110 @@ const OrderDetailPage = () => {
               </div>
             ))}
           </div>
+
+          {isEditingOrder && (
+            <form onSubmit={saveManualOrder} className="card space-y-5 border-primary-200">
+              <div>
+                <h2 className="font-semibold text-ink">Edit manual order</h2>
+                <p className="mt-1 text-sm text-ink/55">
+                  Update the date, line items, agreed selling price, and shipping. Inventory and the accounting ledger are adjusted when you save.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Input
+                  label="Order date"
+                  type="date"
+                  required
+                  value={orderEdit.orderDate}
+                  onChange={(event) => setOrderEdit((current) => ({ ...current, orderDate: event.target.value }))}
+                />
+                <Input
+                  label="Agreed item total (₹)"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={orderEdit.agreedPrice}
+                  onChange={(event) => setOrderEdit((current) => ({ ...current, agreedPrice: event.target.value }))}
+                />
+                <Input
+                  label="Shipping (₹)"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={orderEdit.shippingPrice}
+                  onChange={(event) => setOrderEdit((current) => ({ ...current, shippingPrice: event.target.value }))}
+                />
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-sm font-semibold text-ink">Order items</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-[240px] flex-1">
+                    <ProductSearch products={availableProducts} onProductSelect={addEditCatalogueProduct} isLoading={isLoadingProducts} />
+                  </div>
+                  <Button type="button" variant="secondary" onClick={addEditCustomItem}>Add custom item</Button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {orderEdit.orderItems.map((item, index) => (
+                  <div key={`${item.product || 'custom'}-${index}`} className="rounded-xl border border-ink/10 p-4">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-ink">{item.isCustom ? 'Custom item' : item.productDetails?.name || item.name}</p>
+                        <p className="text-xs text-ink/50">{item.isCustom ? 'Unlisted item; no inventory tracking' : `Catalogue price: ₹${item.productDetails?.price ?? item.price}`}</p>
+                      </div>
+                      <button type="button" onClick={() => removeEditItem(index)} className="text-sm font-medium text-red-600 hover:text-red-700">
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {item.isCustom ? (
+                        <>
+                          <Input label="Item name" required maxLength={120} value={item.name} onChange={(event) => updateEditItem(index, { name: event.target.value })} />
+                          <Input label="Unit price (₹)" required type="number" min="0.01" step="0.01" value={item.price} onChange={(event) => updateEditItem(index, { price: event.target.value })} />
+                        </>
+                      ) : item.productDetails?.variants?.length > 0 ? (
+                        <label className="block space-y-1.5 text-sm font-medium text-ink/80">
+                          <span>Variant</span>
+                          <select className="input-field" value={item.variantSku} onChange={(event) => updateEditItem(index, { variantSku: event.target.value })}>
+                            <option value="">Base product</option>
+                            {item.productDetails.variants.map((variant) => (
+                              <option key={variant.sku} value={variant.sku} disabled={!variant.isActive && variant.sku !== item.variantSku}>
+                                {variant.attributes?.map((attribute) => attribute.value).join(' / ') || variant.sku} · ₹{variant.price ?? item.productDetails.price}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <p className="self-center text-sm text-ink/65">Website catalogue item</p>
+                      )}
+                      <Input
+                        label="Quantity"
+                        required
+                        type="number"
+                        min="1"
+                        max="1000"
+                        step="1"
+                        value={item.quantity}
+                        onChange={(event) => updateEditItem(index, { quantity: Math.max(1, Number(event.target.value) || 1) })}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {orderEdit.orderItems.length === 0 && <p className="rounded-xl bg-surface p-4 text-sm text-ink/55">Add at least one item to the order.</p>}
+              </div>
+              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                Any existing coupon discount is retained. A saved edit creates audit entries in the Accounts ledger; order receipts already recorded are not changed.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" onClick={() => setIsEditingOrder(false)}>Cancel</Button>
+                <Button type="submit" isLoading={isSavingOrder} disabled={orderEdit.orderItems.length === 0}>Save order changes</Button>
+              </div>
+            </form>
+          )}
 
           <div className="card space-y-4">
             <h3 className="text-sm font-semibold text-ink">Fulfillment</h3>

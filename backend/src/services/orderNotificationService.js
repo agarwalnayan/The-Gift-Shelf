@@ -75,6 +75,7 @@ const getStatusMessage = (status) => {
     shipped: 'Your order has been shipped!',
     out_for_delivery: 'Your order is out for delivery and will reach you soon.',
     delivered: 'Your order has been delivered. We hope you love it! We\'d also love your feedback.',
+    ndr: 'A delivery attempt was made but was unsuccessful. Please check your email for details on how to reschedule.',
     cancelled: 'Your order has been cancelled as requested.',
     returned: 'Your return has been processed.',
   };
@@ -92,6 +93,7 @@ const getStatusLabel = (status) => {
     shipped: 'Shipped',
     out_for_delivery: 'Out for Delivery',
     delivered: 'Delivered',
+    ndr: 'Delivery Attempted (NDR)',
     cancelled: 'Cancelled',
     returned: 'Returned',
   };

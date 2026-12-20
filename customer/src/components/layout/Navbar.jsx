@@ -9,11 +9,12 @@ const navLinks = [
   { label: 'Home', to: '/', end: true },
   { label: 'Shop', to: '/products' },
   { label: 'Categories', to: '/categories' },
+  { label: 'Collections', to: '/collections' },
   { label: 'About', to: '/about' },
 ];
 
 const navLinkClass = ({ isActive }) =>
-  `text-sm font-medium transition-colors ${isActive ? 'text-primary-600' : 'text-charcoal/70 hover:text-charcoal'}`;
+  `relative py-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:rounded-full after:bg-gradient-to-r after:from-[#b21f36] after:to-[#166534] after:transition-transform ${isActive ? 'text-[#b21f36] after:scale-x-100' : 'text-charcoal/70 hover:text-charcoal after:scale-x-0 hover:after:scale-x-100'}`;
 
 const Navbar = () => {
   const { user } = useAuth();
@@ -70,7 +71,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-charcoal/10 bg-cream/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-[#b21f36]/10 bg-cream/90 shadow-[0_8px_30px_-22px_rgba(85,28,40,.55)] backdrop-blur-xl">
       <div className="container-tgs flex h-16 items-center justify-between sm:h-20">
         <button
           onClick={() => setIsMenuOpen((open) => !open)}
@@ -82,13 +83,13 @@ const Navbar = () => {
           {isMenuOpen ? <HiXMark size={22} /> : <HiBars3 size={22} />}
         </button>
 
-        <Link to="/" className="flex items-center gap-2 sm:gap-2.5">
+        <Link to="/" className="group flex items-center gap-2 sm:gap-2.5">
           <img
             src="/logo.png"
             alt="The Gift Shelf logo"
-            className="h-9 w-9 shrink-0 rounded-full object-contain sm:h-11 sm:w-11"
+            className="h-9 w-9 shrink-0 rounded-full object-contain transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:h-11 sm:w-11"
           />
-          <span className="font-display text-xl font-semibold tracking-tight text-charcoal sm:text-2xl">
+          <span className="font-display text-xl font-semibold tracking-tight text-charcoal transition-colors group-hover:text-[#b21f36] sm:text-2xl">
             The Gift Shelf
           </span>
         </Link>
@@ -104,7 +105,7 @@ const Navbar = () => {
         <div className="flex items-center gap-4 sm:gap-5">
           <button
             onClick={() => setIsSearchOpen((open) => !open)}
-            className="text-charcoal/70 transition-colors hover:text-primary-600"
+            className="rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
             aria-label="Search"
             aria-expanded={isSearchOpen}
             aria-controls="site-search"
@@ -114,7 +115,7 @@ const Navbar = () => {
 
           <Link
             to="/wishlist"
-            className="hidden text-charcoal/70 transition-colors hover:text-primary-600 md:block"
+            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36] md:block"
             aria-label="Wishlist"
           >
             <HiOutlineHeart size={22} />
@@ -123,7 +124,7 @@ const Navbar = () => {
           {safeUser && safeUser._id && (
             <Link
               to="/account/notifications"
-              className="relative text-charcoal/70 transition-colors hover:text-primary-600"
+              className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
               aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             >
               <HiOutlineBell size={22} />
@@ -138,7 +139,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={openDrawer}
-            className="relative text-charcoal/70 transition-colors hover:text-primary-600"
+            className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
             aria-label="Cart"
           >
             <HiOutlineShoppingBag size={22} />
@@ -151,7 +152,7 @@ const Navbar = () => {
 
           <Link
             to={safeUser ? '/account' : '/login'}
-            className="hidden text-charcoal/70 transition-colors hover:text-primary-600 md:block"
+            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36] md:block"
             aria-label="Account"
           >
             <HiOutlineUser size={22} />

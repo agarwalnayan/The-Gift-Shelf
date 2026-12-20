@@ -22,6 +22,9 @@ import ShoppingIntentSection from '../ShoppingIntentSection.jsx';
 import ProductCarousel from '../ui/ProductCarousel.jsx';
 import CampaignSection from '../CampaignSection.jsx';
 import HomeSection from './HomeSection.jsx';
+import GiftFinder from '../GiftFinder.jsx';
+import WinterHamperBuilder from '../WinterHamperBuilder.jsx';
+import FeaturedCollections from '../FeaturedCollections.jsx';
 
 /**
  * Homepage Renderer
@@ -34,6 +37,7 @@ const HomepageRenderer = () => {
     promoBanners,
     featuredRecipients,
     featuredOccasions,
+    featuredCollections,
     budgetCollections,
     featuredCategories,
     featuredProducts,
@@ -163,6 +167,16 @@ const HomepageRenderer = () => {
 
       {/* Trust Strip — immediate reassurance after hero */}
       {isSectionEnabled('trustStrip') && <TrustStrip />}
+
+      <GiftFinder />
+
+      {hasData(featuredProducts) && <WinterHamperBuilder products={featuredProducts} />}
+
+      {featuredCollections?.length > 0 && (
+        <HomeSection background="white">
+          <FeaturedCollections collections={featuredCollections} />
+        </HomeSection>
+      )}
 
       {/* Featured Categories — primary discovery paths */}
       {shouldRenderSection('featuredCategories', featuredCategories) && (

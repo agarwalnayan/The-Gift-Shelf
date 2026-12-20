@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HiXMark } from 'react-icons/hi2';
+import { HiOutlineHeart, HiOutlineSparkles, HiXMark } from 'react-icons/hi2';
 import { useMarketing } from '../../context/MarketingContext.jsx';
 
 const SESSION_KEY = 'tgs_welcome_popup_shown';
@@ -92,7 +92,7 @@ const WelcomePopup = ({ firstName }) => {
         aria-labelledby={welcomePopup.title ? titleId : undefined}
         aria-label={welcomePopup.title ? undefined : 'Welcome'}
         tabIndex={-1}
-        className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="relative w-full max-w-md overflow-hidden rounded-[2rem] bg-white shadow-[0_30px_90px_-35px_rgba(178,31,54,.65)]"
       >
         <button
           ref={closeButtonRef}
@@ -110,10 +110,18 @@ const WelcomePopup = ({ firstName }) => {
           </div>
         )}
 
-        <div className="p-6 text-center">
+        <div className="relative p-6 text-center">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#ec4899]/10 blur-3xl" />
+            <div className="absolute -bottom-20 left-0 h-40 w-40 rounded-full bg-[#166534]/10 blur-3xl" />
+            <HiOutlineHeart className="absolute right-8 top-5 h-5 w-5 animate-pulse text-[#b21f36]/25" />
+            <HiOutlineSparkles className="absolute left-8 top-8 h-5 w-5 animate-pulse text-[#166534]/25" />
+          </div>
+          <div className="relative">
           {firstName && (
-            <p className="mb-1 text-sm font-medium text-primary-600">Hi {firstName} 👋</p>
+            <p className="mb-1 text-sm font-medium text-[#b21f36]">Hi {firstName} 👋</p>
           )}
+          </div>
           {welcomePopup.title && (
             <h2 id={titleId} className="font-display text-xl font-semibold text-charcoal">{welcomePopup.title}</h2>
           )}

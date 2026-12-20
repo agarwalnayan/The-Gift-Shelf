@@ -36,7 +36,7 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
       { $match: { isPaid: true, createdAt: { $gte: startOfToday } } },
       { $group: { _id: null, total: { $sum: '$totalPrice' } } },
     ]),
-    Order.countDocuments({ orderStatus: { $in: ['pending', 'confirmed'] } }),
+    Order.countDocuments({ orderStatus: { $in: ['pending', 'confirmed', 'ndr'] } }),
     Product.countDocuments({ isDeleted: false, stock: { $lte: 0 } }),
     Product.countDocuments({
       isDeleted: false,

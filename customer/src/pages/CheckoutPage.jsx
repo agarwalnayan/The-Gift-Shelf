@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { HiOutlinePlus, HiOutlineShieldCheck } from 'react-icons/hi2';
+import { HiOutlineGift, HiOutlinePlus, HiOutlineShieldCheck } from 'react-icons/hi2';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
@@ -38,7 +38,7 @@ const CheckoutPage = () => {
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
-  const [giftMessage, setGiftMessage] = useState('');
+  const [giftMessage, setGiftMessage] = useState(() => localStorage.getItem('tgs_gift_order_note') || '');
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('razorpay');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -255,8 +255,20 @@ const CheckoutPage = () => {
   }
 
   return (
-    <div className="container-tgs py-8 sm:py-12">
-      <h1 className="mb-8 font-display text-2xl font-semibold text-charcoal sm:text-3xl">Checkout</h1>
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-8 sm:py-12">
+      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+      <div className="container-tgs relative">
+      <div className="mb-8 flex items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#166534] to-[#b21f36] text-white shadow-lg">
+          <HiOutlineGift size={24} />
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b21f36]">A thoughtful moment</p>
+          <h1 className="mt-1 font-display text-2xl font-semibold text-charcoal sm:text-3xl">Finish your winter gift</h1>
+          <p className="mt-1 text-sm text-charcoal/60">A few final details, and we’ll prepare something special.</p>
+        </div>
+      </div>
 
       {commerce?.checkoutMessage && (
         <div className="mb-6 rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-700">
@@ -415,7 +427,7 @@ const CheckoutPage = () => {
         </div>
 
         {/* Right column — sticky order summary */}
-        <div className="min-w-0 rounded-2xl border border-charcoal/10 bg-white p-4 lg:sticky lg:top-28">
+        <div className="min-w-0 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 p-5 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur lg:sticky lg:top-28">
           <h3 className="font-display text-lg font-semibold text-charcoal">Order Summary</h3>
 
           <div className="mt-4 max-h-60 space-y-3 overflow-y-auto pr-1">
@@ -517,6 +529,7 @@ const CheckoutPage = () => {
         total={total}
         isPlacingOrder={isPlacingOrder}
       />
+      </div>
     </div>
   );
 };

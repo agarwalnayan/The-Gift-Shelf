@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import Input from '../components/common/Input.jsx';
 import Button from '../components/common/Button.jsx';
+import AuthWinterPanel from '../components/layout/AuthWinterPanel.jsx';
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -49,8 +50,12 @@ const LoginPage = () => {
   const isCheckoutFlow = location.state?.from?.pathname === '/checkout';
 
   return (
-    <div className="container-tgs flex min-h-[70vh] items-center justify-center py-16">
-      <div className="w-full max-w-sm">
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff2f5] px-4 py-10 sm:px-6 sm:py-16">
+      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+      <div className="container-tgs relative grid max-w-5xl gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-stretch">
+        <AuthWinterPanel isCheckoutFlow={isCheckoutFlow} />
+        <div className="w-full rounded-[2rem] border border-[#b21f36]/10 bg-white/90 p-6 shadow-[0_25px_70px_-40px_rgba(178,31,54,.55)] backdrop-blur sm:p-8 lg:p-10">
         {accountCreated && (
           <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
             <p className="text-sm text-green-800">
@@ -59,7 +64,8 @@ const LoginPage = () => {
           </div>
         )}
         
-        <h1 className="font-display text-3xl font-semibold text-charcoal">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b21f36]">Welcome back</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-charcoal">
           {isCheckoutFlow ? 'Almost there' : 'Welcome back'}
         </h1>
         <p className="mt-2 text-sm text-charcoal/60">
@@ -88,7 +94,7 @@ const LoginPage = () => {
               Forgot password?
             </Link>
           </div>
-          <Button type="submit" isLoading={isLoading} className="w-full">
+          <Button type="submit" isLoading={isLoading} className="w-full rounded-xl">
             Sign In
           </Button>
         </form>
@@ -99,6 +105,7 @@ const LoginPage = () => {
             Create one
           </Link>
         </p>
+        </div>
       </div>
     </div>
   );

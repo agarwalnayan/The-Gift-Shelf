@@ -7,7 +7,6 @@ import Loader from '../components/common/Loader.jsx';
 import { trackPageView } from '../services/analytics';
 
 const HomePage = lazy(() => import('../pages/HomePage.jsx'));
-const RakshaBandhanPage = lazy(() => import('../pages/RakshaBandhanPage.jsx'));
 const ProductListingPage = lazy(() => import('../pages/ProductListingPage.jsx'));
 const ProductDetailPage = lazy(() => import('../pages/ProductDetailPage.jsx'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage.jsx'));
@@ -32,6 +31,7 @@ const StaticInfoPage = lazy(() => import('../pages/StaticInfoPage.jsx'));
 const LandingPage = lazy(() => import('../pages/LandingPage.jsx'));
 const FeaturedSectionPage = lazy(() => import('../pages/FeaturedSectionPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
+const CollectionsPage = lazy(() => import('../pages/CollectionsPage.jsx'));
 const SocialOrderCompletionPage = lazy(() => import('../pages/SocialOrderCompletionPage.jsx'));
 const OrderSuccessPage = lazy(() => import('../pages/OrderSuccessPage.jsx'));
 
@@ -49,10 +49,10 @@ const AppRoutes = () => {
           <Route index element={<HomePage />} />
           <Route path=":slug" element={<LandingPage />} />
           <Route path="featured/:slug" element={<FeaturedSectionPage />} />
-          <Route path="raksha-bandhan" element={<RakshaBandhanPage />} />
           <Route path="products" element={<ProductListingPage />} />
           <Route path="products/:slug" element={<ProductDetailPage />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="collections" element={<CollectionsPage />} />
           <Route path="categories/:slug" element={<CategoryDetailPage />} />
           <Route path="wishlist" element={<WishlistPage />} />
           <Route path="cart" element={<CartPage />} />

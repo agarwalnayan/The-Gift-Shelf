@@ -13,6 +13,7 @@ import {
   downloadOrderInvoice,
   updateOrderVendor,
   recordOrderVendorPayment,
+  updateManualOrderDetails,
 } from '../controllers/orderController.js';
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
 
@@ -33,6 +34,7 @@ router.patch('/:id/payment-status', authorizeRoles('admin', 'superadmin'), updat
 router.patch('/:id/tracking', authorizeRoles('admin', 'superadmin'), updateOrderTracking);
 router.patch('/:id/vendor', authorizeRoles('admin', 'superadmin'), updateOrderVendor);
 router.post('/:id/vendor-payment', authorizeRoles('admin', 'superadmin'), recordOrderVendorPayment);
+router.patch('/:id/manual-details', authorizeRoles('admin', 'superadmin'), updateManualOrderDetails);
 router.delete('/:id', authorizeRoles('admin', 'superadmin'), deleteOrder);
 
 export default router;

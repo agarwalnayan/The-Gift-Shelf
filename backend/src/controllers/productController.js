@@ -180,6 +180,7 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     brand,
     occasion,
     recipient,
+    collection,
     tags,
     search,
     minPrice,
@@ -206,6 +207,7 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     filter.isDeleted = { $ne: true };
     filter.isActive = true;
     filter.publishStatus = 'published';
+    filter.$and = [{ occasion: { $nin: ['Raksha Bandhan'] } }];
   }
 
   if (category) filter.category = category;
@@ -221,6 +223,15 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     filter.recipient = recipientMaster
       ? recipientMaster.name
       : recipient;
+  }
+
+  if (collection) {
+    const collectionMaster = await CatalogMaster.findOne({
+      type: 'collection',
+      slug: collection.toLowerCase(),
+      isActive: true,
+    });
+    filter.collections = collectionMaster ? collectionMaster._id : null;
   }
 
   if (occasion) {
@@ -302,6 +313,7 @@ export const getProductByIdOrSlug = asyncHandler(async (req, res) => {
     filter.isActive = true;
     filter.isDeleted = { $ne: true };
     filter.publishStatus = 'published';
+    filter.occasion = { $nin: ['Raksha Bandhan'] };
   }
 
   const product = await Product.findOne(filter)

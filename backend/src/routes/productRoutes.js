@@ -15,6 +15,7 @@ import {
   permanentlyDeleteProduct,
   uploadCustomizationImage,
 } from '../controllers/productController.js';
+import { createReview, getProductReviews, deleteReview } from '../controllers/reviewController.js';
 import { protect, authorizeRoles, attachUserIfPresent } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 import { validate } from '../middleware/validateMiddleware.js';
@@ -34,6 +35,10 @@ const productImages = upload.array('images', 8);
 router.get('/', attachUserIfPresent, getAllProducts);
 router.get('/:idOrSlug', attachUserIfPresent, getProductByIdOrSlug);
 
+// Reviews (public read, authenticated write, admin delete)
+router.get('/:productId/reviews', getProductReviews);
+router.post('/:productId/reviews', protect, createReview);
+
 router.post('/:id/customization-image', upload.single('file'), uploadCustomizationImage);
 
 router.use(protect, authorizeRoles('admin', 'superadmin'));
@@ -52,5 +57,6 @@ router.patch('/:id', productImages, validate(updateProductSchema), updateProduct
 
 router.delete('/:id/permanent', authorizeRoles('superadmin'), permanentlyDeleteProduct);
 router.delete('/:id', softDeleteProduct);
+router.delete('/:productId/reviews/:reviewId', deleteReview);
 
 export default router;

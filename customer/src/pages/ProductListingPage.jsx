@@ -13,7 +13,7 @@ const PAGE_SIZE = 24;
 
 const ProductListingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { featuredOccasions = [], featuredRecipients = [] } = useMarketing();
+  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [] } = useMarketing();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [total, setTotal] = useState(0);
@@ -29,6 +29,7 @@ const ProductListingPage = () => {
     category: searchParams.get('category') || '',
     occasion: searchParams.get('occasion') || '',
     recipient: searchParams.get('recipient') || '',
+    collection: searchParams.get('collection') || '',
     search: searchParams.get('search') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
@@ -56,6 +57,7 @@ const ProductListingPage = () => {
     if (filters.category) params.category = filters.category;
     if (filters.occasion) params.occasion = filters.occasion;
     if (filters.recipient) params.recipient = filters.recipient;
+    if (filters.collection) params.collection = filters.collection;
     if (filters.search) params.search = filters.search;
     if (filters.minPrice) params.minPrice = filters.minPrice;
     if (filters.maxPrice) params.maxPrice = filters.maxPrice;
@@ -111,6 +113,7 @@ const ProductListingPage = () => {
     filters.category ||
       filters.occasion ||
       filters.recipient ||
+      filters.collection ||
       filters.search ||
       filters.minPrice ||
       filters.maxPrice ||
@@ -119,6 +122,7 @@ const ProductListingPage = () => {
 
   const occasionName = featuredOccasions.find((o) => o.slug === filters.occasion)?.name;
   const recipientName = featuredRecipients.find((r) => r.slug === filters.recipient)?.name;
+  const collectionName = featuredCollections.find((c) => c.slug === filters.collection)?.name;
   const categoryName = categories.find((c) => c._id === filters.category)?.name;
 
   const pageTitle = (() => {
@@ -126,6 +130,7 @@ const ProductListingPage = () => {
     if (filters.featured === 'true') return 'Staff Picks';
     if (occasionName) return `Gifts for ${occasionName}`;
     if (recipientName) return `Gifts for ${recipientName}`;
+    if (collectionName) return collectionName;
     if (categoryName) return categoryName;
     return 'Shop All Gifts';
   })();

@@ -20,7 +20,7 @@ const journalEntrySchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true, maxlength: 250 },
     sourceType: {
       type: String,
-      enum: ['order_sale', 'payment_receipt', 'expense', 'refund', 'refund_recognition', 'manual', 'system'],
+      enum: ['order_sale', 'order_sale_reversal', 'payment_receipt', 'expense', 'refund', 'refund_recognition', 'manual', 'system'],
       required: true,
     },
     sourceId: { type: String, trim: true, default: '' },

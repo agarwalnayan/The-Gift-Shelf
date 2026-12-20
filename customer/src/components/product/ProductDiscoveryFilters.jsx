@@ -17,7 +17,7 @@ const ProductDiscoveryFilters = ({
   hasActiveFilters,
   showCategoryFilter = true,
 }) => {
-  const { featuredOccasions = [], featuredRecipients = [] } = useMarketing();
+  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [] } = useMarketing();
   const [isPriceOpen, setIsPriceOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minPriceDraft, setMinPriceDraft] = useState(filters.minPrice);
@@ -49,6 +49,11 @@ const ProductDiscoveryFilters = ({
       key: 'recipient',
       label: featuredRecipients.find((r) => r.slug === filters.recipient)?.name || filters.recipient,
       clear: { recipient: '' },
+    },
+    filters.collection && {
+      key: 'collection',
+      label: featuredCollections.find((collection) => collection.slug === filters.collection)?.name || 'Collection',
+      clear: { collection: '' },
     },
     filters.category && {
       key: 'category',
@@ -128,6 +133,22 @@ const ProductDiscoveryFilters = ({
             {featuredRecipients.map((recipient) => (
               <option key={recipient._id} value={recipient.slug}>
                 {recipient.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {featuredCollections.length > 0 && (
+          <select
+            value={filters.collection}
+            onChange={(event) => onChange({ collection: event.target.value })}
+            aria-label="Filter by collection"
+            className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
+          >
+            <option value="">All Collections</option>
+            {featuredCollections.map((collection) => (
+              <option key={collection._id} value={collection.slug}>
+                {collection.name}
               </option>
             ))}
           </select>

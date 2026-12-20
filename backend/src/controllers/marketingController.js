@@ -454,6 +454,11 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
     isActive: true,
     startDate: { $lte: new Date() },
     endDate: { $gte: new Date() },
+    $nor: [
+      { slug: /^raksha/i },
+      { name: /^raksha/i },
+      { name: /^rakhi/i },
+    ],
   })
     .sort({ displayOrder: 1 })
     .populate("heroBanners");
@@ -465,7 +470,7 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
         .sort((a, b) => a.displayOrder - b.displayOrder)
     : [];
 
-  const [heroBanners, promoBanners, featuredRecipients, featuredOccasions, budgetCollections, featuredCategories, featuredProducts, newArrivals, settings] =
+  const [heroBanners, promoBanners, featuredRecipients, featuredOccasions, featuredCollections, budgetCollections, featuredCategories, featuredProducts, newArrivals, settings] =
     await Promise.all([
       activeFestival?.heroBanners?.length
         ? activeFestival.heroBanners.filter(
@@ -486,20 +491,56 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
       CatalogMaster.find({ type: 'occasion', isActive: true, showOnHomepage: true })
         .sort({ homepageDisplayOrder: 1 })
         .limit(6),
+      CatalogMaster.find({ type: 'collection', isActive: true, showOnHomepage: true })
+        .sort({ homepageDisplayOrder: 1, displayOrder: 1 })
+        .limit(12),
       BudgetCollection.find({ isActive: true }).sort({ displayOrder: 1 }),
       Category.find({ isActive: true, isDeleted: { $ne: true }, showOnHomepage: true })
         .sort({ displayOrder: 1 })
         .limit(6),
-      Product.find({ isActive: true, isDeleted: { $ne: true }, isFeatured: true, publishStatus: 'published' })
+      Product.find({
+        isActive: true,
+        isDeleted: { $ne: true },
+        isFeatured: true,
+        publishStatus: 'published',
+        occasion: { $nin: ['Raksha Bandhan'] },
+      })
         .sort({ displayOrder: 1, createdAt: -1 })
         .limit(8)
         .populate('category', 'name slug'),
-      Product.find({ isActive: true, isDeleted: { $ne: true }, publishStatus: 'published' })
+      Product.find({
+        isActive: true,
+        isDeleted: { $ne: true },
+        publishStatus: 'published',
+        occasion: { $nin: ['Raksha Bandhan'] },
+      })
         .sort({ createdAt: -1 })
         .limit(8)
         .populate('category', 'name slug'),
       SiteSettings.getSingleton(),
     ]);
+
+  const collectionPreviewProducts = featuredCollections.length > 0
+    ? await Product.find({
+        collections: { $in: featuredCollections.map((collection) => collection._id) },
+        isActive: true,
+        isDeleted: { $ne: true },
+        publishStatus: 'published',
+      })
+        .sort({ isFeatured: -1, displayOrder: 1, createdAt: -1 })
+        .select('collections images')
+        .lean()
+    : [];
+
+  const collectionsWithPreviews = featuredCollections.map((collection) => {
+    const collectionObject = collection.toObject();
+    collectionObject.previewImages = collectionPreviewProducts
+      .filter((product) => product.collections.some((id) => id.toString() === collection._id.toString()))
+      .slice(0, 3)
+      .map((product) => product.images?.[0]?.url)
+      .filter(Boolean);
+    return collectionObject;
+  });
 
   res.status(200).json(
     new ApiResponse(
@@ -509,6 +550,7 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
         promoBanners,
         featuredRecipients,
         featuredOccasions,
+        featuredCollections: collectionsWithPreviews,
         budgetCollections,
         featuredCategories,
         featuredProducts,

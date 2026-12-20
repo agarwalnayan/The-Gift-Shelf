@@ -52,21 +52,26 @@ const Footer = () => {
   const activeSocialLinks = socialLinks(globalConfig).filter((item) => item.url);
 
   return (
-    <footer className="border-t border-charcoal/10 bg-white">
-      <div className="border-b border-charcoal/10">
+    <footer className="relative overflow-hidden border-t border-[#b21f36]/10 bg-gradient-to-b from-white to-[#fff7f4]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60">
+        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#ec4899]/10 blur-3xl" />
+        <div className="absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      </div>
+      <div className="relative border-b border-[#b21f36]/10">
         <div className="container-tgs flex flex-wrap items-center justify-center gap-x-8 gap-y-3 py-5 sm:justify-between">
           {microTrust.map((item) => (
             <div key={item.label} className="flex items-center gap-2 text-xs font-medium text-charcoal/60 sm:text-sm">
-              <item.icon size={18} className="text-primary-600" />
+              <item.icon size={18} className="text-[#b21f36]" />
               {item.label}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="container-tgs grid grid-cols-1 gap-x-6 gap-y-10 py-10 text-center sm:grid-cols-2 sm:py-14 sm:text-left md:grid-cols-4">
+      <div className="relative container-tgs grid grid-cols-1 gap-x-6 gap-y-10 py-10 text-center sm:grid-cols-2 sm:py-14 sm:text-left md:grid-cols-4">
         <div className="flex flex-col items-center sm:col-span-2 sm:items-start md:col-span-1">
           <p className="font-display text-xl font-semibold text-charcoal">{brandName}</p>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#b21f36]">Gifts made to be remembered</p>
           <p className="mt-3 max-w-[220px] text-sm leading-relaxed text-charcoal/60">
             Thoughtfully curated gifts for every occasion, delivered with care.
           </p>
@@ -128,7 +133,7 @@ const Footer = () => {
         ))}
       </div>
 
-      <div className="border-t border-charcoal/10 py-6">
+      <div className="relative border-t border-[#b21f36]/10 py-6">
         <p className="container-tgs text-center text-xs text-charcoal/50">
           &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
         </p>

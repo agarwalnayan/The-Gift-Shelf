@@ -63,10 +63,14 @@ const AccountPage = () => {
   ];
 
   return (
-    <div className="container-tgs py-12">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">My Account</h1>
-        <p className="mt-2 text-sm text-charcoal/60">Welcome back, {user?.name?.split(' ')[0]}</p>
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-12">
+      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+      <div className="container-tgs relative">
+      <div className="mb-8 rounded-[2rem] bg-gradient-to-r from-[#12372a] via-[#166534] to-[#b21f36] p-6 text-white shadow-[0_25px_70px_-35px_rgba(18,55,42,.7)] sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">Your special space</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Welcome back, {user?.name?.split(' ')[0]}</h1>
+        <p className="mt-2 text-sm text-white/70">Everything you love, thoughtfully kept in one place.</p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -74,7 +78,7 @@ const AccountPage = () => {
           <button
             key={index}
             onClick={item.action}
-            className="group flex items-start gap-4 rounded-2xl border border-charcoal/10 bg-white p-6 text-left transition-all duration-300 hover:border-primary-500 hover:shadow-lg"
+            className="group flex items-start gap-4 rounded-2xl border border-[#b21f36]/10 bg-white/95 p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#b21f36]/25 hover:shadow-lg"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white">
               <item.icon size={24} />
@@ -99,6 +103,7 @@ const AccountPage = () => {
             <p className="mt-1 text-sm text-red-400">Sign out of your account</p>
           </div>
         </button>
+      </div>
       </div>
     </div>
   );

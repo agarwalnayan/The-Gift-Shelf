@@ -103,6 +103,21 @@ export const updateCartItem = asyncHandler(async (req, res) => {
   if (quantity <= 0) {
     cart.items.pull({ _id: itemId });
   } else {
+    // Validate the new quantity against current stock
+    const product = await Product.findOne({ _id: item.product, isDeleted: { $ne: true }, isActive: true });
+    if (!product) throw new ApiError(404, 'Product not found');
+
+    let availableStock = product.stock;
+    if (item.variantSku) {
+      const variant = product.variants.find((v) => v.sku === item.variantSku && v.isActive);
+      if (!variant) throw new ApiError(404, 'Selected variant is no longer available');
+      availableStock = variant.stock;
+    }
+
+    if (quantity > availableStock) {
+      throw new ApiError(400, `Only ${availableStock} unit(s) available in stock`);
+    }
+
     item.quantity = quantity;
   }
 
@@ -111,6 +126,7 @@ export const updateCartItem = asyncHandler(async (req, res) => {
 
   res.status(200).json(new ApiResponse(200, { cart }, 'Cart updated successfully'));
 });
+
 
 export const removeFromCart = asyncHandler(async (req, res) => {
   const cart = await Cart.findOne({ user: req.user._id });

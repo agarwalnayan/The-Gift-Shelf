@@ -2,7 +2,7 @@ import { HiOutlineTrash, HiOutlineMinus, HiOutlinePlus } from 'react-icons/hi2';
 import { useCart } from '../../context/CartContext.jsx';
 import CustomizationValue from '../common/CustomizationValue.jsx';
 
-const CartItem = ({ item, compact = false }) => {
+const CartItem = ({ item, compact = false, note = '', onNoteChange }) => {
   const { updateItem, removeItem } = useCart();
   const { product, quantity, customizations, variantSku } = item;
   const unitPrice = item.priceAtAddition + (item.customizationPrice || 0);
@@ -40,6 +40,20 @@ const CartItem = ({ item, compact = false }) => {
                 </div>
               ))}
             </div>
+          )}
+
+          {compact && onNoteChange && (
+            <label className="block">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#402820]/45">Personal note for this gift</span>
+              <textarea
+                value={note}
+                onChange={(event) => onNoteChange(event.target.value)}
+                maxLength={180}
+                rows={2}
+                placeholder="A few words from you…"
+                className="mt-1.5 w-full resize-none rounded-xl border border-[#402820]/10 bg-[#fffaf4] px-3 py-2 text-xs text-[#402820] outline-none focus:border-[#8e1b32]/40 focus:ring-3 focus:ring-[#8e1b32]/10"
+              />
+            </label>
           )}
 
           {/* Quantity block */}

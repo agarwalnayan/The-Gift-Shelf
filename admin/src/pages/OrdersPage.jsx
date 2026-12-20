@@ -18,6 +18,7 @@ const statusOptions = [
   { value: 'shipped', label: 'Shipped' },
   { value: 'out_for_delivery', label: 'Out For Delivery' },
   { value: 'delivered', label: 'Delivered' },
+  { value: 'ndr', label: 'NDR (Delivery Failed)' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'returned', label: 'Returned' },
 ];
@@ -30,6 +31,7 @@ const statusStyles = {
   'shipped': 'bg-cyan-100 text-cyan-700',
   'out_for_delivery': 'bg-orange-100 text-orange-700',
   'delivered': 'bg-green-100 text-green-700',
+  'ndr': 'bg-amber-100 text-amber-800',
   'cancelled': 'bg-red-100 text-red-700',
   'returned': 'bg-gray-100 text-gray-700',
 };

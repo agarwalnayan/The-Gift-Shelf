@@ -16,10 +16,11 @@ const orderItemSchema = new mongoose.Schema(
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Product',
-      required: true,
+      default: null,
     },
+    isCustom: { type: Boolean, default: false },
     name: { type: String, required: true },
-    image: { type: String, required: true },
+    image: { type: String, default: '' },
     variantSku: { type: String, default: null },
     variantName: { type: String, default: null },
     quantity: { type: Number, required: true, min: 1 },
@@ -70,8 +71,8 @@ const orderSchema = new mongoose.Schema(
     orderItems: {
       type: [orderItemSchema],
       validate: {
-        validator: (arr) => arr.length > 0,
-        message: 'Order must contain at least one item',
+        validator: (arr) => arr.length > 0 && arr.every((item) => item.isCustom || item.product),
+        message: 'Order must contain at least one valid item',
       },
     },
     shippingAddress: {
@@ -113,6 +114,7 @@ const orderSchema = new mongoose.Schema(
     vendorPaymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid', select: false },
     vendorPaidAt: { type: Date, default: null, select: false },
     vendorPaymentAccount: { type: mongoose.Schema.Types.ObjectId, ref: 'AccountingAccount', default: null, select: false },
+    manualOrderRevision: { type: Number, min: 0, default: 0, select: false },
     stockReservationStatus: {
       type: String,
       enum: ['none', 'reserved', 'committed', 'released', 'unavailable'],
@@ -132,7 +134,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ['pending', 'confirmed', 'preparing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned'],
+      enum: ['pending', 'confirmed', 'preparing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'ndr', 'cancelled', 'returned'],
       default: 'pending',
     },
     courier: {

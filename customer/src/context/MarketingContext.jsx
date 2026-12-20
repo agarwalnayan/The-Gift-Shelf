@@ -9,6 +9,7 @@ const emptyContent = {
   promoBanners: [],
   featuredRecipients: [],
   featuredOccasions: [],
+  featuredCollections: [],
   budgetCollections: [],
   featuredCategories: [],
   featuredProducts: [],

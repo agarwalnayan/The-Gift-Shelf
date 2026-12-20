@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HiXMark, HiOutlineShoppingBag } from 'react-icons/hi2';
+import { HiOutlinePencilSquare, HiXMark, HiOutlineShoppingBag } from 'react-icons/hi2';
 import { useCart } from '../../context/CartContext.jsx';
 import { useMarketing } from '../../context/MarketingContext.jsx';
 import CartItem from './CartItem.jsx';
@@ -9,11 +10,36 @@ import CrossSellProducts from './CrossSellProducts.jsx';
 import Button from '../common/Button.jsx';
 import { renderPromotionBenefit } from '../../utils/promotionRenderer.js';
 
+const ORDER_NOTE_KEY = 'tgs_gift_order_note';
+const ITEM_NOTES_KEY = 'tgs_gift_item_notes';
+
 const CartDrawer = () => {
     const { cart, isDrawerOpen, closeDrawer, discount, appliedPromotion } = useCart();
     const { commerce } = useMarketing();
     const navigate = useNavigate();
     const items = cart.items || [];
+    const [orderNote, setOrderNote] = useState('');
+    const [itemNotes, setItemNotes] = useState({});
+
+    useEffect(() => {
+        setOrderNote(localStorage.getItem(ORDER_NOTE_KEY) || '');
+        try {
+            setItemNotes(JSON.parse(localStorage.getItem(ITEM_NOTES_KEY) || '{}'));
+        } catch {
+            setItemNotes({});
+        }
+    }, []);
+
+    const saveOrderNote = (value) => {
+        setOrderNote(value);
+        localStorage.setItem(ORDER_NOTE_KEY, value);
+    };
+
+    const saveItemNote = (itemId, value) => {
+        const nextNotes = { ...itemNotes, [itemId]: value };
+        setItemNotes(nextNotes);
+        localStorage.setItem(ITEM_NOTES_KEY, JSON.stringify(nextNotes));
+    };
 
     const subtotal = items.reduce((sum, item) => {
         const unitPrice = item.priceAtAddition + (item.customizationPrice || 0);
@@ -121,12 +147,34 @@ const CartDrawer = () => {
 
                             <div className="mt-5 divide-y divide-charcoal/10">
                                 {items.map((item) => (
-                                    <CartItem key={item._id} item={item} compact />
+                                    <CartItem
+                                        key={item._id}
+                                        item={item}
+                                        compact
+                                        note={itemNotes[item._id] || ''}
+                                        onNoteChange={(value) => saveItemNote(item._id, value)}
+                                    />
                                 ))}
                             </div>
 
                             <div className="mt-6 border-t border-charcoal/10 pt-5">
                                 <CouponInput couponCode={cart.couponCode} />
+                            </div>
+
+                            <div className="mt-6 rounded-2xl border border-[#8e1b32]/10 bg-gradient-to-br from-[#fffaf4] to-[#f7eee5] p-4">
+                                <div className="flex items-center gap-2 text-sm font-semibold text-[#402820]">
+                                    <HiOutlinePencilSquare size={17} className="text-[#8e1b32]" />
+                                    Add a handwritten-style note
+                                </div>
+                                <p className="mt-1 text-xs text-[#402820]/55">A few warm words make the gift feel personal.</p>
+                                <textarea
+                                    value={orderNote}
+                                    onChange={(event) => saveOrderNote(event.target.value)}
+                                    maxLength={300}
+                                    rows={3}
+                                    placeholder="Write a note for the recipient…"
+                                    className="mt-3 w-full resize-none rounded-xl border border-[#402820]/15 bg-white/90 px-3 py-2.5 text-sm text-[#402820] outline-none focus:border-[#8e1b32]/50 focus:ring-4 focus:ring-[#8e1b32]/10"
+                                />
                             </div>
 
                             <div className="mt-6 border-t border-charcoal/10 pt-5">

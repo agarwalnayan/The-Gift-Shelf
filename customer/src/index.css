@@ -8,7 +8,7 @@
   }
   
   body {
-    @apply bg-cream text-charcoal font-body antialiased;
+    @apply bg-[#fffaf4] text-charcoal font-body antialiased;
   }
 
   h1,
@@ -21,7 +21,7 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-full bg-primary-600 px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#166534] to-[#b21f36] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_25px_-12px_rgba(178,31,54,.8)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(178,31,54,.85)] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
@@ -29,7 +29,7 @@
   }
 
   .input-field {
-    @apply w-full rounded-lg border border-charcoal/15 bg-white px-4 py-2.5 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200;
+    @apply w-full rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-[#b21f36]/50 focus:outline-none focus:ring-4 focus:ring-[#b21f36]/10;
   }
 
   .container-tgs {
@@ -120,6 +120,104 @@
 
   .animate-scroll-horizontal:hover {
     animation-play-state: paused;
+  }
+
+  .seasonal-snow span {
+    position: absolute;
+    top: -24px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.65);
+    animation: seasonal-snowfall var(--duration) linear infinite;
+    animation-delay: var(--delay);
+  }
+
+  .seasonal-hearts svg {
+    position: absolute;
+    top: -40px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    color: rgba(190, 18, 60, 0.22);
+    animation: seasonal-heartfall var(--duration) linear infinite;
+    animation-delay: var(--delay);
+  }
+
+  .seasonal-paused span,
+  .seasonal-paused svg {
+    animation-play-state: paused;
+  }
+
+  .winter-linen {
+    background-image:
+      linear-gradient(90deg, rgba(64, 40, 32, 0.025) 1px, transparent 1px),
+      linear-gradient(rgba(64, 40, 32, 0.025) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .hero-snow {
+    position: absolute;
+    top: -20px;
+    left: var(--x);
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+    animation: hero-snowfall var(--duration) linear infinite;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes hero-snowfall {
+    0% {
+      transform: translate3d(0, -20px, 0);
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.75;
+    }
+    100% {
+      transform: translate3d(55px, 680px, 0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes seasonal-snowfall {
+    0% {
+      transform: translate3d(0, -20px, 0) rotate(0deg);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.8;
+    }
+    100% {
+      transform: translate3d(70px, 105vh, 0) rotate(540deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes seasonal-heartfall {
+    0% {
+      transform: translate3d(0, -40px, 0) rotate(-12deg);
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.75;
+    }
+    100% {
+      transform: translate3d(-45px, 105vh, 0) rotate(24deg);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seasonal-snow,
+    .seasonal-hearts {
+      display: none;
+    }
   }
 
   /* Premium transitions */

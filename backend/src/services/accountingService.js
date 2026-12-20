@@ -15,6 +15,7 @@ const DEFAULT_ACCOUNTS = [
   ['4100', 'Sales returns and discounts', 'revenue', 'sales_returns'],
   ['5000', 'Cost of goods sold', 'expense', 'cogs'],
   ['6000', 'Operating expenses', 'expense', 'operating_expenses'],
+  ['6100', 'Meta advertising', 'expense', 'meta_ads'],
 ];
 
 const roundMoney = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;

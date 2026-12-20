@@ -99,6 +99,9 @@ const AccountsPage = () => {
   const [expenseForm, setExpenseForm] = useState({
     entryDate: today, description: '', amount: '', expenseAccount: '', paymentAccount: '', reference: '',
   });
+  const [metaAdsForm, setMetaAdsForm] = useState({
+    entryDate: today, amount: '', paymentAccount: '', reference: '',
+  });
   const [accountForm, setAccountForm] = useState({ code: '', name: '', type: 'expense' });
   const [journalForm, setJournalForm] = useState({
     entryDate: today,
@@ -203,6 +206,7 @@ const AccountsPage = () => {
 
   const assetAccounts = useMemo(() => accounts.filter((account) => account.type === 'asset' && account.isActive), [accounts]);
   const expenseAccounts = useMemo(() => accounts.filter((account) => account.type === 'expense' && account.isActive), [accounts]);
+  const metaAdsAccount = useMemo(() => expenseAccounts.find((account) => account.systemCode === 'meta_ads'), [expenseAccounts]);
   const debitTotal = journalForm.lines.reduce((total, line) => total + (Number(line.debit) || 0), 0);
   const creditTotal = journalForm.lines.reduce((total, line) => total + (Number(line.credit) || 0), 0);
   const balancedJournal = journalForm.lines.length >= 2 && debitTotal > 0 && Math.round(debitTotal * 100) === Math.round(creditTotal * 100);
@@ -216,6 +220,29 @@ const AccountsPage = () => {
       await refreshEntries();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not record expense');
+    }
+  };
+
+  const submitMetaAdsExpense = async (event) => {
+    event.preventDefault();
+    if (!metaAdsAccount) {
+      toast.error('Meta advertising expense account is not available');
+      return;
+    }
+    try {
+      await createExpenseApi({
+        entryDate: metaAdsForm.entryDate,
+        description: 'Meta ads daily spend',
+        amount: Number(metaAdsForm.amount),
+        expenseAccount: metaAdsAccount._id,
+        paymentAccount: metaAdsForm.paymentAccount,
+        reference: metaAdsForm.reference,
+      });
+      toast.success('Meta ad spend recorded in expenses');
+      setMetaAdsForm({ entryDate: today, amount: '', paymentAccount: '', reference: '' });
+      await refreshEntries();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not record Meta ad spend');
     }
   };
 
@@ -450,6 +477,21 @@ const AccountsPage = () => {
 
       {section === 'expenses' && (
         <>
+          <form onSubmit={submitMetaAdsExpense} className="card space-y-4 border-primary-200 bg-primary-50/40">
+            <div>
+              <h2 className="font-semibold text-ink">Record Meta ads daily spend</h2>
+              <p className="mt-1 text-sm text-ink/55">
+                Enter one daily total for Meta ads. This records a cash-basis advertising expense for the selected payment date and account.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="Payment date"><input required type="date" className={inputClass} value={metaAdsForm.entryDate} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, entryDate: e.target.value })} /></Field>
+              <Field label="Daily spend (₹)"><input required min="0.01" step="0.01" type="number" className={inputClass} value={metaAdsForm.amount} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, amount: e.target.value })} /></Field>
+              <Field label="Paid from"><select required className={inputClass} value={metaAdsForm.paymentAccount} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, paymentAccount: e.target.value })}><option value="">Select cash or bank account</option>{assetAccounts.map((account) => <option key={account._id} value={account._id}>{account.code} · {account.name}</option>)}</select></Field>
+              <Field label="Reference (optional)"><input maxLength="100" className={inputClass} value={metaAdsForm.reference} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, reference: e.target.value })} placeholder="Statement or payment reference" /></Field>
+            </div>
+            <Button type="submit" disabled={!metaAdsAccount}>Record Meta ad spend</Button>
+          </form>
           <form onSubmit={submitExpense} className="card space-y-4">
             <div>
               <h2 className="font-semibold text-ink">Record an expense</h2>

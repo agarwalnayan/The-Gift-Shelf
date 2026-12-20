@@ -14,6 +14,6 @@ const vendorSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-vendorSchema.index({ isActive:  1, name: 1 });
+vendorSchema.index({ isActive: 1, name: 1 });
 
 export default mongoose.model('Vendor', vendorSchema);

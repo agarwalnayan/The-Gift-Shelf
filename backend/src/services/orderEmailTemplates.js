@@ -267,6 +267,7 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     shipped: 'Shipped',
     out_for_delivery: 'Out for Delivery',
     delivered: 'Delivered',
+    ndr: 'Delivery Attempted (NDR)',
     cancelled: 'Cancelled',
     returned: 'Returned',
   };
@@ -334,6 +335,54 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
         ? 'We could not start your payment, so the order was cancelled and the reserved stock released. Please try again.'
         : 'Your order has been cancelled as requested.';
     websiteCTALabel = 'Explore Other Gifts';
+  } else if (order.orderStatus === 'ndr') {
+    // Dedicated NDR email — returned early with its own rich layout
+    const trackingDetails = order.courier && (order.courier.name || order.courier.trackingId || order.courier.trackingUrl)
+      ? `
+        <div style="margin: 16px 0; padding: 14px 16px; background-color: #f8f9fa; border-radius: 4px; font-size: 14px;">
+          ${order.courier.name ? `<p style="margin: 4px 0;"><strong>Courier:</strong> ${order.courier.name}</p>` : ''}
+          ${order.courier.trackingId ? `<p style="margin: 4px 0;"><strong>Tracking ID:</strong> ${order.courier.trackingId}</p>` : ''}
+          ${order.courier.trackingUrl ? `<p style="margin: 8px 0 4px 0;"><a href="${order.courier.trackingUrl}" style="color: #007bff;">Track your shipment →</a></p>` : ''}
+        </div>
+      `
+      : '';
+
+    const ndrContent = `
+      <h1 style="color: #e65c00; font-size: 24px; margin-bottom: 8px;">Delivery Attempt Failed ⚠️</h1>
+
+      ${getGreeting(customerName)}
+      <p style="color: #555;">Our courier partner attempted to deliver your order <strong>#${orderNumber}</strong> but was unable to complete the delivery.</p>
+
+      <div style="margin: 24px 0; padding: 16px; background-color: #fff3e0; border-left: 4px solid #e65c00; border-radius: 4px;">
+        <p style="margin: 0 0 6px 0; font-size: 14px;"><strong>What is NDR?</strong></p>
+        <p style="margin: 0; font-size: 14px; color: #555;">NDR stands for <em>Non-Delivery Report</em>. It means the courier attempted to deliver your package but could not do so — this can happen if you were unavailable, the address was hard to locate, or the courier couldn't reach you by phone.</p>
+      </div>
+
+      <h2 style="color: #333; font-size: 18px; margin: 28px 0 12px 0; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">WHAT SHOULD YOU DO?</h2>
+      <ol style="font-size: 14px; color: #444; padding-left: 20px; line-height: 2;">
+        <li><strong>Check your phone</strong> — the courier may try to call you before the next attempt.</li>
+        <li><strong>Verify your address</strong> — make sure the address on your order is correct and complete.</li>
+        <li><strong>Contact us immediately</strong> — reach out to us on WhatsApp or email so we can coordinate a re-delivery with the courier on your behalf.</li>
+      </ol>
+
+      <div style="margin: 28px 0; padding: 20px; background-color: #f0fff4; border-radius: 8px; border: 1px solid #c3e6cb; text-align: center;">
+        <p style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: #155724;">Need help? Reach us right away</p>
+        <a href="https://wa.me/917872030408" style="display: inline-block; background-color: #25d366; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: 500; margin-top: 8px;">💬 WhatsApp Us — 7872030408</a>
+        <p style="margin: 12px 0 0 0; font-size: 13px; color: #555;">Or email us at <a href="mailto:support@thegiftshelf.in" style="color: #007bff;">support@thegiftshelf.in</a></p>
+      </div>
+
+      <h2 style="color: #333; font-size: 18px; margin: 28px 0 12px 0; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">YOUR ORDER</h2>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Order ID:</strong> #${orderNumber}</p>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Delivery Address:</strong> ${order.shippingAddress?.line1 || ''}${order.shippingAddress?.line2 ? ', ' + order.shippingAddress.line2 : ''}, ${order.shippingAddress?.city || ''}, ${order.shippingAddress?.state || ''} ${order.shippingAddress?.postalCode || ''}</p>
+      ${trackingDetails}
+
+      <div style="margin: 24px 0; padding: 14px 16px; background-color: #fff8e1; border-radius: 4px; font-size: 13px; color: #6d4c00;">
+        ⏰ <strong>Please note:</strong> If we cannot arrange a re-delivery within a few days, the parcel may be returned to us. Act quickly to avoid delays!
+      </div>
+
+      ${getSignOff()}
+    `;
+    return { subject, html: getEmailBase(subject, ndrContent) };
   } else if (order.orderStatus === 'returned') {
     statusMessage = 'Your return has been processed.';
     websiteCTALabel = 'Explore The Gift Shelf';

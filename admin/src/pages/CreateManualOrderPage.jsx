@@ -112,6 +112,7 @@ const CreateManualOrderPage = () => {
   // Calculate catalogue value from order items
   const catalogueValue = useMemo(() => {
     return orderItems.reduce((sum, item) => {
+      if (item.isCustom) return sum + Number(item.price || 0) * item.quantity;
       const product = item._productDetails;
       if (!product) return sum;
       
@@ -179,6 +180,18 @@ const CreateManualOrderPage = () => {
     }]);
   };
 
+  const handleAddCustomItem = () => {
+    setOrderItems((items) => [...items, {
+      isCustom: true,
+      product: null,
+      name: '',
+      price: 0,
+      quantity: 1,
+      customizations: [],
+      _productDetails: null,
+    }]);
+  };
+
   const handleRemoveProduct = (index) => {
     const newItems = [...orderItems];
     newItems.splice(index, 1);
@@ -241,8 +254,10 @@ const CreateManualOrderPage = () => {
         paymentStatus,
         orderDate,
         orderItems: orderItems.map(item => ({
-          product: item.product,
-          variantSku: item.variantSku || null,
+          isCustom: item.isCustom === true,
+          ...(item.isCustom
+            ? { name: item.name, price: Number(item.price) }
+            : { product: item.product, variantSku: item.variantSku || null }),
           quantity: item.quantity,
           customizations: item.customizations,
         })),
@@ -398,15 +413,67 @@ const CreateManualOrderPage = () => {
         <div className="bg-white p-6 rounded-2xl border border-ink/10 shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-ink">2. Products</h2>
-            <ProductSearch 
-              products={products} 
-              onProductSelect={handleAddProduct}
-              isLoading={false}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <ProductSearch
+                products={products}
+                onProductSelect={handleAddProduct}
+                isLoading={false}
+              />
+              <Button type="button" variant="secondary" onClick={handleAddCustomItem}>
+                <span className="inline-flex items-center gap-1.5"><HiOutlinePlus size={16} /> Add custom item</span>
+              </Button>
+            </div>
           </div>
 
           <div className="space-y-4">
             {orderItems.map((item, index) => {
+              if (item.isCustom) {
+                return (
+                  <div key={index} className="rounded-xl border border-dashed border-primary-300 bg-primary-50/40 p-4">
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-ink">Custom item</h3>
+                        <p className="text-xs text-ink/55">For unlisted hamper contents and add-ons. Not linked to website inventory.</p>
+                      </div>
+                      <button type="button" onClick={() => handleRemoveProduct(index)} className="text-ink/40 hover:text-red-500" aria-label="Remove custom item">
+                        <HiOutlineTrash size={18} />
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Input
+                        label="Item name"
+                        required
+                        maxLength={120}
+                        placeholder="e.g. Rose or assorted chocolates"
+                        value={item.name}
+                        onChange={(event) => handleItemChange(index, 'name', event.target.value)}
+                      />
+                      <Input
+                        label="Unit price (₹)"
+                        required
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={item.price || ''}
+                        onChange={(event) => handleItemChange(index, 'price', Number(event.target.value))}
+                      />
+                      <Input
+                        label="Quantity"
+                        required
+                        type="number"
+                        min="1"
+                        max="1000"
+                        step="1"
+                        value={item.quantity}
+                        onChange={(event) => handleItemChange(index, 'quantity', Math.max(1, Number(event.target.value) || 1))}
+                      />
+                    </div>
+                    <p className="mt-3 text-right text-sm font-semibold text-ink">
+                      Line total: ₹{(Number(item.price || 0) * item.quantity).toFixed(2)}
+                    </p>
+                  </div>
+                );
+              }
               const product = item._productDetails;
               const currentPrice = item.variantSku && product.variants 
                 ? (product.variants.find(v => v.sku === item.variantSku)?.price ?? product.price)

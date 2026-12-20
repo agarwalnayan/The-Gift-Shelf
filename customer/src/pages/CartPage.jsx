@@ -44,7 +44,10 @@ const CartPage = () => {
   const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="container-tgs py-8 sm:py-12">
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-8 sm:py-12">
+      <div aria-hidden="true" className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+      <div className="container-tgs relative">
       <Link
         to="/products"
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-charcoal/60 transition-colors hover:text-primary-600"
@@ -53,13 +56,14 @@ const CartPage = () => {
         Continue shopping
       </Link>
 
-      <h1 className="mb-1 font-display text-2xl font-semibold text-charcoal sm:text-3xl">Your Cart</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b21f36]">Your thoughtful picks</p>
+      <h1 className="mb-1 mt-1 font-display text-2xl font-semibold text-charcoal sm:text-3xl">Your Winter Gift Bag</h1>
       <p className="mb-4 text-sm text-charcoal/60">
         {itemCount} {itemCount === 1 ? 'item' : 'items'}
       </p>
 
       <div className="grid gap-6 sm:gap-8 md:grid-cols-3 md:items-start md:gap-10 lg:gap-12">
-        <div className="min-w-0 rounded-2xl border border-charcoal/10 bg-white px-4 py-4 sm:px-5 sm:py-5 md:px-6 md:py-6 md:col-span-2">
+        <div className="min-w-0 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 px-4 py-4 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur sm:px-5 sm:py-5 md:col-span-2 md:px-6 md:py-6">
           {cart.items.map((item) => (
             <CartItem key={item._id} item={item} />
           ))}
@@ -67,6 +71,7 @@ const CartPage = () => {
         </div>
 
         <CartSummary items={cart.items} onCheckout={handleCheckout} isGuest={!user} sticky />
+      </div>
       </div>
     </div>
   );

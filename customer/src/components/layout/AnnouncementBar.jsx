@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HiXMark } from 'react-icons/hi2';
+import { HiOutlineSparkles, HiXMark } from 'react-icons/hi2';
 import { useMarketing } from '../../context/MarketingContext.jsx';
 
 const STORAGE_KEY = 'tgs_announcement_dismissed';
@@ -27,10 +27,12 @@ const AnnouncementBar = () => {
 
   return (
     <div
-      className="relative"
+      className="relative overflow-hidden"
       style={{ backgroundColor: announcementBar.backgroundColor, color: announcementBar.textColor }}
     >
-      <div className="container-tgs flex items-center justify-center gap-2 py-2 text-center text-xs font-medium sm:text-sm">
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      <div className="container-tgs relative flex items-center justify-center gap-2 py-2 text-center text-xs font-medium sm:text-sm">
+        <HiOutlineSparkles size={14} className="shrink-0 animate-pulse" />
         <span>{announcementBar.message}</span>
         {announcementBar.linkText && announcementBar.linkUrl && (
           isExternal ? (

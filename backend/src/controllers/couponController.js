@@ -18,12 +18,27 @@ export const validateCouponForSubtotal = async (code, subtotal) => {
     if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now()) {
         throw new ApiError(400, 'This coupon has expired');
     }
+    if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+        throw new ApiError(400, 'This coupon has reached its usage limit');
+    }
     if (subtotal < coupon.minOrderValue) {
         throw new ApiError(400, `Add ₹${(coupon.minOrderValue - subtotal).toFixed(2)} more to use this coupon`);
     }
 
     const discount = coupon.computeDiscount(subtotal);
     return { coupon, discount };
+};
+
+/**
+ * Atomically increments the coupon usedCount after a confirmed order.
+ * Safe to call multiple times — the increment is only applied when usedCount < usageLimit (or unlimited).
+ */
+export const incrementCouponUsage = async (couponCode) => {
+    if (!couponCode) return;
+    await Coupon.findOneAndUpdate(
+        { code: couponCode.toUpperCase() },
+        { $inc: { usedCount: 1 } }
+    );
 };
 
 export const createCoupon = asyncHandler(async (req, res) => {

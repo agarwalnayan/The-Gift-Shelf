@@ -5,7 +5,7 @@ import { getOrderByIdApi, downloadInvoiceApi } from '../api/orderApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import Loader from '../components/common/Loader.jsx';
-import { HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentText, HiOutlineTruck, HiOutlineCube, HiOutlineHome, HiOutlineArrowPath } from 'react-icons/hi2';
+import { HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentText, HiOutlineTruck, HiOutlineCube, HiOutlineHome, HiOutlineArrowPath, HiOutlineGift } from 'react-icons/hi2';
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -30,6 +30,7 @@ const OrderDetailPage = () => {
     { value: 'shipped', label: 'Shipped' },
     { value: 'out_for_delivery', label: 'Out For Delivery' },
     { value: 'delivered', label: 'Delivered' },
+    { value: 'ndr', label: 'Delivery Attempted' },
     { value: 'cancelled', label: 'Cancelled' },
     { value: 'returned', label: 'Returned' },
   ];
@@ -43,6 +44,7 @@ const OrderDetailPage = () => {
       'shipped': 4,
       'out_for_delivery': 5,
       'delivered': 6,
+      'ndr': -1,
       'cancelled': -1,
       'returned': -1,
     };
@@ -84,9 +86,13 @@ const OrderDetailPage = () => {
 
     setIsReordering(true);
     try {
+      let skippedCustomItems = 0;
       for (const item of order.orderItems) {
         const product = item.product;
-        if (!product) continue;
+        if (!product) {
+          skippedCustomItems += 1;
+          continue;
+        }
 
         await addItem(product._id, item.quantity, {
           variantSku: item.variantSku || null,
@@ -100,7 +106,9 @@ const OrderDetailPage = () => {
           },
         });
       }
-      toast.success('All items added to cart');
+      toast.success(skippedCustomItems
+        ? `Website products added to cart; ${skippedCustomItems} custom item(s) must be reordered manually`
+        : 'All items added to cart');
       navigate('/cart');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to reorder items');
@@ -115,11 +123,24 @@ const OrderDetailPage = () => {
   if (!order) return null;
 
   return (
-    <div className="container-tgs py-12">
-      <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">
-        Order #{order._id.slice(-8).toUpperCase()}
-      </h1>
-      <p className="mt-2 text-sm text-charcoal/60">Status: {statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus}</p>
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-12">
+      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+      <div className="container-tgs relative">
+      <div className="rounded-[2rem] bg-gradient-to-r from-[#12372a] via-[#166534] to-[#b21f36] p-6 text-white shadow-[0_25px_70px_-35px_rgba(18,55,42,.7)] sm:p-8">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
+            <HiOutlineGift size={24} />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">Your special order</p>
+            <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
+              Order #{order._id.slice(-8).toUpperCase()}
+            </h1>
+            <p className="mt-2 text-sm text-white/70">Status: {statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus}</p>
+          </div>
+        </div>
+      </div>
 
       {order.stockReservationStatus === 'unavailable' && (
         <div role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -127,11 +148,27 @@ const OrderDetailPage = () => {
         </div>
       )}
 
+      {order.orderStatus === 'ndr' && (
+        <div role="alert" className="mt-6 rounded-lg border border-amber-400 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          <p className="font-semibold text-base mb-1">⚠️ Delivery Attempt Failed (NDR)</p>
+          <p className="mb-2">Our courier tried to deliver your order but couldn't complete it. This can happen if you were unavailable, the address was hard to find, or the courier couldn't reach you by phone.</p>
+          <p className="mb-3 font-medium">Please contact us right away so we can arrange a re-delivery:</p>
+          <a
+            href="https://wa.me/917872030408"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 transition-colors"
+          >
+            💬 WhatsApp Us — 7872030408
+          </a>
+        </div>
+      )}
+
       <div className="mt-6 rounded-lg bg-primary-50 border border-primary-100 px-4 py-3">
         <p className="text-sm font-medium text-primary-600">🎉 Thank you for your order!</p>
       </div>
 
-      <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <div className="mt-8 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 p-6 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur">
         <h2 className="mb-6 font-display text-lg font-semibold text-charcoal">Order Tracking</h2>
         <div className="space-y-0">
           {trackingSteps.map((step, index) => {
@@ -176,12 +213,19 @@ const OrderDetailPage = () => {
         <div className="md:col-span-2">
           <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Items</h2>
           <div className="space-y-4">
-            {order.orderItems.map((item) => (
-              <div key={item.product} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-                <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
+            {order.orderItems.map((item, index) => (
+              <div key={item.product || `custom-${index}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
+                {item.image ? (
+                  <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
+                ) : (
+                  <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-xs font-medium text-primary-700">
+                    Custom
+                  </div>
+                )}
                 <div className="flex-1">
                   <p className="text-sm font-medium text-charcoal">{item.name}</p>
                   <p className="text-xs text-charcoal/50">Qty: {item.quantity}</p>
+                  {item.isCustom && <p className="mt-1 text-xs text-primary-600">Custom item</p>}
                   {item.customizations && item.customizations.length > 0 && (
                     <p className="text-xs text-primary-600 mt-1">Personalised</p>
                   )}
@@ -314,7 +358,7 @@ const OrderDetailPage = () => {
         </div>
       </div>
 
-      <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+      <div className="mt-8 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 p-6 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur">
         <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Need Help?</h2>
         <p className="text-sm text-charcoal/60 mb-4">
           If you have any questions about your order, please reach out to our support team.
@@ -322,6 +366,7 @@ const OrderDetailPage = () => {
         <button className="inline-flex items-center gap-2 rounded-xl border-2 border-charcoal/20 px-6 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600">
           Contact Support
         </button>
+      </div>
       </div>
     </div>
   );

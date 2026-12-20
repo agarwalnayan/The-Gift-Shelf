@@ -1,109 +1,171 @@
-import { useLocation, useNavigate } from 'react-router-dom';
-import { HiOutlineCheck, HiOutlineShoppingBag, HiOutlineArrowRight, HiOutlineHeart, HiOutlineSparkles } from 'react-icons/hi2';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  HiOutlineArrowRight,
+  HiOutlineCheck,
+  HiOutlineShoppingBag,
+  HiOutlineSparkles,
+  HiOutlineSpeakerWave,
+} from 'react-icons/hi2';
+import OrderSuccessCelebration from '../components/winter/OrderSuccessCelebration.jsx';
+import { LuxuryGiftShowcaseGraphic } from '../components/winter/FestiveSVGs.jsx';
+import JingleBellBadge from '../components/winter/JingleBellBadge.jsx';
+import AmbienceToggle from '../components/winter/AmbienceToggle.jsx';
+import { useWinterAmbience } from '../context/WinterAmbienceContext.jsx';
 
 const OrderSuccessPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { orderId, accountCreated } = location.state || {};
+  const params = useParams();
+  const { playCelebrationChime } = useWinterAmbience();
 
-  const orderNumber = orderId ? orderId.toString().slice(-8).toUpperCase() : 'Unknown';
+  const { orderId: stateOrderId, accountCreated, paymentMethod, total } = location.state || {};
+  const resolvedOrderId = stateOrderId || params.orderId;
+  const orderNumber = resolvedOrderId ? resolvedOrderId.toString().slice(-8).toUpperCase() : 'CONFIRMED';
+
+  const paymentLabel =
+    paymentMethod === 'whatsapp'
+      ? 'Pending WhatsApp Confirmation'
+      : paymentMethod === 'razorpay'
+        ? 'Paid Securely Online'
+        : 'Confirmed';
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#12372a] via-[#166534] to-[#b21f36] px-4 py-12">
-      <div aria-hidden="true" className="absolute inset-0">
-        <div className="absolute -left-20 top-20 h-72 w-72 rounded-full bg-[#f8dba0]/20 blur-3xl" />
-        <div className="absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-[#ec4899]/25 blur-3xl" />
-        <HiOutlineHeart className="absolute right-[12%] top-16 h-8 w-8 animate-pulse text-pink-100/25" />
-        <HiOutlineSparkles className="absolute left-[10%] top-28 h-7 w-7 animate-pulse text-amber-100/25" />
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#0c241b] via-[#12372a] to-[#561321] px-4 py-12">
+      <OrderSuccessCelebration />
+
+      <div className="fixed right-4 top-4 z-30">
+        <AmbienceToggle inline />
       </div>
-      <div className="relative mx-auto max-w-2xl">
-        {/* Success Icon */}
-        <div className="text-center mb-8">
-          <div className="mb-4 inline-flex h-20 w-20 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white shadow-[0_20px_60px_-20px_rgba(0,0,0,.6)] backdrop-blur">
-            <HiOutlineCheck size={40} />
+
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-20 top-20 h-72 w-72 rounded-full bg-[#e8bd67]/16 blur-3xl" />
+        <div className="absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-[#8e1b32]/25 blur-3xl" />
+      </div>
+
+      <div className="relative z-20 mx-auto max-w-2xl">
+        <div className="mb-8 text-center">
+          <div className="mb-4 flex items-center justify-center gap-3">
+            <JingleBellBadge size="sm" />
+            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-[#f3d59b]/45 bg-[#fffaf4]/12 text-[#f9edcf] shadow-xl backdrop-blur">
+              <HiOutlineCheck size={34} />
+            </div>
+            <JingleBellBadge size="sm" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-pink-100/75">Made with care</p>
-          <h1 className="mb-2 mt-2 text-3xl font-bold text-white">Your special gift is on its way</h1>
-          <p className="text-white/70">Thank you for choosing something thoughtful.</p>
+
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
+            <HiOutlineSparkles size={13} />
+            Order Confirmed
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-[#fffaf4] sm:text-4xl">
+            Thank you for gifting with us.
+          </h1>
+          <p className="mt-2 text-sm text-white/75">
+            Your order is received and being prepared with care at The Gift Shelf.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => playCelebrationChime(true)}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#f3d59b]/35 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-[#f9edcf] backdrop-blur hover:bg-white/20"
+          >
+            <HiOutlineSpeakerWave size={14} />
+            Play gentle chime
+          </button>
         </div>
 
-        {/* Order Details Card */}
-        <div className="mb-6 rounded-[1.75rem] border border-white/20 bg-white/95 p-6 shadow-[0_25px_70px_-35px_rgba(0,0,0,.6)] backdrop-blur">
-          <div className="space-y-4">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-              <span className="text-gray-600">Order ID</span>
-              <span className="font-mono font-semibold text-gray-900">#{orderNumber}</span>
+        <div className="pointer-events-none mb-5 flex justify-center">
+          <LuxuryGiftShowcaseGraphic className="h-auto w-56 opacity-95" />
+        </div>
+
+        <div className="mb-6 rounded-2xl border border-[#f3d59b]/30 bg-[#fffaf4]/96 p-6 shadow-2xl backdrop-blur">
+          <div className="space-y-4 text-sm">
+            <div className="flex items-center justify-between border-b border-[#402820]/10 pb-3.5">
+              <span className="text-[#402820]/65">Order ID</span>
+              <span className="font-mono font-bold text-[#402820]">#{orderNumber}</span>
             </div>
 
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-              <span className="text-gray-600">Payment Status</span>
-              <span className="flex items-center gap-2 text-green-600 font-medium">
-                <HiOutlineCheck size={18} />
-                Paid via Google Pay
+            {typeof total === 'number' && total > 0 && (
+              <div className="flex items-center justify-between border-b border-[#402820]/10 pb-3.5">
+                <span className="text-[#402820]/65">Order Total</span>
+                <span className="font-semibold text-[#402820]">₹{total.toFixed(2)}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-b border-[#402820]/10 pb-3.5">
+              <span className="text-[#402820]/65">Payment Status</span>
+              <span className="flex items-center gap-1.5 font-semibold text-[#166534]">
+                <HiOutlineCheck size={16} />
+                {paymentLabel}
               </span>
             </div>
 
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Order Status</span>
-              <span className="text-blue-600 font-medium">Confirmed</span>
+            <div className="flex items-center justify-between">
+              <span className="text-[#402820]/65">Order Status</span>
+              <span className="rounded-full bg-[#166534]/10 px-3 py-1 text-xs font-semibold text-[#166534]">
+                {paymentMethod === 'whatsapp' ? 'Awaiting Chat Confirmation' : 'Confirmed'}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Account Creation Message */}
         {accountCreated && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-6">
+          <div className="mb-6 rounded-2xl border border-[#166534]/25 bg-[#f2f7f3] p-5">
             <div className="flex items-start gap-3">
-              <HiOutlineCheck size={24} className="text-blue-600 mt-0.5" />
+              <HiOutlineCheck size={22} className="mt-0.5 text-[#166534]" />
               <div>
-                <h3 className="font-semibold text-blue-900 mb-1">TGS Account Created</h3>
-                <p className="text-sm text-blue-700 mb-3">
-                  Your account has been created successfully. You can now log in to track your orders and manage your account.
+                <h3 className="font-semibold text-[#12372a]">TGS Account Created</h3>
+                <p className="mt-1 text-sm text-[#14552d]/85">
+                  Sign in anytime to track your orders and manage saved addresses.
                 </p>
                 <button
                   onClick={() => navigate('/login')}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#166534] px-4 py-2 text-sm font-medium text-white hover:bg-[#12372a]"
                 >
                   Login to Your Account
-                  <HiOutlineArrowRight size={18} />
+                  <HiOutlineArrowRight size={16} />
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Next Steps */}
-        <div className="mb-6 rounded-[1.75rem] border border-white/20 bg-white/95 p-6 shadow-[0_25px_70px_-35px_rgba(0,0,0,.6)] backdrop-blur">
-          <h3 className="font-semibold text-gray-900 mb-4">What's Next?</h3>
-          <ul className="space-y-3 text-gray-600">
-            <li className="flex items-start gap-3">
-              <HiOutlineCheck size={20} className="text-green-600 mt-0.5" />
-              <span>You'll receive an order confirmation email shortly</span>
+        <div className="mb-6 rounded-2xl border border-[#f3d59b]/30 bg-[#fffaf4]/96 p-6 shadow-xl backdrop-blur">
+          <h3 className="mb-3 font-display text-lg font-semibold text-[#402820]">What happens next</h3>
+          <ul className="space-y-2.5 text-sm text-[#402820]/75">
+            <li className="flex items-start gap-2.5">
+              <HiOutlineCheck size={18} className="mt-0.5 shrink-0 text-[#166534]" />
+              <span>An order confirmation email will arrive shortly.</span>
             </li>
-            <li className="flex items-start gap-3">
-              <HiOutlineCheck size={20} className="text-green-600 mt-0.5" />
-              <span>We'll prepare your order and ship it as soon as possible</span>
+            <li className="flex items-start gap-2.5">
+              <HiOutlineCheck size={18} className="mt-0.5 shrink-0 text-[#166534]" />
+              <span>We prepare and pack your order securely for dispatch.</span>
             </li>
-            <li className="flex items-start gap-3">
-              <HiOutlineCheck size={20} className="text-green-600 mt-0.5" />
-              <span>You'll receive tracking information once your order ships</span>
+            <li className="flex items-start gap-2.5">
+              <HiOutlineCheck size={18} className="mt-0.5 shrink-0 text-[#166534]" />
+              <span>Tracking details are shared as soon as your shipment leaves our studio.</span>
             </li>
           </ul>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <button
-            onClick={() => navigate('/')}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#b21f36] px-6 py-3 font-medium text-white transition-all hover:-translate-y-0.5"
+            onClick={() => navigate('/products')}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f9edcf] to-[#e8bd67] px-6 py-3.5 text-sm font-bold text-[#402820] shadow-lg transition-all hover:-translate-y-0.5"
           >
-            <HiOutlineShoppingBag size={20} />
+            <HiOutlineShoppingBag size={18} />
             Continue Shopping
           </button>
-          {!accountCreated && (
+          {resolvedOrderId ? (
+            <button
+              onClick={() => navigate(`/account/orders/${resolvedOrderId}`)}
+              className="flex-1 rounded-xl border border-white/35 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition-all hover:bg-white/20"
+            >
+              Track Order Details
+            </button>
+          ) : (
             <button
               onClick={() => navigate('/login')}
-              className="flex-1 rounded-xl border border-white/30 bg-white/10 px-6 py-3 font-medium text-white backdrop-blur transition-all hover:bg-white/20"
+              className="flex-1 rounded-xl border border-white/35 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition-all hover:bg-white/20"
             >
               Login to Your Account
             </button>

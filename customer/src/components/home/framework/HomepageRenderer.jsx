@@ -25,6 +25,7 @@ import HomeSection from './HomeSection.jsx';
 import GiftFinder from '../GiftFinder.jsx';
 import WinterHamperBuilder from '../WinterHamperBuilder.jsx';
 import FeaturedCollections from '../FeaturedCollections.jsx';
+import FestiveParallaxElements from '../../winter/FestiveParallaxElements.jsx';
 
 /**
  * Homepage Renderer
@@ -157,44 +158,34 @@ const HomepageRenderer = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Banner */}
-      {hasData(homepageBanners) && (
-        <HeroSlider
-          banners={homepageBanners}
-          isLoading={isMarketingLoading}
-        />
-      )}
+      {/* Hero Banner — falls back seamlessly to interactive SantaGiftHero */}
+      <HeroSlider
+        banners={homepageBanners}
+        isLoading={isMarketingLoading}
+      />
 
       {/* Trust Strip — immediate reassurance after hero */}
       {isSectionEnabled('trustStrip') && <TrustStrip />}
 
-      <GiftFinder />
-
-      {hasData(featuredProducts) && <WinterHamperBuilder products={featuredProducts} />}
-
-      {featuredCollections?.length > 0 && (
-        <HomeSection background="white">
-          <FeaturedCollections collections={featuredCollections} />
-        </HomeSection>
-      )}
-
-      {/* Featured Categories — primary discovery paths */}
-      {shouldRenderSection('featuredCategories', featuredCategories) && (
-        <HomeSection background="white">
-          <FeaturedCategories categories={featuredCategories} />
-        </HomeSection>
-      )}
-
-      {/* Best-loved gifts — highest-intent merchandise */}
+      {/* Best-loved gifts — lead with highest-converting merchandise */}
       {shouldRenderSection('featuredProducts', featuredProducts) && (
-        <HomeSection background="warm">
+        <HomeSection background="white">
           <ProductCarousel
             title="Best Loved Gifts"
-            description="Handpicked favorites our customers adore"
+            description="Handpicked favorites our customers return for"
             products={featuredProducts}
             viewAllLink="/products?featured=true"
             layout="grid"
           />
+        </HomeSection>
+      )}
+
+      <FestiveParallaxElements />
+
+      {/* Curated collections — verified real product counts */}
+      {hasData(featuredCollections) && (
+        <HomeSection background="warm">
+          <FeaturedCollections collections={featuredCollections} />
         </HomeSection>
       )}
 
@@ -211,11 +202,25 @@ const HomepageRenderer = () => {
         <HomeSection background="white">
           <ProductCarousel
             title="New Arrivals"
-            description="Fresh additions to our collection"
+            description="Fresh seasonal additions to our shelf"
             products={newArrivals}
             viewAllLink="/products?sort=newest"
             layout="carousel"
           />
+        </HomeSection>
+      )}
+
+      {/* Featured Categories — clear product-type discovery */}
+      {shouldRenderSection('featuredCategories', featuredCategories) && (
+        <HomeSection background="warm">
+          <FeaturedCategories categories={featuredCategories} />
+        </HomeSection>
+      )}
+
+      {/* Budget tiers */}
+      {shouldRenderSection('budgetCollections', budgetCollections) && (
+        <HomeSection background="white">
+          <BudgetCollections collections={budgetCollections} />
         </HomeSection>
       )}
 
@@ -232,12 +237,11 @@ const HomepageRenderer = () => {
         </HomeSection>
       )}
 
-      {/* Budget tiers */}
-      {shouldRenderSection('budgetCollections', budgetCollections) && (
-        <HomeSection background="warm">
-          <BudgetCollections collections={budgetCollections} />
-        </HomeSection>
-      )}
+      {/* Data-driven Gift Finder */}
+      <GiftFinder />
+
+      {/* Multi-gift selector synced with Order.giftMessage */}
+      {hasData(featuredProducts) && <WinterHamperBuilder products={featuredProducts} />}
 
       {/* Single promo banner — avoid scroll fatigue from repeated interruptions */}
       {shouldRenderSection('promoBanner', shuffledPromoBanners) && shuffledPromoBanners[0] && (
@@ -249,6 +253,7 @@ const HomepageRenderer = () => {
       {isSectionEnabled('instagramFeed') && <InstagramGallery />}
       {isSectionEnabled('whyChoose') && <WhyChooseSection />}
       {isSectionEnabled('trustSection') && <TrustSection />}
+
     </div>
   );
 };

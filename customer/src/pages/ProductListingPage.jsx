@@ -13,7 +13,8 @@ const PAGE_SIZE = 24;
 
 const ProductListingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [] } = useMarketing();
+  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [], allCollections = [] } = useMarketing();
+  const collectionOptions = allCollections.length > 0 ? allCollections : featuredCollections;
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [total, setTotal] = useState(0);
@@ -34,6 +35,7 @@ const ProductListingPage = () => {
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     featured: searchParams.get('featured') || '',
+    personalization: searchParams.get('personalization') || '',
     sort: searchParams.get('sort') || 'newest',
   };
 
@@ -62,6 +64,7 @@ const ProductListingPage = () => {
     if (filters.minPrice) params.minPrice = filters.minPrice;
     if (filters.maxPrice) params.maxPrice = filters.maxPrice;
     if (filters.featured) params.featured = filters.featured;
+    if (filters.personalization) params.personalization = filters.personalization;
 
     const isTextDriven = Boolean(filters.search);
     const timeoutId = setTimeout(() => {
@@ -117,20 +120,22 @@ const ProductListingPage = () => {
       filters.search ||
       filters.minPrice ||
       filters.maxPrice ||
-      filters.featured
+      filters.featured ||
+      filters.personalization
   );
 
   const occasionName = featuredOccasions.find((o) => o.slug === filters.occasion)?.name;
   const recipientName = featuredRecipients.find((r) => r.slug === filters.recipient)?.name;
-  const collectionName = featuredCollections.find((c) => c.slug === filters.collection)?.name;
+  const collectionName = collectionOptions.find((c) => c.slug === filters.collection)?.name;
   const categoryName = categories.find((c) => c._id === filters.category)?.name;
 
   const pageTitle = (() => {
     if (filters.search) return `Results for "${filters.search}"`;
-    if (filters.featured === 'true') return 'Staff Picks';
+    if (filters.personalization === 'true') return 'Personalized Gifts';
+    if (filters.featured === 'true') return 'Best Loved Gifts';
+    if (collectionName) return collectionName;
     if (occasionName) return `Gifts for ${occasionName}`;
     if (recipientName) return `Gifts for ${recipientName}`;
-    if (collectionName) return collectionName;
     if (categoryName) return categoryName;
     return 'Shop All Gifts';
   })();

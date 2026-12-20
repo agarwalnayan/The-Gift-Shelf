@@ -38,7 +38,7 @@ const MainLayout = () => {
   }, [user, isAuthLoading]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-[radial-gradient(circle_at_0%_0%,rgba(22,101,52,.07),transparent_28%),radial-gradient(circle_at_100%_0%,rgba(142,27,50,.07),transparent_28%)]">
       <AnnouncementBar />
       <Navbar />
       <main className="flex-1 pb-16 md:pb-0">

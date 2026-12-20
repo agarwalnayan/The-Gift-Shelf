@@ -17,7 +17,8 @@ const ProductDiscoveryFilters = ({
   hasActiveFilters,
   showCategoryFilter = true,
 }) => {
-  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [] } = useMarketing();
+  const { featuredOccasions = [], featuredRecipients = [], featuredCollections = [], allCollections = [] } = useMarketing();
+  const collectionOptions = allCollections.length > 0 ? allCollections : featuredCollections;
   const [isPriceOpen, setIsPriceOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [minPriceDraft, setMinPriceDraft] = useState(filters.minPrice);
@@ -52,7 +53,7 @@ const ProductDiscoveryFilters = ({
     },
     filters.collection && {
       key: 'collection',
-      label: featuredCollections.find((collection) => collection.slug === filters.collection)?.name || 'Collection',
+      label: collectionOptions.find((collection) => collection.slug === filters.collection)?.name || filters.collection,
       clear: { collection: '' },
     },
     filters.category && {
@@ -138,7 +139,7 @@ const ProductDiscoveryFilters = ({
           </select>
         )}
 
-        {featuredCollections.length > 0 && (
+        {collectionOptions.length > 0 && (
           <select
             value={filters.collection}
             onChange={(event) => onChange({ collection: event.target.value })}
@@ -146,7 +147,7 @@ const ProductDiscoveryFilters = ({
             className="input-field min-w-0 flex-1 sm:w-auto sm:flex-none"
           >
             <option value="">All Collections</option>
-            {featuredCollections.map((collection) => (
+            {collectionOptions.map((collection) => (
               <option key={collection._id} value={collection.slug}>
                 {collection.name}
               </option>

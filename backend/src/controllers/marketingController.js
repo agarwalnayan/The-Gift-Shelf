@@ -470,7 +470,7 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
         .sort((a, b) => a.displayOrder - b.displayOrder)
     : [];
 
-  const [heroBanners, promoBanners, featuredRecipients, featuredOccasions, featuredCollections, budgetCollections, featuredCategories, featuredProducts, newArrivals, settings] =
+  const [heroBanners, promoBanners, featuredRecipients, featuredOccasions, allActiveCollections, budgetCollections, featuredCategories, featuredProducts, newArrivals, settings] =
     await Promise.all([
       activeFestival?.heroBanners?.length
         ? activeFestival.heroBanners.filter(
@@ -491,9 +491,9 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
       CatalogMaster.find({ type: 'occasion', isActive: true, showOnHomepage: true })
         .sort({ homepageDisplayOrder: 1 })
         .limit(6),
-      CatalogMaster.find({ type: 'collection', isActive: true, showOnHomepage: true })
-        .sort({ homepageDisplayOrder: 1, displayOrder: 1 })
-        .limit(12),
+      CatalogMaster.find({ type: 'collection', isActive: true })
+        .sort({ showOnHomepage: -1, homepageDisplayOrder: 1, displayOrder: 1, name: 1 })
+        .limit(30),
       BudgetCollection.find({ isActive: true }).sort({ displayOrder: 1 }),
       Category.find({ isActive: true, isDeleted: { $ne: true }, showOnHomepage: true })
         .sort({ displayOrder: 1 })
@@ -520,27 +520,206 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
       SiteSettings.getSingleton(),
     ]);
 
-  const collectionPreviewProducts = featuredCollections.length > 0
+  const collectionPreviewProducts = allActiveCollections.length > 0
     ? await Product.find({
-        collections: { $in: featuredCollections.map((collection) => collection._id) },
+        collections: { $in: allActiveCollections.map((collection) => collection._id) },
         isActive: true,
         isDeleted: { $ne: true },
         publishStatus: 'published',
+        occasion: { $nin: ['Raksha Bandhan'] },
       })
         .sort({ isFeatured: -1, displayOrder: 1, createdAt: -1 })
-        .select('collections images')
+        .select('name collections images category tags recipient occasion isFeatured customizationOptions')
+        .populate('category', 'name slug')
         .lean()
     : [];
 
-  const collectionsWithPreviews = featuredCollections.map((collection) => {
+  const STOP_WORDS = new Set(['for', 'and', 'the', 'under', 'above', 'over', 'gifts', 'gift', 'with', 'all', 'our', 'of', 'in', 'to']);
+
+  const extractKeywords = (text = '') =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]+/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
+
+  const getProductImageCandidates = (product) => {
+    const imgs = Array.isArray(product?.images) ? [...product.images] : [];
+    // Prefer primary image first, then lower order, avoiding alternate "back side" shots
+    imgs.sort((a, b) => {
+      const aBack = /back[\s_-]?side|\bback\b/i.test(a?.url || '') ? 1 : 0;
+      const bBack = /back[\s_-]?side|\bback\b/i.test(b?.url || '') ? 1 : 0;
+      if (aBack !== bBack) return aBack - bBack;
+      const aPrimary = a?.isPrimary ? 0 : 1;
+      const bPrimary = b?.isPrimary ? 0 : 1;
+      if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+      return (a?.order ?? 0) - (b?.order ?? 0);
+    });
+    return imgs.map((img) => img?.url).filter(Boolean);
+  };
+
+  const scoreProductForCollection = (product, collection) => {
+    const collectionText = `${collection.name || ''} ${collection.slug || ''}`.toLowerCase();
+    const keywords = extractKeywords(collectionText);
+
+    const productName = (product.name || '').toLowerCase();
+    const categoryName = (product.category?.name || '').toLowerCase();
+    const tags = (product.tags || []).map((t) => String(t).toLowerCase());
+    const recipients = (product.recipient || []).map((r) => String(r).toLowerCase());
+    const occasions = (product.occasion || []).map((o) => String(o).toLowerCase());
+    const haystack = [productName, categoryName, ...tags, ...recipients, ...occasions].join(' ');
+
+    let score = 0;
+
+    // Direct keyword overlap
+    for (const kw of keywords) {
+      if (recipients.some((r) => r.includes(kw))) score += 5;
+      if (occasions.some((o) => o.includes(kw))) score += 4;
+      if (categoryName.includes(kw)) score += 4;
+      if (tags.some((t) => t.includes(kw))) score += 3;
+      if (productName.includes(kw)) score += 2.5;
+    }
+
+    // Gendered / thematic relevance guards
+    const isHer = /\b(her|women|woman|sister|mother|wife|girlfriend|mom)\b/.test(collectionText);
+    const isHim = /\b(him|men|man|brother|father|husband|boyfriend|dad)\b/.test(collectionText);
+    const prodHasHer = /\b(her|women|woman|sister|mother|wife|girlfriend|mom|jewel|bracelet|earring|clutch|scarf|candle|floral|rose|cosmetic|vanity|pendant)\b/.test(haystack);
+    const prodHasHim = /\b(him|men|man|brother|father|husband|boyfriend|dad|bearded|groom|shav|cufflink|tie|bow tie|men's|mens)\b/.test(haystack);
+
+    if (isHer) {
+      if (prodHasHer) score += 6;
+      if (prodHasHim && !prodHasHer) score -= 7;
+    }
+    if (isHim) {
+      if (prodHasHim) score += 6;
+      if (prodHasHer && !prodHasHim) score -= 7;
+    }
+
+    if (/\b(travel|everyday)\b/.test(collectionText)) {
+      if (/\b(travel|passport|luggage|bottle|tumbler|flask|pouch|tote|sling|bag|organizer|keychain|everyday|carry)\b/.test(haystack)) {
+        score += 6;
+      }
+    }
+    if (/\b(hamper|luxury)\b/.test(collectionText)) {
+      if (/\b(hamper|combo|basket|gift\s*set|curated|luxury|box|kit)\b/.test(haystack)) {
+        score += 6;
+      }
+    }
+    if (/\b(executive|office|corporate|desk|work)\b/.test(collectionText)) {
+      if (/\b(executive|office|desk|diary|journal|notebook|pen|card\s*holder|stationery|planner|portfolio|laptop)\b/.test(haystack)) {
+        score += 6;
+      }
+    }
+    if (/\b(personaliz|personalis)\b/.test(collectionText)) {
+      if ((product.customizationOptions || []).some((opt) => opt.isEnabled)) {
+        score += 5;
+      }
+    }
+
+    // Prefer products exclusive to fewer collections so popular items don't dominate everything
+    const membershipCount = Math.max(1, (product.collections || []).length);
+    score += 3 / membershipCount;
+
+    if (product.isFeatured) score += 0.75;
+
+    return score;
+  };
+
+  // Pre-group products by collection
+  const collectionBuckets = allActiveCollections.map((collection) => {
+    const collectionId = collection._id.toString();
+    const products = collectionPreviewProducts.filter((product) =>
+      product.collections.some((id) => id.toString() === collectionId)
+    );
+    return { collection, products };
+  });
+
+  // Reserve explicitly uploaded collection cover images first
+  const usedImageUrls = new Set();
+  const usedProductIds = new Set();
+  for (const { collection } of collectionBuckets) {
+    if (collection.image?.url) {
+      usedImageUrls.add(collection.image.url);
+    }
+  }
+
+  // Assign unique cover images starting from smallest (most constrained) collections
+  const orderedIndices = collectionBuckets
+    .map((bucket, idx) => ({ idx, size: bucket.products.length, hasCover: Boolean(bucket.collection.image?.url) }))
+    .sort((a, b) => Number(a.hasCover) - Number(b.hasCover) || a.size - b.size);
+
+  const chosenPreviewMap = new Map();
+
+  for (const { idx } of orderedIndices) {
+    const { collection, products } = collectionBuckets[idx];
+    if (products.length === 0) {
+      chosenPreviewMap.set(idx, []);
+      continue;
+    }
+
+    const ranked = products
+      .map((product) => ({
+        product,
+        score: scoreProductForCollection(product, collection),
+        urls: getProductImageCandidates(product),
+      }))
+      .filter((entry) => entry.urls.length > 0)
+      .sort((a, b) => b.score - a.score);
+
+    let chosenUrl = null;
+    let chosenProductId = null;
+
+    if (!collection.image?.url) {
+      // 1st priority: highest-scoring product with an unused image AND unused product ID
+      const bestUnusedBoth = ranked.find(
+        (entry) =>
+          !usedProductIds.has(entry.product._id.toString()) &&
+          entry.urls.some((url) => !usedImageUrls.has(url))
+      );
+      if (bestUnusedBoth) {
+        chosenUrl = bestUnusedBoth.urls.find((url) => !usedImageUrls.has(url));
+        chosenProductId = bestUnusedBoth.product._id.toString();
+      } else {
+        // 2nd priority: any unused image URL inside this collection
+        const bestUnusedImg = ranked.find((entry) => entry.urls.some((url) => !usedImageUrls.has(url)));
+        if (bestUnusedImg) {
+          chosenUrl = bestUnusedImg.urls.find((url) => !usedImageUrls.has(url));
+          chosenProductId = bestUnusedImg.product._id.toString();
+        } else if (ranked[0]) {
+          // Final fallback: collection genuinely has only shared images
+          chosenUrl = ranked[0].urls[0];
+          chosenProductId = ranked[0].product._id.toString();
+        }
+      }
+
+      if (chosenUrl) usedImageUrls.add(chosenUrl);
+      if (chosenProductId) usedProductIds.add(chosenProductId);
+    }
+
+    // Build preview list: chosen unique cover first, then distinct alternates
+    const previews = [];
+    if (chosenUrl) previews.push(chosenUrl);
+    for (const entry of ranked) {
+      for (const url of entry.urls) {
+        if (!previews.includes(url)) previews.push(url);
+        if (previews.length >= 3) break;
+      }
+      if (previews.length >= 3) break;
+    }
+
+    chosenPreviewMap.set(idx, previews);
+  }
+
+  const allCollectionsWithPreviews = collectionBuckets.map(({ collection, products }, idx) => {
     const collectionObject = collection.toObject();
-    collectionObject.previewImages = collectionPreviewProducts
-      .filter((product) => product.collections.some((id) => id.toString() === collection._id.toString()))
-      .slice(0, 3)
-      .map((product) => product.images?.[0]?.url)
-      .filter(Boolean);
+    collectionObject.productCount = products.length;
+    collectionObject.previewImages = chosenPreviewMap.get(idx) || [];
     return collectionObject;
   });
+
+  const featuredCollections = allCollectionsWithPreviews
+    .filter((collection) => collection.showOnHomepage)
+    .slice(0, 12);
 
   res.status(200).json(
     new ApiResponse(
@@ -550,7 +729,8 @@ export const getHomepageContent = asyncHandler(async (req, res) => {
         promoBanners,
         featuredRecipients,
         featuredOccasions,
-        featuredCollections: collectionsWithPreviews,
+        featuredCollections,
+        allCollections: allCollectionsWithPreviews,
         budgetCollections,
         featuredCategories,
         featuredProducts,

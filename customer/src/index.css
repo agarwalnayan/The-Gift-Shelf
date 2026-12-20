@@ -9,6 +9,11 @@
   
   body {
     @apply bg-[#fffaf4] text-charcoal font-body antialiased;
+    background-image:
+      radial-gradient(circle at 0 0, rgba(22, 101, 52, 0.16), transparent 32%),
+      radial-gradient(circle at 100% 0, rgba(142, 27, 50, 0.16), transparent 32%),
+      linear-gradient(135deg, rgba(242, 247, 243, 0.95), rgba(255, 250, 244, 0.96) 48%, rgba(255, 241, 244, 0.95));
+    background-attachment: fixed;
   }
 
   h1,
@@ -25,7 +30,7 @@
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-full border border-charcoal/20 px-6 py-3 text-sm font-semibold text-charcoal transition-colors hover:border-charcoal/40 hover:bg-charcoal/5;
+    @apply inline-flex items-center justify-center rounded-full border border-[#166534]/25 px-6 py-3 text-sm font-semibold text-[#402820] transition-all hover:-translate-y-0.5 hover:border-[#8e1b32]/40 hover:bg-[#8e1b32]/5;
   }
 
   .input-field {
@@ -151,6 +156,316 @@
     animation-play-state: paused;
   }
 
+  /* TGS Winter & Christmas 3D atmosphere */
+  .tgs-snowflake {
+    position: absolute;
+    top: -16px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f7efe5 65%, rgba(255, 255, 255, 0.25) 100%);
+    box-shadow: 0 0 8px rgba(255, 250, 240, 0.72);
+    will-change: transform, opacity;
+    animation: tgs-snow-drift var(--snow-duration, 12s) linear infinite;
+    animation-delay: var(--snow-delay, 0s);
+  }
+
+  @keyframes tgs-snow-drift {
+    0% {
+      transform: translate3d(0, -18px, 0) scale(0.85);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.9;
+    }
+    50% {
+      transform: translate3d(calc(var(--snow-drift, 24px) * 0.6), 52vh, 0) scale(1);
+    }
+    90% {
+      opacity: 0.75;
+    }
+    100% {
+      transform: translate3d(var(--snow-drift, 24px), 108vh, 0) scale(0.9);
+      opacity: 0;
+    }
+  }
+
+  @keyframes bell-swing {
+    0% { transform: rotate(0deg); }
+    18% { transform: rotate(16deg); }
+    38% { transform: rotate(-14deg); }
+    56% { transform: rotate(10deg); }
+    74% { transform: rotate(-6deg); }
+    90% { transform: rotate(3deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  .animate-bell-swing {
+    transform-origin: top center;
+    animation: bell-swing 1.1s ease-in-out;
+  }
+
+  @keyframes sleigh-glide {
+    0%, 100% {
+      transform: translate3d(0, 0px, 0) rotate(-1deg);
+    }
+    50% {
+      transform: translate3d(0, -10px, 16px) rotate(1.2deg);
+    }
+  }
+
+  .animate-sleigh-glide {
+    will-change: transform;
+    animation: sleigh-glide 5.2s ease-in-out infinite;
+  }
+
+  @keyframes gentle-bob {
+    0%, 100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -6px, 0);
+    }
+  }
+
+  .animate-gentle-bob {
+    will-change: transform;
+    animation: gentle-bob 3.8s ease-in-out infinite;
+  }
+
+  @keyframes sleigh-sky-arc {
+    0% {
+      transform: translate3d(-26vw, 24px, 0) rotate(-3deg);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.72;
+    }
+    28% {
+      transform: translate3d(12vw, -10px, 0) rotate(-1.5deg);
+      opacity: 0.85;
+    }
+    52% {
+      transform: translate3d(48vw, -22px, 0) rotate(0.5deg);
+      opacity: 0.78;
+    }
+    76% {
+      transform: translate3d(84vw, -8px, 0) rotate(2deg);
+      opacity: 0.62;
+    }
+    92% {
+      opacity: 0.15;
+    }
+    100% {
+      transform: translate3d(118vw, 18px, 0) rotate(3deg);
+      opacity: 0;
+    }
+  }
+
+  .animate-sleigh-sky-arc {
+    will-change: transform, opacity;
+    animation: sleigh-sky-arc 16s linear infinite;
+  }
+
+  @keyframes hero-flake-drift {
+    0% {
+      transform: translate3d(0, -14px, 0);
+      opacity: 0;
+    }
+    12% {
+      opacity: var(--hf-opacity, 0.42);
+    }
+    85% {
+      opacity: var(--hf-opacity, 0.35);
+    }
+    100% {
+      transform: translate3d(var(--hf-drift, 28px), 560px, 0);
+      opacity: 0;
+    }
+  }
+
+  .hero-ambient-flake {
+    position: absolute;
+    top: -12px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #fffdf8 0%, rgba(255, 250, 240, 0.3) 75%, transparent 100%);
+    will-change: transform, opacity;
+    animation: hero-flake-drift var(--hf-dur, 13s) linear infinite;
+    animation-delay: var(--hf-delay, 0s);
+  }
+
+  @keyframes stardust-twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.18); }
+  }
+
+  .animate-stardust-twinkle {
+    animation: stardust-twinkle 2.4s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @keyframes confetti-festive {
+    0% {
+      transform: translate3d(0, -24px, 0) rotate(0deg) scale(1);
+      opacity: 1;
+    }
+    80% {
+      opacity: 0.95;
+    }
+    100% {
+      transform: translate3d(var(--confetti-x, 30px), 105vh, 0) rotate(var(--confetti-rot, 680deg)) scale(0.85);
+      opacity: 0;
+    }
+  }
+
+  .animate-confetti-festive {
+    will-change: transform, opacity;
+    animation: confetti-festive var(--confetti-duration, 3.6s) cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    animation-delay: var(--confetti-delay, 0s);
+  }
+
+  .snow-dusted-border {
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+      0 0 0 1px rgba(183, 138, 60, 0.22),
+      0 22px 55px -30px rgba(64, 40, 32, 0.42);
+  }
+
+  .product-card-3d-stage {
+    perspective: 900px;
+  }
+
+  .product-card-3d {
+    transform-style: preserve-3d;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+  }
+
+  .winter-progress-shimmer {
+    background-image: linear-gradient(
+      90deg,
+      #b91c3d 0%,
+      #d83a57 35%,
+      #e8bd67 60%,
+      #166534 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer-slide 3.2s linear infinite;
+  }
+
+  @keyframes shimmer-slide {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  .winter-character-active {
+    display: inline-block;
+    animation: winter-character-bounce 1.1s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+
+  .winter-3d-stage {
+    perspective: 900px;
+    transform-style: preserve-3d;
+  }
+
+  .winter-3d-character {
+    position: absolute;
+    bottom: 8px;
+    display: inline-block;
+    filter: drop-shadow(0 12px 10px rgba(20, 8, 5, 0.35));
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.25);
+    transform-style: preserve-3d;
+    transform-origin: center bottom;
+    animation: winter-character-float 3.8s ease-in-out infinite;
+  }
+
+  .winter-character-santa {
+    left: 8%;
+    font-size: clamp(2.2rem, 5vw, 4.2rem);
+    animation-delay: -1.2s;
+  }
+
+  .winter-character-deer {
+    left: 26%;
+    font-size: clamp(2rem, 4.5vw, 3.8rem);
+    animation-delay: -2.1s;
+  }
+
+  .winter-character-snowman {
+    left: 45%;
+    font-size: clamp(2rem, 4.5vw, 3.8rem);
+    animation-delay: -0.4s;
+  }
+
+  .winter-character-tree {
+    left: 63%;
+    font-size: clamp(2.2rem, 5vw, 4.2rem);
+    animation-delay: -2.8s;
+  }
+
+  .winter-character-bell {
+    left: 79%;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    animation-delay: -1.7s;
+  }
+
+  .winter-character-gift {
+    left: 89%;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    animation-delay: -0.8s;
+  }
+
+  .winter-3d-spark {
+    position: absolute;
+    color: #f3d59b;
+    text-shadow: 0 0 14px rgba(243, 213, 155, 0.85);
+    animation: winter-spark-pulse 2.2s ease-in-out infinite;
+  }
+
+  .winter-3d-spark-one {
+    left: 18%;
+    top: 8%;
+  }
+
+  .winter-3d-spark-two {
+    left: 56%;
+    top: 2%;
+    animation-delay: -0.8s;
+  }
+
+  .winter-3d-spark-three {
+    left: 84%;
+    top: 18%;
+    animation-delay: -1.4s;
+  }
+
+  @keyframes winter-character-float {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotateY(-8deg) rotateZ(-2deg);
+    }
+    50% {
+      transform: translate3d(0, -10px, 22px) rotateY(8deg) rotateZ(2deg) scale(1.04);
+    }
+  }
+
+  @keyframes winter-spark-pulse {
+    0%, 100% {
+      opacity: 0.35;
+      transform: scale(0.7) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.25) rotate(45deg);
+    }
+  }
+
+  @keyframes winter-character-bounce {
+    0%, 100% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    50% {
+      transform: translateY(-5px) rotate(3deg);
+    }
+  }
+
   .winter-linen {
     background-image:
       linear-gradient(90deg, rgba(64, 40, 32, 0.025) 1px, transparent 1px),
@@ -215,8 +530,24 @@
 
   @media (prefers-reduced-motion: reduce) {
     .seasonal-snow,
-    .seasonal-hearts {
+    .seasonal-hearts,
+    .tgs-snowflake {
       display: none;
+    }
+
+    .winter-character-active,
+    .winter-3d-character,
+    .winter-3d-spark,
+    .hero-snow,
+    .hero-ambient-flake,
+    .animate-sleigh-sky-arc,
+    .animate-stardust-twinkle,
+    .animate-bell-swing,
+    .animate-sleigh-glide,
+    .animate-gentle-bob,
+    .animate-confetti-festive,
+    .winter-progress-shimmer {
+      animation: none;
     }
   }
 

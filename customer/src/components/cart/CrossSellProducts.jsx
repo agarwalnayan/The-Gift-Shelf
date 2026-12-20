@@ -34,7 +34,7 @@ const CrossSellProducts = ({ excludeProductIds = [], limit = 4, compact = false 
             <p className="text-sm font-semibold text-charcoal">You may also like</p>
             <div className={`mt-3 grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
                 {products.map((product) => (
-                    <ProductCard key={product._id} product={product} />
+                    <ProductCard key={product._id} product={product} compact={compact} />
                 ))}
             </div>
         </div>

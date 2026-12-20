@@ -4,6 +4,7 @@ import { HiOutlineShoppingBag, HiOutlineUser, HiOutlineHeart, HiBars3, HiXMark, 
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { getUnreadCountApi } from '../../api/notificationApi.js';
+import AmbienceToggle from '../winter/AmbienceToggle.jsx';
 
 const navLinks = [
   { label: 'Home', to: '/', end: true },
@@ -71,11 +72,11 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#b21f36]/10 bg-cream/90 shadow-[0_8px_30px_-22px_rgba(85,28,40,.55)] backdrop-blur-xl">
-      <div className="container-tgs flex h-16 items-center justify-between sm:h-20">
+    <header className="sticky top-0 z-40 border-b border-[#402820]/10 bg-[#fffaf4]/95 shadow-[0_8px_28px_-22px_rgba(64,40,32,0.45)] backdrop-blur-xl">
+      <div className="container-tgs flex h-16 items-center justify-between gap-2 sm:h-20">
         <button
           onClick={() => setIsMenuOpen((open) => !open)}
-          className="flex h-9 w-9 items-center justify-center text-charcoal/70 md:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center text-charcoal/70 md:hidden"
           aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={isMenuOpen}
           aria-controls="mobile-navigation"
@@ -83,18 +84,18 @@ const Navbar = () => {
           {isMenuOpen ? <HiXMark size={22} /> : <HiBars3 size={22} />}
         </button>
 
-        <Link to="/" className="group flex items-center gap-2 sm:gap-2.5">
+        <Link to="/" className="group flex min-w-0 items-center gap-2 sm:gap-2.5">
           <img
             src="/logo.png"
             alt="The Gift Shelf logo"
-            className="h-9 w-9 shrink-0 rounded-full object-contain transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105 sm:h-11 sm:w-11"
+            className="h-8 w-8 shrink-0 rounded-full object-contain transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10"
           />
-          <span className="font-display text-xl font-semibold tracking-tight text-charcoal transition-colors group-hover:text-[#b21f36] sm:text-2xl">
+          <span className="truncate font-display text-base font-semibold tracking-tight text-charcoal transition-colors group-hover:text-[#8e1b32] sm:text-xl lg:text-2xl">
             The Gift Shelf
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-7 lg:flex">
           {navLinks.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
               {link.label}
@@ -102,15 +103,17 @@ const Navbar = () => {
           ))}
         </nav>
 
-        <div className="flex items-center gap-4 sm:gap-5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <AmbienceToggle inline />
+
           <button
             onClick={() => setIsSearchOpen((open) => !open)}
-            className="rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal/70 transition-colors hover:bg-[#8e1b32]/10 hover:text-[#8e1b32]"
             aria-label="Search"
             aria-expanded={isSearchOpen}
             aria-controls="site-search"
           >
-            <HiOutlineMagnifyingGlass size={22} />
+            <HiOutlineMagnifyingGlass size={20} />
           </button>
 
           <Link

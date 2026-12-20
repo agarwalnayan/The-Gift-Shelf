@@ -185,6 +185,7 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     search,
     minPrice,
     maxPrice,
+    personalization,
     sort,
     page = 1,
     limit = 12,
@@ -218,11 +219,11 @@ export const getAllProducts = asyncHandler(async (req, res) => {
     const recipientMaster = await CatalogMaster.findOne({
       type: 'recipient',
       slug: recipient.toLowerCase(),
+      isActive: true,
     });
 
-    filter.recipient = recipientMaster
-      ? recipientMaster.name
-      : recipient;
+    const recipientLabel = recipientMaster ? recipientMaster.name : recipient;
+    filter.recipient = { $regex: `^${recipientLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' };
   }
 
   if (collection) {
@@ -231,28 +232,42 @@ export const getAllProducts = asyncHandler(async (req, res) => {
       slug: collection.toLowerCase(),
       isActive: true,
     });
-    filter.collections = collectionMaster ? collectionMaster._id : null;
+    filter.collections = collectionMaster ? collectionMaster._id : { $in: [] };
   }
 
   if (occasion) {
     const occasionMaster = await CatalogMaster.findOne({
       type: 'occasion',
       slug: occasion.toLowerCase(),
+      isActive: true,
     });
 
-    filter.occasion = occasionMaster
-      ? occasionMaster.name
-      : occasion;
+    const occasionLabel = occasionMaster ? occasionMaster.name : occasion;
+    filter.occasion = { $regex: `^${occasionLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' };
   }
 
   if (tags) filter.tags = tags;
-  
-  if (featured) filter.isFeatured = true;
+
+  if (personalization === 'true') {
+    filter.customizationOptions = { $elemMatch: { isEnabled: true } };
+  }
+
+  if (featured === 'true' || featured === true) filter.isFeatured = true;
   if (search) filter.$text = { $search: search };
-  if (minPrice || maxPrice) {
-    filter.price = {};
-    if (minPrice) filter.price.$gte = Number(minPrice);
-    if (maxPrice) filter.price.$lte = Number(maxPrice);
+  if (minPrice !== undefined && minPrice !== '' || maxPrice !== undefined && maxPrice !== '') {
+    const effectivePriceExpr = {
+      $cond: [{ $gt: ['$discountPrice', 0] }, '$discountPrice', '$price'],
+    };
+    const priceConditions = [];
+    if (minPrice !== undefined && minPrice !== '' && Number.isFinite(Number(minPrice))) {
+      priceConditions.push({ $gte: [effectivePriceExpr, Number(minPrice)] });
+    }
+    if (maxPrice !== undefined && maxPrice !== '' && Number.isFinite(Number(maxPrice))) {
+      priceConditions.push({ $lte: [effectivePriceExpr, Number(maxPrice)] });
+    }
+    if (priceConditions.length > 0) {
+      filter.$expr = priceConditions.length === 1 ? priceConditions[0] : { $and: priceConditions };
+    }
   }
   if (ids) {
     const idArray = ids.split(',').filter(id => isValidObjectId(id));

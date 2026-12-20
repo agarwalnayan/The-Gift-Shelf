@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { initializeAnalytics } from './services/analytics';
 import { MarketingProvider } from './context/MarketingContext.jsx';
+import { WinterAmbienceProvider } from './context/WinterAmbienceContext.jsx';
 import './index.css';
 
 initializeAnalytics();
@@ -17,8 +18,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <CartProvider>
           <MarketingProvider>
-            <App />
-            <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+            <WinterAmbienceProvider>
+              <App />
+              <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+            </WinterAmbienceProvider>
           </MarketingProvider>
         </CartProvider>
       </AuthProvider>

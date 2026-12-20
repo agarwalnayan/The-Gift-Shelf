@@ -1,58 +1,87 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HiOutlineSparkles, HiXMark } from 'react-icons/hi2';
+import { HiXMark } from 'react-icons/hi2';
 import { useMarketing } from '../../context/MarketingContext.jsx';
+import { FESTIVE_CAMPAIGN } from '../../config/festiveCampaign.js';
 
 const STORAGE_KEY = 'tgs_announcement_dismissed';
 
-// Admin-configurable announcement bar only — no hardcoded campaign fallbacks.
+/**
+ * Slim, dismissible festive announcement bar above the Navbar.
+ * Prefers admin-configured announcementBar when enabled; falls back to
+ * the editable FESTIVE_CAMPAIGN banner so marketing hooks stay live.
+ */
 const AnnouncementBar = () => {
   const { announcementBar, isLoading } = useMarketing();
-  const [isDismissed, setIsDismissed] = useState(true);
+  const [isDismissed, setIsDismissed] = useState(false);
+
+  const hasAdminBar = Boolean(!isLoading && announcementBar?.enabled && announcementBar?.message);
+  const activeBar = hasAdminBar ? announcementBar : FESTIVE_CAMPAIGN.announcement;
 
   useEffect(() => {
-    if (isLoading || !announcementBar?.enabled || !announcementBar?.message) return;
-    const dismissedMessage = localStorage.getItem(STORAGE_KEY);
-    setIsDismissed(announcementBar.dismissible && dismissedMessage === announcementBar.message);
-  }, [isLoading, announcementBar]);
+    if (!activeBar?.message) return;
+    try {
+      const dismissedMessage = localStorage.getItem(STORAGE_KEY);
+      setIsDismissed(Boolean(activeBar.dismissible && dismissedMessage === activeBar.message));
+    } catch {
+      setIsDismissed(false);
+    }
+  }, [activeBar?.message, activeBar?.dismissible]);
 
-  if (isLoading || !announcementBar?.enabled || !announcementBar?.message || isDismissed) return null;
+  if (!activeBar?.message || isDismissed) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(STORAGE_KEY, announcementBar.message);
+    try {
+      localStorage.setItem(STORAGE_KEY, activeBar.message);
+    } catch {
+      // Ignore storage errors
+    }
     setIsDismissed(true);
   };
 
-  const isExternal = /^https?:\/\//.test(announcementBar.linkUrl || '');
+  const isExternal = /^https?:\/\//.test(activeBar.linkUrl || '');
 
   return (
     <div
-      className="relative overflow-hidden"
-      style={{ backgroundColor: announcementBar.backgroundColor, color: announcementBar.textColor }}
+      className="relative z-40 border-b border-[#e8bd67]/25"
+      style={{
+        background: activeBar.backgroundColor
+          ? `linear-gradient(90deg, #3b1019 0%, ${activeBar.backgroundColor} 50%, #3b1019 100%)`
+          : '#5c1422',
+        color: activeBar.textColor || '#fdf6e7',
+      }}
     >
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-      <div className="container-tgs relative flex items-center justify-center gap-2 py-2 text-center text-xs font-medium sm:text-sm">
-        <HiOutlineSparkles size={14} className="shrink-0 animate-pulse" />
-        <span>{announcementBar.message}</span>
-        {announcementBar.linkText && announcementBar.linkUrl && (
+      <div className="container-tgs relative flex items-center justify-center gap-x-2.5 gap-y-1 px-8 py-2 text-center text-[11px] font-medium tracking-[0.02em] sm:text-xs">
+        <span className="line-clamp-1 sm:line-clamp-none">{activeBar.message}</span>
+        {activeBar.linkText && activeBar.linkUrl && (
           isExternal ? (
-            <a href={announcementBar.linkUrl} className="underline underline-offset-2" target="_blank" rel="noreferrer">
-              {announcementBar.linkText}
+            <a
+              href={activeBar.linkUrl}
+              className="shrink-0 whitespace-nowrap font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/60 underline-offset-4 transition-colors hover:text-white"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {activeBar.linkText}
             </a>
           ) : (
-            <Link to={announcementBar.linkUrl} className="underline underline-offset-2">
-              {announcementBar.linkText}
+            <Link
+              to={activeBar.linkUrl}
+              className="shrink-0 whitespace-nowrap font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/60 underline-offset-4 transition-colors hover:text-white"
+            >
+              {activeBar.linkText}
             </Link>
           )
         )}
       </div>
-      {announcementBar.dismissible && (
+
+      {activeBar.dismissible && (
         <button
+          type="button"
           onClick={handleDismiss}
           aria-label="Dismiss announcement"
-          className="absolute right-3 top-1/2 -translate-y-1/2 opacity-70 hover:opacity-100"
+          className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#fdf6e7]/75 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <HiXMark size={16} />
+          <HiXMark size={15} />
         </button>
       )}
     </div>

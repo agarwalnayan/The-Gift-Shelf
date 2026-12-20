@@ -11,220 +11,212 @@ import Button from '../common/Button.jsx';
 import { renderPromotionBenefit } from '../../utils/promotionRenderer.js';
 
 const ORDER_NOTE_KEY = 'tgs_gift_order_note';
-const ITEM_NOTES_KEY = 'tgs_gift_item_notes';
 
 const CartDrawer = () => {
-    const { cart, isDrawerOpen, closeDrawer, discount, appliedPromotion } = useCart();
-    const { commerce } = useMarketing();
-    const navigate = useNavigate();
-    const items = cart.items || [];
-    const [orderNote, setOrderNote] = useState('');
-    const [itemNotes, setItemNotes] = useState({});
+  const { cart, isDrawerOpen, closeDrawer, discount, promotionDiscount, appliedPromotion } = useCart();
+  const { commerce } = useMarketing();
+  const navigate = useNavigate();
+  const items = cart.items || [];
+  const [orderNote, setOrderNote] = useState('');
 
-    useEffect(() => {
-        setOrderNote(localStorage.getItem(ORDER_NOTE_KEY) || '');
-        try {
-            setItemNotes(JSON.parse(localStorage.getItem(ITEM_NOTES_KEY) || '{}'));
-        } catch {
-            setItemNotes({});
-        }
-    }, []);
+  useEffect(() => {
+    setOrderNote(localStorage.getItem(ORDER_NOTE_KEY) || '');
+  }, [isDrawerOpen]);
 
-    const saveOrderNote = (value) => {
-        setOrderNote(value);
-        localStorage.setItem(ORDER_NOTE_KEY, value);
-    };
+  const saveOrderNote = (value) => {
+    setOrderNote(value);
+    localStorage.setItem(ORDER_NOTE_KEY, value);
+  };
 
-    const saveItemNote = (itemId, value) => {
-        const nextNotes = { ...itemNotes, [itemId]: value };
-        setItemNotes(nextNotes);
-        localStorage.setItem(ITEM_NOTES_KEY, JSON.stringify(nextNotes));
-    };
+  const subtotal = items.reduce((sum, item) => {
+    const unitPrice = item.priceAtAddition + (item.customizationPrice || 0);
+    return sum + unitPrice * item.quantity;
+  }, 0);
 
-    const subtotal = items.reduce((sum, item) => {
-        const unitPrice = item.priceAtAddition + (item.customizationPrice || 0);
-        return sum + unitPrice * item.quantity;
-    }, 0);
+  const totalDiscount = discount + promotionDiscount;
+  const discountedSubtotal = Math.max(0, subtotal - totalDiscount);
+  const shippingThreshold = commerce?.freeShippingThreshold ?? 999;
+  const shippingCharge = commerce?.shippingCharge ?? 49;
+  const hasFreeShipping = appliedPromotion?.freeShipping;
+  const shipping = hasFreeShipping ? 0 : (discountedSubtotal >= shippingThreshold ? 0 : shippingCharge);
+  const total = Number((discountedSubtotal + shipping).toFixed(2));
 
-    const discountedSubtotal = Math.max(0, subtotal - discount);
-    const shippingThreshold = commerce?.freeShippingThreshold ?? 999;
-    const shippingCharge = commerce?.shippingCharge ?? 49;
-    const shipping = discountedSubtotal >= shippingThreshold ? 0 : shippingCharge;
-    const total = Number((discountedSubtotal + shipping).toFixed(2));
+  const personalizedCount = items.filter((item) => item.customizations?.length > 0).length;
+  const productIds = items.map((item) => item.product?._id).filter(Boolean);
 
-    const personalizedCount = items.filter((item) => item.customizations?.length > 0).length;
-    const productIds = items.map((item) => item.product?._id).filter(Boolean);
+  const getPromotionMessage = () => {
+    if (!appliedPromotion) return null;
+    const { type, buyMoreTiers } = appliedPromotion;
 
-    // Calculate promotion threshold messaging
-    const getPromotionMessage = () => {
-        if (!appliedPromotion) return null;
+    if (type === 'buy_more_save_more' && buyMoreTiers?.length > 0) {
+      const firstTier = buyMoreTiers[0];
+      const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+      const buyQuantity = firstTier.buyQuantity;
+      const saveValue =
+        firstTier.discountUnit === 'percentage'
+          ? `${firstTier.discountValue}%`
+          : `₹${firstTier.discountValue}`;
 
-        const { type, buyMoreTiers } = appliedPromotion;
+      if (totalQuantity < buyQuantity) {
+        const itemsNeeded = buyQuantity - totalQuantity;
+        return `Add ${itemsNeeded} more item${itemsNeeded > 1 ? 's' : ''} to unlock ${saveValue} off.`;
+      }
+      return `${saveValue} discount unlocked.`;
+    }
 
-        if (type === 'buy_more_save_more' && buyMoreTiers?.length > 0) {
-            const firstTier = buyMoreTiers[0];
-            const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-            const buyQuantity = firstTier.buyQuantity;
-            const saveValue = firstTier.discountUnit === 'percentage' 
-                ? `${firstTier.discountValue}%` 
-                : `₹${firstTier.discountValue}`;
+    const benefit = renderPromotionBenefit(appliedPromotion);
+    return benefit ? `${benefit} applied.` : null;
+  };
 
-            if (totalQuantity < buyQuantity) {
-                const itemsNeeded = buyQuantity - totalQuantity;
-                return `Add ${itemsNeeded} more item${itemsNeeded > 1 ? 's' : ''} to unlock ${saveValue} off.`;
-            } else {
-                return `Congratulations! ${saveValue} discount unlocked.`;
-            }
-        }
+  const promotionMessage = getPromotionMessage();
 
-        // For other promotion types, show the customer benefit
-        const benefit = renderPromotionBenefit(appliedPromotion);
-        return benefit ? `${benefit} applied.` : null;
-    };
+  const goToCheckout = () => {
+    closeDrawer();
+    navigate('/checkout');
+  };
 
-    const promotionMessage = getPromotionMessage();
+  const goToCart = () => {
+    closeDrawer();
+    navigate('/cart');
+  };
 
-    const goToCheckout = () => {
-        closeDrawer();
-        navigate('/checkout');
-    };
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-50 bg-[#1a110d]/45 backdrop-blur-[2px] transition-opacity duration-300 ${
+          isDrawerOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={closeDrawer}
+        aria-hidden="true"
+      />
 
-    const goToCart = () => {
-        closeDrawer();
-        navigate('/cart');
-    };
+      <aside
+        className={`fixed right-0 top-0 z-50 flex h-[100dvh] w-full max-w-md transform flex-col overflow-x-hidden bg-[#fffaf4] shadow-2xl transition-transform duration-300 ease-out ${
+          isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shopping bag"
+      >
+        <div className="flex items-center justify-between border-b border-[#402820]/10 bg-gradient-to-r from-[#f2f7f3] via-[#fffaf4] to-[#faf6f0] px-5 py-4 sm:px-6">
+          <h2 className="font-display text-lg font-semibold text-[#402820]">
+            Your Bag {items.length > 0 && <span className="text-[#8e1b32]">({items.length})</span>}
+          </h2>
+          <button
+            type="button"
+            onClick={closeDrawer}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#402820]/65 transition-colors hover:bg-[#402820]/10 hover:text-[#402820]"
+            aria-label="Close bag"
+          >
+            <HiXMark size={22} />
+          </button>
+        </div>
 
-    return (
-        <>
-            <div
-                className={`fixed inset-0 z-50 bg-charcoal/40 transition-opacity duration-300 ${isDrawerOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
-                onClick={closeDrawer}
-                aria-hidden="true"
-            />
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f5efe6] text-[#8e1b32]">
+              <HiOutlineShoppingBag size={28} />
+            </div>
+            <div>
+              <p className="font-display text-lg font-semibold text-[#402820]">Your bag is empty</p>
+              <p className="mt-1 text-sm text-[#402820]/60">Explore our collection to find a thoughtful gift.</p>
+            </div>
+            <Button onClick={goToCart}>Continue Shopping</Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              <FreeShippingBar subtotal={discountedSubtotal} />
 
-            <aside
-                className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md transform flex-col overflow-x-hidden bg-cream shadow-2xl transition-transform duration-300 ease-out ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
-                    }`}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Shopping cart"
-            >
-                <div className="flex items-center justify-between border-b border-charcoal/10 px-5 py-4 sm:px-6">
-                    <h2 className="font-display text-lg font-semibold text-charcoal">
-                        Your Bag {items.length > 0 && <span className="text-charcoal/40">({items.length})</span>}
-                    </h2>
-                    <button
-                        onClick={closeDrawer}
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal/60 transition-colors hover:bg-charcoal/5"
-                        aria-label="Close cart"
-                    >
-                        <HiXMark size={22} />
-                    </button>
+              {personalizedCount > 0 && (
+                <p className="mt-3 text-xs font-medium text-[#166534]">
+                  {personalizedCount} {personalizedCount === 1 ? 'item includes' : 'items include'} personalization
+                </p>
+              )}
+
+              <div className="mt-5 divide-y divide-[#402820]/10">
+                {items.map((item) => (
+                  <CartItem key={item._id} item={item} compact />
+                ))}
+              </div>
+
+              <div className="mt-6 border-t border-[#402820]/10 pt-5">
+                <CouponInput couponCode={cart.couponCode} />
+              </div>
+
+              {/* Order-level gift message — persisted to Order.giftMessage on checkout */}
+              <div className="mt-6 rounded-2xl border border-[#402820]/10 bg-white p-4">
+                <label htmlFor="cart-drawer-gift-note" className="flex items-center gap-2 text-sm font-semibold text-[#402820]">
+                  <HiOutlinePencilSquare size={16} className="text-[#8e1b32]" />
+                  Gift message (optional)
+                </label>
+                <p className="mt-0.5 text-xs text-[#402820]/55">Included with your order at checkout.</p>
+                <textarea
+                  id="cart-drawer-gift-note"
+                  value={orderNote}
+                  onChange={(event) => saveOrderNote(event.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  placeholder="Write a message for the recipient…"
+                  className="mt-2.5 w-full resize-none rounded-xl border border-[#402820]/15 bg-[#faf6f0] px-3 py-2 text-sm text-[#402820] outline-none focus:border-[#8e1b32]/50 focus:ring-2 focus:ring-[#8e1b32]/15"
+                />
+              </div>
+
+              <div className="mt-6 border-t border-[#402820]/10 pt-5">
+                <CrossSellProducts excludeProductIds={productIds} limit={2} compact />
+              </div>
+            </div>
+
+            <div className="border-t border-[#402820]/10 bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
+              <div className="space-y-1.5 text-sm">
+                <div className="flex justify-between text-[#402820]/70">
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toFixed(2)}</span>
                 </div>
-
-                {items.length === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-400">
-                            <HiOutlineShoppingBag size={28} />
-                        </div>
-                        <div>
-                            <p className="font-display text-lg font-semibold text-charcoal">Your bag is empty</p>
-                            <p className="mt-1 text-sm text-charcoal/60">Add something thoughtful to get started.</p>
-                        </div>
-                        <Button onClick={goToCart}>Continue Shopping</Button>
-                    </div>
-                ) : (
-                    <>
-                        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-                            <FreeShippingBar subtotal={discountedSubtotal} />
-
-                            {personalizedCount > 0 && (
-                                <p className="mt-3 text-xs font-medium text-primary-700">
-                                    {personalizedCount} {personalizedCount === 1 ? 'item is' : 'items are'} personalized ✨
-                                </p>
-                            )}
-
-                            <div className="mt-5 divide-y divide-charcoal/10">
-                                {items.map((item) => (
-                                    <CartItem
-                                        key={item._id}
-                                        item={item}
-                                        compact
-                                        note={itemNotes[item._id] || ''}
-                                        onNoteChange={(value) => saveItemNote(item._id, value)}
-                                    />
-                                ))}
-                            </div>
-
-                            <div className="mt-6 border-t border-charcoal/10 pt-5">
-                                <CouponInput couponCode={cart.couponCode} />
-                            </div>
-
-                            <div className="mt-6 rounded-2xl border border-[#8e1b32]/10 bg-gradient-to-br from-[#fffaf4] to-[#f7eee5] p-4">
-                                <div className="flex items-center gap-2 text-sm font-semibold text-[#402820]">
-                                    <HiOutlinePencilSquare size={17} className="text-[#8e1b32]" />
-                                    Add a handwritten-style note
-                                </div>
-                                <p className="mt-1 text-xs text-[#402820]/55">A few warm words make the gift feel personal.</p>
-                                <textarea
-                                    value={orderNote}
-                                    onChange={(event) => saveOrderNote(event.target.value)}
-                                    maxLength={300}
-                                    rows={3}
-                                    placeholder="Write a note for the recipient…"
-                                    className="mt-3 w-full resize-none rounded-xl border border-[#402820]/15 bg-white/90 px-3 py-2.5 text-sm text-[#402820] outline-none focus:border-[#8e1b32]/50 focus:ring-4 focus:ring-[#8e1b32]/10"
-                                />
-                            </div>
-
-                            <div className="mt-6 border-t border-charcoal/10 pt-5">
-                                <CrossSellProducts excludeProductIds={productIds} limit={2} compact />
-                            </div>
-                        </div>
-
-                        <div className="border-t border-charcoal/10 bg-white px-5 py-5 sm:px-6">
-                            <div className="space-y-2 text-sm">
-                                <div className="flex justify-between text-charcoal/70">
-                                    <span>Subtotal</span>
-                                    <span>₹{subtotal.toFixed(2)}</span>
-                                </div>
-                                {discount > 0 && (
-                                    <div className="flex justify-between text-green-600">
-                                        <span>Discount</span>
-                                        <span>-₹{discount.toFixed(2)}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between text-charcoal/70">
-                                    <span>Shipping</span>
-                                    <span>{shipping === 0 ? 'Free' : `₹${shipping}`}</span>
-                                </div>
-                                <div className="flex justify-between border-t border-charcoal/10 pt-2 text-base font-semibold text-charcoal">
-                                    <span>Total</span>
-                                    <span>₹{total.toFixed(2)}</span>
-                                </div>
-                            </div>
-
-                            {promotionMessage && (
-                                <div className="mt-3 rounded-lg bg-[#FFF8F4] border border-[#F0D8CC] px-3 py-2 text-xs font-medium text-[#B85C38]">
-                                    {promotionMessage}
-                                </div>
-                            )}
-
-                            <Button onClick={goToCheckout} className="mt-4 w-full">
-                                Checkout
-                            </Button>
-                            <button
-                                onClick={goToCart}
-                                className="mt-3 w-full text-center text-sm font-medium text-charcoal/60 transition-colors hover:text-primary-600"
-                            >
-                                View full cart
-                            </button>
-                        </div>
-                    </>
+                {discount > 0 && (
+                  <div className="flex justify-between text-[#166534]">
+                    <span>Coupon Discount</span>
+                    <span>-₹{discount.toFixed(2)}</span>
+                  </div>
                 )}
-            </aside>
-        </>
-    );
+                {promotionDiscount > 0 && appliedPromotion && (
+                  <div className="flex justify-between text-[#166534]">
+                    <span>Offer Discount</span>
+                    <span>-₹{promotionDiscount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-[#402820]/70">
+                  <span>Shipping</span>
+                  <span>{shipping === 0 ? 'Free' : `₹${shipping}`}</span>
+                </div>
+                <div className="flex justify-between border-t border-[#402820]/10 pt-2 text-base font-semibold text-[#402820]">
+                  <span>Total</span>
+                  <span>₹{total.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {promotionMessage && (
+                <div className="mt-3 rounded-lg border border-[#b78a3c]/25 bg-[#fffaf0] px-3 py-2 text-xs font-medium text-[#402820]">
+                  {promotionMessage}
+                </div>
+              )}
+
+              <Button onClick={goToCheckout} className="mt-4 w-full py-3.5">
+                Proceed to Checkout
+              </Button>
+              <button
+                type="button"
+                onClick={goToCart}
+                className="mt-2.5 w-full py-1 text-center text-sm font-medium text-[#402820]/60 transition-colors hover:text-[#8e1b32]"
+              >
+                View full bag
+              </button>
+            </div>
+          </>
+        )}
+      </aside>
+    </>
+  );
 };
 
 export default CartDrawer;

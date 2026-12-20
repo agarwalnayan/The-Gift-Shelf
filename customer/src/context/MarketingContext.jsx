@@ -10,6 +10,7 @@ const emptyContent = {
   featuredRecipients: [],
   featuredOccasions: [],
   featuredCollections: [],
+  allCollections: [],
   budgetCollections: [],
   featuredCategories: [],
   featuredProducts: [],

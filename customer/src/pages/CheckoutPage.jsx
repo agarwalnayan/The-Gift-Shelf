@@ -16,6 +16,8 @@ import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
 import CustomizationValue from '../components/common/CustomizationValue.jsx';
 import OrderReviewModal from '../components/checkout/OrderReviewModal.jsx';
+import WinterCheckoutStepper from '../components/winter/WinterCheckoutStepper.jsx';
+import FestiveParallaxElements from '../components/winter/FestiveParallaxElements.jsx';
 import { renderProductCardBenefit } from '../utils/promotionRenderer.js';
 import { trackEcommerceEvent } from '../services/analytics.js';
 
@@ -177,7 +179,9 @@ const CheckoutPage = () => {
         toast.success('Order placed! Confirm it on WhatsApp to finish up.');
         if (data.data.whatsappLink) window.open(data.data.whatsappLink, '_blank', 'noopener,noreferrer');
         setIsReviewModalOpen(false);
-        navigate(`/account/orders/${order._id}`);
+        navigate(`/order-success/${order._id}`, {
+          state: { orderId: order._id, paymentMethod: 'whatsapp', total },
+        });
         return;
       }
 
@@ -219,7 +223,9 @@ const CheckoutPage = () => {
               }))
             });
             toast.success('Payment successful! Your order is confirmed.');
-            navigate(`/account/orders/${order._id}`);
+            navigate(`/order-success/${order._id}`, {
+              state: { orderId: order._id, paymentMethod: 'razorpay', total },
+            });
           } catch (error) {
             toast.error(error.response?.data?.message || 'Payment verification failed');
           }
@@ -255,20 +261,23 @@ const CheckoutPage = () => {
   }
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-8 sm:py-12">
-      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
-      <div aria-hidden="true" className="absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-[#faf6f0] to-[#f2f7f3] pb-24 pt-8 sm:py-12">
+      <FestiveParallaxElements variant="checkout" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-[#b91c3d]/10 blur-3xl" />
       <div className="container-tgs relative">
-      <div className="mb-8 flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#166534] to-[#b21f36] text-white shadow-lg">
+      <div className="mb-6 flex items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#12372a] to-[#8e1b32] text-[#f9edcf] shadow-lg">
           <HiOutlineGift size={24} />
         </div>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b21f36]">A thoughtful moment</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8e1b32]">Secure winter checkout</p>
           <h1 className="mt-1 font-display text-2xl font-semibold text-charcoal sm:text-3xl">Finish your winter gift</h1>
-          <p className="mt-1 text-sm text-charcoal/60">A few final details, and we’ll prepare something special.</p>
+          <p className="mt-1 text-sm text-charcoal/60">A few final details, and we’ll wrap &amp; dispatch your order with care.</p>
         </div>
       </div>
+
+      <WinterCheckoutStepper activeStep={selectedAddressId ? 'payment' : 'address'} />
 
       {commerce?.checkoutMessage && (
         <div className="mb-6 rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-700">
@@ -279,7 +288,7 @@ const CheckoutPage = () => {
       <div className="grid gap-6 sm:gap-8 md:grid-cols-3 md:items-start md:gap-10 lg:gap-12">
         {/* Left column */}
         <div className="min-w-0 space-y-6 sm:space-y-8 md:col-span-2">
-          <section>
+          <section id="checkout-address" className="scroll-mt-24">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="min-w-0 truncate font-display text-lg font-semibold text-charcoal">Delivery Address</h2>
               <button
@@ -372,7 +381,7 @@ const CheckoutPage = () => {
             </div>
           </section>
 
-          <section>
+          <section id="checkout-payment" className="scroll-mt-24">
             <h2 className="mb-3 font-display text-lg font-semibold text-charcoal">Payment Method</h2>
             <div className="space-y-3">
               {paymentOptions.razorpay && (
@@ -529,6 +538,19 @@ const CheckoutPage = () => {
         total={total}
         isPlacingOrder={isPlacingOrder}
       />
+
+      {/* Sticky mobile checkout CTA bar (above MobileBottomNav) */}
+      <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-30 border-t border-[#b78a3c]/25 bg-[#fffaf4]/95 px-4 py-3 shadow-[0_-10px_28px_-14px_rgba(64,40,32,0.3)] backdrop-blur-md md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#402820]/55">Total</p>
+            <p className="text-lg font-bold leading-tight text-[#402820]">₹{total}</p>
+          </div>
+          <Button onClick={handleReviewClick} isLoading={isPlacingOrder} className="flex-1 py-3">
+            {paymentMethod === 'whatsapp' ? 'Review via WhatsApp' : `Review & Pay ₹${total}`}
+          </Button>
+        </div>
+      </div>
       </div>
     </div>
   );

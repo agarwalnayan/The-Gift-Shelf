@@ -3,17 +3,25 @@
 @tailwind utilities;
 
 @layer base {
-  html, body {
-    @apply overflow-x-hidden;
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
   }
-  
+
+  html {
+    overscroll-behavior-x: none;
+  }
+
   body {
     @apply bg-[#fffaf4] text-charcoal font-body antialiased;
+    width: 100%;
+    position: relative;
     background-image:
       radial-gradient(circle at 0 0, rgba(22, 101, 52, 0.16), transparent 32%),
       radial-gradient(circle at 100% 0, rgba(142, 27, 50, 0.16), transparent 32%),
       linear-gradient(135deg, rgba(242, 247, 243, 0.95), rgba(255, 250, 244, 0.96) 48%, rgba(255, 241, 244, 0.95));
-    background-attachment: fixed;
   }
 
   h1,
@@ -233,29 +241,29 @@
 
   @keyframes sleigh-sky-arc {
     0% {
-      transform: translate3d(-26vw, 24px, 0) rotate(-3deg);
+      transform: translate3d(-110%, 20px, 0) rotate(-3deg);
       opacity: 0;
     }
     8% {
       opacity: 0.72;
     }
     28% {
-      transform: translate3d(12vw, -10px, 0) rotate(-1.5deg);
+      transform: translate3d(20%, -8px, 0) rotate(-1.5deg);
       opacity: 0.85;
     }
     52% {
-      transform: translate3d(48vw, -22px, 0) rotate(0.5deg);
+      transform: translate3d(125%, -18px, 0) rotate(0.5deg);
       opacity: 0.78;
     }
     76% {
-      transform: translate3d(84vw, -8px, 0) rotate(2deg);
+      transform: translate3d(230%, -6px, 0) rotate(2deg);
       opacity: 0.62;
     }
     92% {
       opacity: 0.15;
     }
     100% {
-      transform: translate3d(118vw, 18px, 0) rotate(3deg);
+      transform: translate3d(340%, 16px, 0) rotate(3deg);
       opacity: 0;
     }
   }

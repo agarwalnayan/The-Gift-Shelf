@@ -7,9 +7,9 @@ import SectionHeader from './framework/SectionHeader.jsx';
  */
 const DiscoverySection = ({ title, subtitle, children, layout = 'grid', className = '' }) => {
   const layoutStyles = {
-    grid: 'grid grid-cols-2 gap-4 sm:grid-cols-3',
-    carousel: 'flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 sm:justify-center sm:overflow-visible',
-    budget: 'grid grid-cols-3 gap-4 sm:gap-6 lg:gap-8',
+    grid: 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5',
+    carousel: 'grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:justify-center sm:gap-6',
+    budget: 'grid grid-cols-1 gap-4 min-[480px]:grid-cols-3 sm:gap-6 lg:gap-8',
   };
 
   return (

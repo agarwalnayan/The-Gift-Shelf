@@ -26,20 +26,9 @@ const ProductCarousel = ({ products, title, description, viewAllLink, viewAllTex
       </div>
 
       {isCarousel ? (
-        <div
-          className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-3 scrollbar-hide sm:mx-0 sm:gap-5 sm:px-0"
-          style={{
-            scrollSnapType: 'x mandatory',
-            WebkitOverflowScrolling: 'touch',
-          }}
-        >
-          {products.map((product) => (
-            <div
-              key={product._id}
-              className="w-[46vw] min-w-[160px] max-w-[240px] shrink-0 snap-start sm:w-[calc(25%-15px)] sm:min-w-[190px] sm:max-w-none"
-            >
-              <ProductCard product={product} compact />
-            </div>
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+          {products.slice(0, 8).map((product) => (
+            <ProductCard key={product._id} product={product} compact />
           ))}
         </div>
       ) : (

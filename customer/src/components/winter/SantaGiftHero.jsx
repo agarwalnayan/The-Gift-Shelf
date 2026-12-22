@@ -132,15 +132,15 @@ const SantaGiftHero = ({
       )}
 
       {/* Foreground Content Layer (z-10) */}
-      <div className="container-tgs relative z-10 grid min-h-[480px] items-center gap-8 pb-8 pt-12 sm:min-h-[540px] sm:pb-10 sm:pt-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
-        {/* Left: Animated per-slide narrative copy, CTAs, social proof & single-row quick pills */}
-        <div key={slideKey} className="animate-fade-in relative z-10 max-w-2xl">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e8bd67]/45 bg-[#0b2019]/65 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f9edcf] backdrop-blur-sm sm:text-[11px]">
+      <div className="container-tgs relative z-10 grid min-h-[440px] items-center gap-7 pb-8 pt-10 sm:min-h-[540px] sm:gap-8 sm:pb-10 sm:pt-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
+        {/* Left: Animated per-slide narrative copy, CTAs, social proof & quick pills */}
+        <div key={slideKey} className="animate-fade-in relative z-10 min-w-0 max-w-2xl">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#e8bd67]/45 bg-[#0b2019]/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f9edcf] backdrop-blur-sm sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.16em]">
             <HiOutlineSparkles size={13} className="shrink-0 text-[#e8bd67]" />
             <span className="truncate">{badge}</span>
           </span>
 
-          <h1 className="mt-4 font-display text-[2.1rem] font-semibold leading-[1.08] tracking-tight text-[#fffaf4] drop-shadow-[0_2px_18px_rgba(0,0,0,0.3)] sm:mt-5 sm:text-5xl lg:text-[3.45rem]">
+          <h1 className="mt-4 break-words font-display text-[1.95rem] font-semibold leading-[1.1] tracking-tight text-[#fffaf4] drop-shadow-[0_2px_18px_rgba(0,0,0,0.3)] sm:mt-5 sm:text-5xl lg:text-[3.45rem]">
             {title}
           </h1>
 
@@ -199,14 +199,14 @@ const SantaGiftHero = ({
             </div>
           )}
 
-          {/* Single clean horizontal row of quick-filter pills */}
+          {/* Responsive quick-filter pills — zero horizontal overflow on mobile */}
           {quickPills?.length > 0 && (
-            <div className="mt-6 -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:px-0">
+            <div className="mt-6 flex flex-wrap items-center gap-2">
               {quickPills.map((pill) => (
                 <Link
                   key={`${slideKey}-${pill.label}`}
                   to={pill.to}
-                  className="shrink-0 whitespace-nowrap rounded-full border border-white/20 bg-[#0b1f18]/55 px-3.5 py-1.5 text-xs font-medium text-[#fffaf4]/92 backdrop-blur-sm transition-colors duration-200 hover:border-[#e8bd67] hover:bg-[#e8bd67] hover:text-[#402820]"
+                  className="whitespace-nowrap rounded-full border border-white/20 bg-[#0b1f18]/55 px-3 py-1.5 text-[11px] font-medium text-[#fffaf4]/92 backdrop-blur-sm transition-colors duration-200 hover:border-[#e8bd67] hover:bg-[#e8bd67] hover:text-[#402820] sm:px-3.5 sm:text-xs"
                 >
                   {pill.label}
                 </Link>

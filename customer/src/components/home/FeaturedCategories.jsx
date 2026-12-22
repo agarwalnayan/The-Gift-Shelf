@@ -13,12 +13,12 @@ const FeaturedCategories = ({ categories }) => {
         ctaLink="/categories"
       />
 
-      <div className="flex gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
         {categories.slice(0, 6).map((category) => (
           <CategoryCard
             key={category._id}
             category={category}
-            className="w-32 shrink-0 sm:w-auto"
+            className="w-full"
           />
         ))}
       </div>

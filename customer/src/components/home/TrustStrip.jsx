@@ -18,16 +18,16 @@ const TrustStrip = () => {
   ];
 
   return (
-    <div className="relative z-10 border-y border-[#402820]/10 bg-[#fffaf4] py-3.5">
+    <div className="relative z-10 w-full overflow-x-clip border-y border-[#402820]/10 bg-[#fffaf4] py-3.5">
       <div className="container-tgs">
-        <div className="flex items-center justify-center gap-5 overflow-x-auto scrollbar-hide sm:gap-10">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8">
           {features.map((feature, index) => (
-            <div key={feature} className="flex shrink-0 items-center gap-5 sm:gap-10">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#402820]/80">
+            <div key={feature} className="flex items-center gap-5 sm:gap-8">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#402820]/80 sm:text-[11px]">
                 {feature}
               </span>
               {index < features.length - 1 && (
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#b78a3c]/60" />
+                <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-[#b78a3c]/60 sm:inline-block" />
               )}
             </div>
           ))}

@@ -105,11 +105,9 @@ const FeaturedCollections = ({ collections = [] }) => {
         </Link>
       </div>
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {cards.map(({ collection, coverImage }) => (
-          <div key={collection._id} className="w-[76vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-            <CollectionCard collection={collection} coverImage={coverImage} />
-          </div>
+          <CollectionCard key={collection._id} collection={collection} coverImage={coverImage} />
         ))}
       </div>
 

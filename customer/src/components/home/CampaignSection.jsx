@@ -79,11 +79,9 @@ const CampaignSection = ({ festival }) => {
           {products.length > 0 && (
             <div className="border-t border-[#8e1b32]/10 bg-[#fffaf4] p-5 sm:p-7">
               <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#8e1b32]">Selected winter gifts</p>
-              <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scrollbar-hide sm:gap-5">
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
                 {products.map((product) => (
-                  <div key={product._id} className="w-[calc(50%-8px)] min-w-[160px] shrink-0 snap-start sm:w-[calc(25%-15px)] sm:min-w-[190px]">
-                    <ProductCard product={product} compact />
-                  </div>
+                  <ProductCard key={product._id} product={product} compact />
                 ))}
               </div>
             </div>

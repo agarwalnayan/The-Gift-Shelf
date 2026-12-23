@@ -42,7 +42,7 @@ const SavedAddressesPage = () => {
   };
 
   return (
-    <div className="container-tgs py-12">
+    <div className="container-tgs page-shell">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">Saved Addresses</h1>

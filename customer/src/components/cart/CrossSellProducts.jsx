@@ -59,12 +59,15 @@ const CrossSellProducts = ({ excludeProductIds = [], limit = 4, compact = false 
   const displayLimit = compact ? 2 : 4;
 
   return (
-    <div>
-      <p className="text-sm font-semibold text-charcoal">You may also like</p>
+    <div className="mt-4 border-t border-[#402820]/10 pt-5">
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
+        <p className="font-display text-lg font-semibold text-[#2a1d17]">You may also like</p>
+      </div>
       {isBundleActive && (
-        <div className="mt-2 flex items-center gap-2 text-xs font-medium text-primary-700">
-          <span className="flex items-center gap-1 px-2 py-1 rounded bg-primary-50 text-primary-800">
-            <HiOutlineSparkles size={12} /> Bundle: Save ₹{bundleSavings}
+        <div className="mt-2 flex items-center gap-2 text-xs font-medium text-[#14552d]">
+          <span className="flex items-center gap-1 rounded-full border border-[#c9a35a]/30 bg-[#faf5ec] px-2.5 py-1 text-[#402820]">
+            <HiOutlineSparkles size={12} className="text-[#b78a3c]" /> Bundle: Save ₹{bundleSavings}
           </span>
         </div>
       )}
@@ -92,7 +95,7 @@ const CrossSellProducts = ({ excludeProductIds = [], limit = 4, compact = false 
             products.slice(displayLimit).forEach((product) => handleAddToCart(product));
             toast.success('Added remaining items to your bag.');
           }}
-          className="mt-3 w-full rounded-full bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
+          className="btn-primary mt-4 w-full py-3 text-sm"
         >
           Add All {products.length - displayLimit}+ More
         </button>

@@ -7,6 +7,7 @@ import ApiResponse from '../utils/ApiResponse.js';
 import { uploadImage, uploadImages, deleteImage } from '../services/cloudinaryService.js';
 import { generateSku, generateVariantSku } from '../utils/generateSku.js';
 import ProductBulkService from '../services/productBulkService.js';
+import { importProductsFromRows } from '../services/productImportService.js';
 import {
   variantsArraySchema,
   customizationOptionsArraySchema,
@@ -166,6 +167,27 @@ export const createProduct = asyncHandler(async (req, res) => {
   });
 
   res.status(201).json(new ApiResponse(201, { product }, 'Product created successfully'));
+});
+
+export const importProducts = asyncHandler(async (req, res) => {
+  const { products, updateExisting = false, dryRun = false } = req.body || {};
+
+  if (!Array.isArray(products)) {
+    throw new ApiError(400, 'Request body must include a "products" array');
+  }
+
+  const summary = await importProductsFromRows({
+    rows: products,
+    updateExisting: Boolean(updateExisting),
+    dryRun: Boolean(dryRun),
+    userId: req.user?._id || null,
+  });
+
+  const message = summary.dryRun
+    ? `Validated ${summary.valid} of ${summary.total} products`
+    : `Imported ${summary.created} new and updated ${summary.updated} products`;
+
+  res.status(200).json(new ApiResponse(200, summary, message));
 });
 
 export const getAllProducts = asyncHandler(async (req, res) => {

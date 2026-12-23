@@ -80,7 +80,7 @@ const FeaturedCollections = ({ collections = [] }) => {
   const cards = useMemo(() => {
     const sorted = [...collections].sort((a, b) => (b.productCount || 0) - (a.productCount || 0));
     const populated = sorted.filter((c) => (c.productCount ?? 0) > 0);
-    const display = (populated.length > 0 ? populated : sorted).slice(0, 8);
+    const display = (populated.length > 0 ? populated : sorted).slice(0, 4);
     return assignUniqueCovers(display);
   }, [collections]);
 
@@ -88,21 +88,18 @@ const FeaturedCollections = ({ collections = [] }) => {
 
   return (
     <div>
-      <div className="mb-5 flex items-end justify-between gap-4 sm:mb-7">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8e1b32]">Curated Editions</p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-[#402820] sm:text-3xl">
-            Signature Gift Collections
-          </h2>
-          <p className="mt-1 text-sm text-[#402820]/60">Thoughtfully grouped editions for effortless gifting.</p>
-        </div>
-        <Link
-          to="/collections"
-          className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-[#8e1b32] hover:underline sm:inline-flex"
-        >
-          View all
-          <HiOutlineArrowRight size={15} />
-        </Link>
+      <div className="mb-7 flex flex-col items-center text-center sm:mb-9">
+        <span className="inline-flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8e1b32]">
+          <span aria-hidden="true" className="h-px w-6 bg-[#c9a35a]" />
+          Curated Editions
+          <span aria-hidden="true" className="h-px w-6 bg-[#c9a35a]" />
+        </span>
+        <h2 className="mt-2.5 font-display text-[1.7rem] font-semibold leading-tight tracking-[-0.015em] text-[#2a1d17] sm:text-4xl">
+          Signature Gift Collections
+        </h2>
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#402820]/60">
+          Thoughtfully grouped editions for effortless gifting.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">
@@ -111,13 +108,15 @@ const FeaturedCollections = ({ collections = [] }) => {
         ))}
       </div>
 
-      <Link
-        to="/collections"
-        className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#8e1b32] hover:underline sm:hidden"
-      >
-        View all collections
-        <HiOutlineArrowRight size={15} />
-      </Link>
+      <div className="mt-9 flex justify-center sm:mt-11">
+        <Link
+          to="/collections"
+          className="group inline-flex items-center gap-2.5 rounded-full bg-[#2a1d17] px-8 py-3.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#fffaf4] shadow-[0_18px_35px_-20px_rgba(42,29,23,0.75)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#12372a]"
+        >
+          View all collections
+          <HiOutlineArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
+        </Link>
+      </div>
     </div>
   );
 };

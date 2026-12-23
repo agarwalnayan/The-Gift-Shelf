@@ -11,27 +11,33 @@ const TrustStrip = () => {
       : 'FREE PAN-INDIA SHIPPING';
 
   const features = [
-    'FREE PERSONALISATION',
+    'Free personalisation',
     shippingLabel,
-    'CRAFTED WITH CARE',
-    'SECURE CHECKOUT',
+    'Crafted with care',
+    'Secure checkout',
+    'Thoughtful gifting, delivered across India',
   ];
 
-  return (
-    <div className="relative z-10 w-full overflow-x-clip border-y border-[#402820]/10 bg-[#fffaf4] py-3.5">
-      <div className="container-tgs">
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8">
-          {features.map((feature, index) => (
-            <div key={feature} className="flex items-center gap-5 sm:gap-8">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#402820]/80 sm:text-[11px]">
-                {feature}
-              </span>
-              {index < features.length - 1 && (
-                <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-[#b78a3c]/60 sm:inline-block" />
-              )}
-            </div>
-          ))}
+  const renderGroup = (hidden = false) => (
+    <div className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
+      {features.map((feature) => (
+        <div key={feature} className="flex items-center">
+          <span className="whitespace-nowrap px-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#402820]/75 sm:px-8 sm:text-[11px]">
+            {feature}
+          </span>
+          <span aria-hidden="true" className="text-[9px] text-[#c9a35a]">
+            ✦
+          </span>
         </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="tgs-ticker relative z-10 w-full overflow-hidden border-y border-[#402820]/10 bg-[#fffaf4] py-3.5">
+      <div className="tgs-ticker-track flex w-max items-center">
+        {renderGroup()}
+        {renderGroup(true)}
       </div>
     </div>
   );

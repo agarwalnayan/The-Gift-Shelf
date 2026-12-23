@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { HiChevronRight, HiOutlineMinus, HiOutlinePlus, HiOutlineCloudArrowUp, HiOutlineTruck, HiOutlineGiftTop, HiOutlineArrowUturnLeft, HiOutlineHeart } from 'react-icons/hi2';
+import { HiChevronRight, HiOutlineMinus, HiOutlinePlus, HiOutlineCloudArrowUp, HiOutlineTruck, HiOutlineGiftTop, HiOutlineArrowUturnLeft, HiOutlineHeart, HiStar } from 'react-icons/hi2';
 import { getProductBySlugApi, uploadCustomizationImageApi } from '../api/productApi.js';
 import { toggleWishlistApi } from '../api/authApi.js';
 import { useCart } from '../context/CartContext.jsx';
@@ -285,6 +285,9 @@ const ProductDetailPage = () => {
   if (isLoading) return <Loader fullScreen />;
   if (!product) return null;
 
+  const ratingValue = Number(product.ratingsAverage ?? product.averageRating ?? product.rating ?? 0);
+  const reviewCount = Number(product.ratingsCount ?? product.numReviews ?? product.reviewCount ?? 0);
+
   // Structured description sections built only from data already present on the product.
   const specRows = [
     product.category?.name && { label: 'Category', value: product.category.name },
@@ -357,44 +360,53 @@ const ProductDetailPage = () => {
   ].filter(Boolean);
 
   return (
-    <div className="container-tgs py-8 sm:py-12">
+    <div className="container-tgs page-shell">
       {/* Breadcrumbs */}
-      <nav className="mb-6 flex items-center gap-1.5 text-xs text-charcoal/50 sm:text-sm">
-        <Link to="/" className="hover:text-primary-600">Home</Link>
-        <HiChevronRight size={14} />
-        <Link to="/products" className="hover:text-primary-600">Shop</Link>
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 overflow-hidden text-[11px] font-medium uppercase tracking-[0.14em] text-[#402820]/45 sm:mb-8">
+        <Link to="/" className="shrink-0 transition-colors hover:text-[#8e1b32]">Home</Link>
+        <HiChevronRight size={12} className="shrink-0" />
+        <Link to="/products" className="shrink-0 transition-colors hover:text-[#8e1b32]">Shop</Link>
         {product.category?.name && (
           <>
-            <HiChevronRight size={14} />
-            <Link to={`/products?category=${product.category._id}`} className="hover:text-primary-600">
+            <HiChevronRight size={12} className="shrink-0" />
+            <Link to={`/products?category=${product.category._id}`} className="shrink-0 transition-colors hover:text-[#8e1b32]">
               {product.category.name}
             </Link>
           </>
         )}
-        <HiChevronRight size={14} />
-        <span className="truncate text-charcoal/70">{product.name}</span>
+        <HiChevronRight size={12} className="shrink-0" />
+        <span className="truncate text-[#402820]/70">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 xl:gap-20">
         {/* Gallery */}
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="aspect-square overflow-hidden rounded-2xl bg-white shadow-md">
-            <img
-              src={product.images[activeImage]?.url}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
+          <div className="overflow-hidden rounded-[2rem] border border-[#402820]/10 bg-white p-2 shadow-[0_30px_70px_-40px_rgba(42,29,23,0.5)] sm:p-3">
+            <div className="overflow-hidden rounded-[1.55rem] bg-[#f4ede2]">
+              <img
+                key={activeImage}
+                src={product.images[activeImage]?.url}
+                alt={product.name}
+                className="aspect-[4/5] w-full object-cover sm:aspect-square lg:aspect-[4/5]"
+              />
+            </div>
           </div>
           {product.images.length > 1 && (
-            <div className="mt-6 flex gap-4 overflow-x-auto pb-2">
+            <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
               {product.images.map((img, index) => (
                 <button
-                  key={img.publicId}
+                  key={img.publicId || img.url}
+                  type="button"
                   onClick={() => setActiveImage(index)}
-                  className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all duration-300 lg:h-24 lg:w-24 ${activeImage === index ? 'border-primary-600 ring-2 ring-primary-600/20' : 'border-transparent hover:border-charcoal/15 hover:opacity-80'
-                    }`}
+                  aria-label={`View image ${index + 1} of ${product.name}`}
+                  aria-current={activeImage === index ? 'true' : undefined}
+                  className={`h-20 w-[4.25rem] shrink-0 overflow-hidden rounded-2xl border-2 bg-white p-0.5 transition-all duration-300 ${
+                    activeImage === index
+                      ? 'border-[#8e1b32] shadow-[0_10px_22px_-14px_rgba(142,27,50,0.7)]'
+                      : 'border-transparent opacity-75 hover:border-[#402820]/20 hover:opacity-100'
+                  }`}
                 >
-                  <img src={img.url} alt={`Product thumbnail ${index + 1}`} className="h-full w-full object-cover" />
+                  <img src={img.url} alt={`${product.name} thumbnail ${index + 1}`} className="h-full w-full rounded-[0.85rem] object-cover" />
                 </button>
               ))}
             </div>
@@ -402,43 +414,70 @@ const ProductDetailPage = () => {
         </div>
 
         {/* Details */}
-        <div className="flex flex-col space-y-8">
-          <div className="space-y-4">
+        <div className="flex min-w-0 flex-col space-y-6">
+          <div className="space-y-3.5">
             {product.category?.name && (
-              <p className="text-xs font-semibold uppercase tracking-widest text-primary-600 sm:text-sm">
-                {product.category.name}
-              </p>
+              <p className="page-eyebrow">{product.category.name}</p>
             )}
-            <h1 className="font-display text-2xl font-semibold leading-tight text-charcoal sm:text-3xl lg:text-4xl">
+            <h1 className="font-display text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.015em] text-[#2a1d17] sm:text-4xl lg:text-[2.6rem]">
               {product.name}
             </h1>
-            <button
-              onClick={handleWishlist}
-              disabled={isTogglingWishlist}
-              className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-charcoal/60 transition-colors hover:text-primary-600 disabled:opacity-50"
-            >
-              <HiOutlineHeart size={18} className={isWishlisted ? 'text-primary-600' : ''} />
-              {isWishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
-            </button>
+
+            {ratingValue > 0 && (
+              <div className="flex items-center gap-2 text-sm text-[#d9a13b]">
+                <span className="flex items-center gap-0.5" aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <HiStar key={index} size={15} className={index < Math.round(ratingValue) ? '' : 'text-[#c9a35a]/35'} />
+                  ))}
+                </span>
+                <span className="text-xs font-medium text-[#402820]/55">
+                  {ratingValue.toFixed(1)}{reviewCount > 0 ? ` · ${reviewCount} reviews` : ''}
+                </span>
+              </div>
+            )}
+
+            {product.shortDescription && !hasDiscount ? (
+              <p className="max-w-lg text-[15px] leading-relaxed text-[#402820]/70">{product.shortDescription}</p>
+            ) : null}
 
             {/* Badge Chip - shown if no promotion */}
             {topBadge && !topPromotion && <BadgeChip badge={topBadge} />}
 
-            <div>
+            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 shadow-[0_18px_45px_-36px_rgba(42,29,23,0.55)]">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-2xl font-semibold text-charcoal sm:text-3xl">
-                  ₹{estimatedUnitPrice.toFixed(2)}
+                <span className="font-display text-[1.9rem] font-semibold leading-none text-[#2a1d17]">
+                  ₹{estimatedUnitPrice.toFixed(0)}
                 </span>
                 {hasDiscount && (
-                   <span className="text-base text-charcoal/40 line-through sm:text-lg">₹{product?.price ?? 0}</span>
+                  <>
+                    <span className="text-base text-[#402820]/40 line-through">₹{product?.price ?? 0}</span>
+                    {Math.round(((product.price - product.discountPrice) / product.price) * 100) > 0 && (
+                      <span className="rounded-[4px] bg-[#8e1b32] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#fffaf4]">
+                        Save {Math.round(((product.price - product.discountPrice) / product.price) * 100)}%
+                      </span>
+                    )}
+                  </>
                 )}
                 {customizationSurcharge > 0 && (
-                  <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">
-                    incl. ₹{customizationSurcharge} personalization
+                  <span className="rounded-full bg-[#12372a]/10 px-2.5 py-1 text-xs font-medium text-[#12372a]">
+                    incl. ₹{customizationSurcharge} personalisation
                   </span>
                 )}
               </div>
-              <p className="mt-2 text-xs text-charcoal/50">Inclusive of all taxes</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#402820]/55">
+                <span>Inclusive of all taxes</span>
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#c9a35a]" />
+                <span>{customizationOptions.length > 0 ? 'Hand-personalised to order' : 'Ready to gift'}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleWishlist}
+                disabled={isTogglingWishlist}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#402820]/15 px-3.5 py-1.5 text-xs font-semibold text-[#402820]/70 transition-colors hover:border-[#8e1b32]/40 hover:text-[#8e1b32] disabled:opacity-50"
+              >
+                <HiOutlineHeart size={15} className={isWishlisted ? 'fill-[#8e1b32] text-[#8e1b32]' : ''} />
+                {isWishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
+              </button>
             </div>
 
             {/* Promotion Card */}
@@ -447,9 +486,9 @@ const ProductDetailPage = () => {
 
           {/* Variant selector */}
           {variants.length > 0 && (
-            <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-sm">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-charcoal/70">Select Variant</h3>
-              <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 sm:p-6">
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/55">Select Variant</h3>
+              <div className="mt-3.5 flex flex-wrap gap-2">
                 {variants.map((variant) => {
                   const variantLabel = variant.attributes?.map((attribute) => `${attribute.name}: ${attribute.value}`).join(' • ');
                   const isSelected = selectedVariantSku === variant.sku;
@@ -458,9 +497,9 @@ const ProductDetailPage = () => {
                       key={variant.sku}
                       type="button"
                       onClick={() => setSelectedVariantSku(variant.sku)}
-                      className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${isSelected
-                        ? 'border-primary-600 bg-primary-600 text-white shadow-sm'
-                        : 'border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40'
+                      className={`rounded-full border px-4 py-2 text-[13px] font-medium transition-all duration-200 ${isSelected
+                        ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4] shadow-[0_10px_20px_-14px_rgba(18,55,42,0.8)]'
+                        : 'border-[#402820]/15 bg-[#fffaf4] text-[#2a1d17] hover:border-[#402820]/40'
                         }`}
                     >
                       {variantLabel || variant.sku}
@@ -473,10 +512,10 @@ const ProductDetailPage = () => {
 
           {/* Personalization */}
           {customizationOptions.length > 0 && (
-            <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-charcoal/70">Personalize Your Gift</h3>
-                <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">
+            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/55">Personalise Your Gift</h3>
+                <span className="rounded-full bg-[#12372a]/10 px-2.5 py-1 text-[11px] font-semibold text-[#12372a]">
                   {customizationOptions.length} option{customizationOptions.length > 1 ? 's' : ''}
                 </span>
               </div>
@@ -656,18 +695,18 @@ const ProductDetailPage = () => {
           )}
 
           {/* Quantity + Add to cart */}
-          <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-charcoal/60">
+          <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/85 p-4 shadow-[0_20px_50px_-40px_rgba(42,29,23,0.5)] sm:p-5">
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#402820]/60">
               <span className="inline-flex items-center gap-1.5">
-                <HiOutlineTruck size={15} className="shrink-0 text-primary-600" />
-                {customizationOptions.length > 0 ? 'Personalized · 6–9 day estimate' : 'Delivers in 4–7 days'}
+                <HiOutlineTruck size={15} className="shrink-0 text-[#8e1b32]" />
+                {customizationOptions.length > 0 ? 'Personalised · 6–9 day estimate' : 'Delivers in 4–7 days'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <HiOutlineGiftTop size={15} className="shrink-0 text-primary-600" />
+                <HiOutlineGiftTop size={15} className="shrink-0 text-[#8e1b32]" />
                 Premium gift packaging
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <HiOutlineArrowUturnLeft size={15} className="shrink-0 text-primary-600" />
+                <HiOutlineArrowUturnLeft size={15} className="shrink-0 text-[#8e1b32]" />
                 {customizationOptions.length > 0 ? 'Made to order · quality guaranteed' : 'Replacement support for eligible defects'}
               </span>
             </div>
@@ -697,7 +736,7 @@ const ProductDetailPage = () => {
               </button>
             </div>
 
-            <Button onClick={handleAddToCart} isLoading={isAdding} className="h-12 flex-1 sm:flex-none">
+            <Button onClick={handleAddToCart} isLoading={isAdding} className="h-12 flex-1 rounded-full sm:min-w-[15rem] sm:flex-none">
               {`Add to Cart · ₹${(estimatedUnitPrice * quantity).toFixed(2)}`}
             </Button>
 
@@ -713,12 +752,17 @@ const ProductDetailPage = () => {
       </div>
 
       {/* Structured description */}
-      <div className="mt-16 max-w-4xl">
-        <h2 className="mb-4 font-display text-xl font-semibold text-charcoal sm:text-2xl">Product Details</h2>
-        <Accordion items={accordionItems} />
+      <div className="mt-14 max-w-3xl sm:mt-20">
+        <p className="page-eyebrow">The Details</p>
+        <h2 className="mt-2.5 font-display text-2xl font-semibold tracking-[-0.01em] text-[#2a1d17] sm:text-3xl">
+          Product Details
+        </h2>
+        <div className="mt-5 rounded-[1.5rem] border border-[#402820]/10 bg-white/80 px-5 py-1 sm:px-6">
+          <Accordion items={accordionItems} />
+        </div>
       </div>
 
-      <div className="mt-16 max-w-4xl">
+      <div className="mt-14 sm:mt-20">
         <CrossSellProducts excludeProductIds={[product._id]} limit={4} />
       </div>
     </div>

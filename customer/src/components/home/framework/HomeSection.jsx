@@ -4,8 +4,8 @@
  */
 const HomeSection = ({ children, background = 'white', className = '' }) => {
   const backgroundStyles = {
-    white: 'bg-[#fffaf4]',
-    warm: 'bg-gradient-to-b from-[#f6f0e6] to-[#faf6f0]',
+    white: 'bg-white',
+    warm: 'bg-[#fbf7f1]',
     pine: 'bg-[#f2f6f3]',
   };
 

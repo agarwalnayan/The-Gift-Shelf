@@ -42,14 +42,14 @@ const OrdersPage = () => {
 
   if (orders.length === 0) {
     return (
-      <div className="container-tgs py-16">
+      <div className="container-tgs page-shell">
         <EmptyState title="No orders yet" description="Your order history will appear here once you place an order." />
       </div>
     );
   }
 
   return (
-    <div className="container-tgs py-12">
+    <div className="container-tgs page-shell">
       <h1 className="mb-8 font-display text-3xl font-semibold text-charcoal">My Orders</h1>
 
       <div className="space-y-4">

@@ -5,16 +5,16 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#fff5f5',
-          100: '#fee2e7',
-          200: '#fdc5cf',
-          300: '#f99aab',
-          400: '#f1637d',
-          500: '#d83a57',
-          600: '#b91c3d',
-          700: '#8e1b32',
-          800: '#77172b',
-          900: '#621728',
+          50: '#fbf3f1',
+          100: '#f5e4e4',
+          200: '#ecc7c9',
+          300: '#dc9ea3',
+          400: '#c7707a',
+          500: '#a83a4c',
+          600: '#8e1b32',
+          700: '#742029',
+          800: '#5c1a22',
+          900: '#45151b',
         },
         pine: {
           50: '#f2f7f3',
@@ -37,8 +37,8 @@ export default {
           500: '#b78a3c',
         },
         espresso: '#402820',
-        cream: '#faf6f0',
-        charcoal: '#232019',
+        cream: '#fbf7f1',
+        charcoal: '#2a1d17',
       },
       fontFamily: {
         display: ['"Fraunces"', 'serif'],

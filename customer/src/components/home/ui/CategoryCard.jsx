@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { transitions, shadows, borderRadius } from '../design/tokens.js';
+import { HiOutlineArrowRight } from 'react-icons/hi2';
 
 /**
- * CategoryCard - Premium category card for featured categories
- * Image on top, category name below, with subtle hover effect
+ * CategoryCard - editorial category tile:
+ * warm framed image, serif title, quiet "Explore" line.
  */
 const CategoryCard = ({ category, className = '' }) => {
   if (!category) return null;
@@ -11,33 +11,39 @@ const CategoryCard = ({ category, className = '' }) => {
   return (
     <Link
       to={`/categories/${category.slug}`}
-      className={`group flex flex-col gap-3 ${className}`}
-      style={{
-        transition: transitions.normal,
-      }}
+      className={`group flex flex-col ${className}`}
     >
-      <div
-        className="aspect-square overflow-hidden rounded-2xl bg-primary-50 shadow-sm transition-all duration-200 group-hover:shadow-lg"
-        style={{
-          borderRadius: borderRadius.card.lg,
-          boxShadow: shadows.card.default,
-        }}
-      >
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] border border-[#402820]/10 bg-[#f4ede2] shadow-[0_16px_40px_-30px_rgba(42,29,23,0.55)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-[#c9a35a]/45 group-hover:shadow-[0_26px_50px_-30px_rgba(42,29,23,0.5)]">
         {category.image?.url ? (
           <img
             src={category.image.url}
             alt={category.name}
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-neutral-100 font-display text-3xl text-neutral-300">
+          <div className="flex h-full w-full items-center justify-center font-display text-4xl text-[#402820]/20">
             {category.name?.[0]}
           </div>
         )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1f1611]/45 to-transparent opacity-70" />
       </div>
-      <p className="text-center text-sm font-medium text-charcoal sm:text-base">
-        {category.name}
-      </p>
+
+      <div className="mt-3.5 flex items-start justify-between gap-2 px-1">
+        <div className="min-w-0">
+          <h3 className="font-display text-[16px] font-medium leading-snug text-[#2a1d17] transition-colors duration-300 group-hover:text-[#8e1b32] sm:text-[17px]">
+            {category.name}
+          </h3>
+          <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#402820]/45">
+            Explore gifts
+          </p>
+        </div>
+        <HiOutlineArrowRight
+          size={15}
+          aria-hidden="true"
+          className="mt-1 shrink-0 text-[#8e1b32] opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100"
+        />
+      </div>
     </Link>
   );
 };

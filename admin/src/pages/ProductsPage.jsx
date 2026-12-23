@@ -8,6 +8,7 @@ import {
   HiOutlineXCircle,
   HiOutlineDocumentDuplicate,
   HiOutlinePlus,
+  HiOutlineArrowUpTray,
 } from 'react-icons/hi2';
 import {
   getProductsApi,
@@ -32,6 +33,7 @@ import TableCard from '../components/common/TableCard.jsx';
 import ProductFilters from '../components/product/ProductFilters.jsx';
 import ProductBulkActionsBar from '../components/product/ProductBulkActionsBar.jsx';
 import BulkEditModal from '../components/product/BulkEditModal.jsx';
+import ImportProductsModal from '../components/product/ImportProductsModal.jsx';
 
 const baseFilters = {
   search: '',
@@ -62,6 +64,7 @@ const ProductsPage = () => {
   const [confirmState, setConfirmState] = useState({ isOpen: false, action: null, productId: null });
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -440,12 +443,18 @@ const ProductsPage = () => {
         title="Products"
         description="Manage your product catalog"
         actions={
-          <Link to="/products/new">
-            <Button>
-              <HiOutlinePlus size={16} className="mr-1.5" />
-              Add Product
+          <>
+            <Button type="button" variant="secondary" onClick={() => setIsImportModalOpen(true)}>
+              <HiOutlineArrowUpTray size={16} className="mr-1.5" />
+              Import Products
             </Button>
-          </Link>
+            <Link to="/products/new">
+              <Button>
+                <HiOutlinePlus size={16} className="mr-1.5" />
+                Add Product
+              </Button>
+            </Link>
+          </>
         }
       />
 
@@ -497,6 +506,12 @@ const ProductsPage = () => {
         onClose={() => setIsBulkEditModalOpen(false)}
         productCount={selectedIds.length}
         onSubmit={handleBulkEditSubmit}
+      />
+
+      <ImportProductsModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImported={loadProducts}
       />
     </div>
   );

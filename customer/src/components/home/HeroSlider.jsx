@@ -1,150 +1,229 @@
-import { useEffect, useState } from 'react';
-import { HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
-import { useMarketing } from '../../context/MarketingContext.jsx';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi2';
 import { useWinterAmbience } from '../../context/WinterAmbienceContext.jsx';
 import { FESTIVE_CAMPAIGN } from '../../config/festiveCampaign.js';
-import SantaGiftHero from '../winter/SantaGiftHero.jsx';
 
 /**
- * 4-slide emotional & conversion-focused Winter Gifting Hero Carousel.
- * - Rotates smoothly every 6.5s when ambient motion is enabled.
- * - Pauses automatically on hover and respects the global Navbar pause toggle.
- * - Dot indicators + subtle desktop arrows for effortless manual browsing.
+ * Full-bleed promotional hero slider.
+ *
+ * Admin-managed banners are shown edge-to-edge at their native aspect ratio
+ * (desktop 2078×757, mobile portrait 912×1168 when provided), matching the
+ * storefront banner rhythm used by leading gifting brands. The campaign copy
+ * and CTA are part of each banner artwork, so no duplicate text is overlaid.
+ *
+ * Banners still drive navigation via `destinationUrl` (defaults to /products)
+ * and remain fully admin-configurable — activating, deactivating or reordering
+ * banners in the dashboard updates this slider instantly.
  */
-const buildAdminSlides = (banners = []) =>
-  banners
-    .filter((banner) => banner && !banner.isDeleted && banner.isActive !== false)
-    .map((banner, index) => {
-      // Reuse the festive theme/pills of a static slide so admin banners keep
-      // the branded look without needing design fields for every decoration.
-      const theme = FESTIVE_CAMPAIGN.slides[index % FESTIVE_CAMPAIGN.slides.length];
-      const href = banner.destinationUrl || '/products';
-      return {
-        ...theme,
-        id: `admin-${banner._id || index}`,
-        title: banner.title || theme.title,
-        subtitle: banner.subtitle || banner.description || theme.subtitle,
-        primaryCta: { label: theme.primaryCta.label, to: href },
-        image: banner.image?.url || theme.image,
-        mobileImage: banner.mobileImage?.url || banner.image?.url || theme.image,
-        imageAlt: banner.title || theme.imageAlt,
-      };
-    });
+const AUTO_ADVANCE_MS = 6000;
+const isExternalHref = (value) => /^https?:\/\//i.test(value || '');
+
+const HeroSkeleton = () => (
+  <section aria-label="Featured banner loading">
+    <div className="aspect-[912/1168] w-full animate-pulse bg-[#f3ece1] md:aspect-[2078/757]" />
+  </section>
+);
 
 const HeroSlider = ({ isLoading, banners = [] }) => {
   const { motionEnabled } = useWinterAmbience();
-  const { commerce } = useMarketing();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [isFocusWithin, setIsFocusWithin] = useState(false);
 
-  const adminSlides = buildAdminSlides(banners);
-  const slides = adminSlides.length > 0 ? adminSlides : FESTIVE_CAMPAIGN.slides;
+  const { slides, isFallback } = useMemo(() => {
+    const adminSlides = (banners || [])
+      .filter((banner) => banner && !banner.isDeleted && banner.isActive !== false && (banner.image?.url || (typeof banner.image === 'string' && banner.image)))
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+      .map((banner, index) => {
+        const desktopUrl =
+          typeof banner.image === 'string' ? banner.image : banner.image?.url || '';
+        const mobileUrl =
+          typeof banner.mobileImage === 'string'
+            ? banner.mobileImage
+            : banner.mobileImage?.url || '';
+        return {
+          id: `admin-${banner._id || index}`,
+          image: desktopUrl,
+          mobileImage: mobileUrl,
+          alt: banner.title || 'Personalised gifts from The Gift Shelf',
+          href: banner.destinationUrl || '/products',
+          title: banner.title || '',
+          subtitle: banner.subtitle || banner.description || '',
+        };
+      });
 
-  // Keep the active dot valid if the admin changes the banner list while the
-  // homepage is mounted.
+    if (adminSlides.length > 0) {
+      return { slides: adminSlides, isFallback: false };
+    }
+
+    const fallbackSlides = FESTIVE_CAMPAIGN.slides
+      .filter((slide) => slide.image)
+      .map((slide, index) => ({
+        id: slide.id || `campaign-${index}`,
+        image: slide.image,
+        mobileImage: '',
+        alt: slide.imageAlt || slide.title || 'Personalised gifts from The Gift Shelf',
+        href: slide.primaryCta?.to || '/products',
+        title: slide.title || '',
+        subtitle: slide.subtitle || '',
+        ctaLabel: slide.primaryCta?.label || 'Shop now',
+      }));
+
+    return { slides: fallbackSlides, isFallback: true };
+  }, [banners]);
+
+  const count = slides.length;
+  const currentIndex = count > 0 ? activeIndex % count : 0;
+  const activeSlide = slides[currentIndex] || slides[0];
+
   useEffect(() => {
-    if (activeIndex >= slides.length) setActiveIndex(0);
-  }, [activeIndex, slides.length]);
-
-  useEffect(() => {
-    if (slides.length <= 1 || !motionEnabled || isHovered) return undefined;
+    if (count <= 1 || !motionEnabled || isHovered || isFocusWithin) return undefined;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 6500);
+      setActiveIndex((prev) => (prev + 1) % count);
+    }, AUTO_ADVANCE_MS);
     return () => clearInterval(timer);
-  }, [slides.length, motionEnabled, isHovered]);
+  }, [count, motionEnabled, isHovered, isFocusWithin]);
 
-  if (isLoading) {
-    return (
-      <section className="relative z-10 h-[480px] overflow-hidden bg-gradient-to-br from-[#0b2019] via-[#123328] to-[#2b1518] sm:h-[540px]">
-        <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-white/5 via-white/10 to-white/5" />
-      </section>
-    );
-  }
+  if (isLoading) return <HeroSkeleton />;
+  if (count === 0) return null;
 
-  const goTo = (index) => setActiveIndex((index + slides.length) % slides.length);
-  const activeSlide = slides[activeIndex] || slides[0];
-
-  // Use WhatsApp concierge link on Slide 4 secondary CTA if configured in Admin
-  const cleanWa = String(commerce?.whatsappNumber || '').replace(/\D/g, '');
-  const secondaryTo =
-    activeSlide.id === 'b2b-homestays' && cleanWa
-      ? `https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi The Gift Shelf! I would like a quote for bulk / homestay gifting.')}`
-      : activeSlide.secondaryCta.to;
-  const primaryIsExternal = /^https?:\/\//.test(activeSlide.primaryCta.to || '');
-
-  // Extract countdown config from slide (falls back to hero.default.countdown)
-  const slideCountdown = activeSlide.countdown || FESTIVE_CAMPAIGN.hero.countdown || {};
-  const countdownEndTime = new Date(slideCountdown.endTime).getTime();
-  const countdownLabel = slideCountdown.label || slideCountdown.title || 'Offer';
-
-  const sliderControls = (
-    <>
-      <button
-        type="button"
-        onClick={() => goTo(activeIndex - 1)}
-        aria-label="Previous hero slide"
-        className="absolute left-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/22 bg-[#0b2019]/55 text-white backdrop-blur transition-colors hover:bg-[#e8bd67] hover:text-[#402820] lg:flex"
-      >
-        <HiChevronLeft size={18} />
-      </button>
-      <button
-        type="button"
-        onClick={() => goTo(activeIndex + 1)}
-        aria-label="Next hero slide"
-        className="absolute right-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/22 bg-[#0b2019]/55 text-white backdrop-blur transition-colors hover:bg-[#e8bd67] hover:text-[#402820] lg:flex"
-      >
-        <HiChevronRight size={18} />
-      </button>
-
-      <div className="relative z-20 flex items-center justify-center gap-2 pb-5 pt-2">
-        {slides.map((slide, index) => {
-          const isCurrent = index === activeIndex;
-          return (
-            <button
-              key={slide.id}
-              type="button"
-              onClick={() => goTo(index)}
-              aria-label={`Slide ${index + 1}: ${slide.title}`}
-              aria-current={isCurrent ? 'true' : undefined}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                isCurrent ? 'w-8 bg-[#e8bd67]' : 'w-2 bg-white/35 hover:bg-white/75'
-              }`}
-            />
-          );
-        })}
-      </div>
-    </>
-  );
+  const goTo = (index) => setActiveIndex(((index % count) + count) % count);
 
   return (
-    <SantaGiftHero
-      slideKey={activeSlide.id}
-      themeGradient={activeSlide.themeGradient}
-      badge={activeSlide.badge}
-      title={activeSlide.title}
-      subtitle={activeSlide.subtitle}
-      primaryCtaLabel={activeSlide.primaryCta.label}
-      primaryCtaTo={activeSlide.primaryCta.to}
-      isExternalCta={primaryIsExternal}
-      secondaryCtaLabel={activeSlide.secondaryCta.label}
-      secondaryCtaTo={secondaryTo}
-      secondaryScrollToId={activeSlide.secondaryCta.scrollToId || null}
-      socialProof={activeSlide.socialProof}
-      quickPills={activeSlide.quickPills}
-      heroImageUrl={activeSlide.image}
-      mobileImageUrl={activeSlide.mobileImage || activeSlide.image}
-      heroImageAlt={activeSlide.imageAlt}
-      showcaseTopChip={activeSlide.topChip}
-      showcaseBottomPrice={activeSlide.bottomChip.label}
-      showcaseBottomAction={activeSlide.bottomChip.action}
-      showcaseLinkTo={activeSlide.bottomChip.to}
-      countdownEndTime={countdownEndTime}
-      countdownLabel={countdownLabel}
+    <section
+      aria-roledescription="carousel"
+      aria-label="Featured collections"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      footerSlot={sliderControls}
-    />
+      onFocus={() => setIsFocusWithin(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocusWithin(false);
+      }}
+      className="relative w-full overflow-hidden bg-[#f6efe5]"
+    >
+      {/* Full-bleed active banner — desktop artwork is shown edge-to-edge at
+          its 2078×757 ratio. On mobile, dedicated portrait artwork is used when
+          the admin supplied it; otherwise the desktop artwork is cropped to a
+          4:3 frame centred on the headline + product. */}
+      <div className="relative w-full">
+        <div
+          key={activeSlide.id}
+          className={`hero-banner-fade block w-full overflow-hidden ${
+            activeSlide.mobileImage
+              ? 'aspect-[912/1168] md:aspect-[2078/757]'
+              : 'aspect-[4/3] md:aspect-[2078/757]'
+          }`}
+        >
+          <picture>
+            {activeSlide.mobileImage && (
+              <source media="(max-width: 767px)" srcSet={activeSlide.mobileImage} />
+            )}
+            <img
+              src={activeSlide.image}
+              alt={activeSlide.alt}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className={`block h-full w-full object-cover ${
+                activeSlide.mobileImage ? 'object-center' : 'object-[38%_center] md:object-center'
+              }`}
+            />
+          </picture>
+        </div>
+
+        {/* Accessible primary link covering the active slide (keyboard users
+            can activate the banner; pointer users click anywhere on it). */}
+        {isFallback ? (
+          <div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#1f1511]/65 via-transparent to-transparent md:items-center">
+            <div className="container-tgs pb-8 md:pb-0">
+              <div className="pointer-events-auto max-w-lg rounded-2xl border border-white/15 bg-[#fffaf4]/92 p-6 shadow-[0_25px_60px_-30px_rgba(31,21,17,0.7)] backdrop-blur-sm sm:p-8">
+                <h2 className="font-display text-2xl font-semibold leading-tight text-[#2a1d17] sm:text-4xl">
+                  {activeSlide.title}
+                </h2>
+                {activeSlide.subtitle && (
+                  <p className="mt-3 text-sm leading-relaxed text-[#402820]/70">{activeSlide.subtitle}</p>
+                )}
+                <Link
+                  to={activeSlide.href || '/products'}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#8e1b32] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#fffaf4] transition-colors hover:bg-[#6f1427]"
+                >
+                  {activeSlide.ctaLabel || 'Shop now'}
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : isExternalHref(activeSlide.href) ? (
+          <a
+            href={activeSlide.href}
+            target="_blank"
+            rel="noreferrer"
+            className="absolute inset-0 z-[3] block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8e1b32]"
+            aria-label={activeSlide.alt}
+          >
+            <span className="sr-only">Explore {activeSlide.title || 'our collection'}</span>
+          </a>
+        ) : (
+          <Link
+            to={activeSlide.href || '/products'}
+            className="absolute inset-0 z-[3] block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8e1b32]"
+            aria-label={activeSlide.alt}
+          >
+            <span className="sr-only">Explore {activeSlide.title || 'our collection'}</span>
+          </Link>
+        )}
+      </div>
+
+      {/* Slide controls — quiet, accessible and touch-friendly */}
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex - 1)}
+            aria-label="Previous banner"
+            className="absolute left-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/85 text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:left-5 sm:h-11 sm:w-11"
+          >
+            <HiOutlineChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            aria-label="Next banner"
+            className="absolute right-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/85 text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:right-5 sm:h-11 sm:w-11"
+          >
+            <HiOutlineChevronRight size={18} />
+          </button>
+
+          <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center sm:bottom-4">
+            <div className="flex items-center gap-1.5 rounded-full bg-[#2a1d17]/35 px-2.5 py-1.5 backdrop-blur-sm">
+              {slides.map((slide, index) => {
+                const isCurrent = index === currentIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => goTo(index)}
+                    aria-label={`Go to slide ${index + 1}`}
+                    aria-current={isCurrent ? 'true' : undefined}
+                    className="flex h-4 w-4 items-center justify-center"
+                  >
+                    <span
+                      className={`block rounded-full transition-all duration-300 ${
+                        isCurrent ? 'h-1.5 w-5 bg-[#fffaf4]' : 'h-1.5 w-1.5 bg-[#fffaf4]/60 hover:bg-[#fffaf4]/90'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      <span className="sr-only" aria-live="polite">
+        {activeSlide ? `Showing banner ${currentIndex + 1} of ${count}: ${activeSlide.alt}` : ''}
+      </span>
+    </section>
   );
 };
 

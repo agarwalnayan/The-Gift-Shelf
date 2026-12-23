@@ -24,6 +24,8 @@ export const bulkProductActionApi = (ids, action) => axiosInstance.patch('/produ
 
 export const bulkUpdateProductsApi = (data) => axiosInstance.post('/products/bulk-update', data);
 
+export const importProductsApi = (data) => axiosInstance.post('/products/import', data);
+
 export const softDeleteProductApi = (id) => axiosInstance.delete(`/products/${id}`);
 
 export const restoreProductApi = (id) => axiosInstance.patch(`/products/${id}/restore`);

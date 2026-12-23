@@ -1,20 +1,28 @@
+import { Link } from 'react-router-dom';
 import { HiOutlineHeart, HiOutlineSparkles, HiOutlineGift } from 'react-icons/hi2';
 
 const AboutPage = () => {
   return (
-    <div className="container-tgs py-12">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">About The Gift Shelf</h1>
-        <p className="mt-2 text-sm text-charcoal/60">Our story, mission, and vision</p>
-      </div>
+    <div className="container-tgs page-shell">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/45">
+        <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#402820]/70">About</span>
+      </nav>
 
-      <div className="max-w-3xl space-y-12">
-        <div className="rounded-2xl bg-white p-8 shadow-sm">
+      <header className="page-banner">
+        <p className="page-eyebrow">Our Story</p>
+        <h1 className="page-title">Thoughtful gifts, made to be remembered.</h1>
+        <p className="page-lead">The story, mission and vision behind The Gift Shelf.</p>
+      </header>
+
+      <div className="max-w-3xl space-y-8">
+        <div className="surface-card p-7 sm:p-9">
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#8e1b32]/[0.07] text-[#8e1b32]">
               <HiOutlineHeart size={24} />
             </div>
-            <h2 className="font-display text-2xl font-semibold text-charcoal">Our Story</h2>
+            <h2 className="font-display text-2xl font-semibold text-[#2a1d17]">Our Story</h2>
           </div>
           <p className="text-base text-charcoal/70 leading-relaxed">
             The Gift Shelf was born from a simple belief: every gift should tell a story. Founded with a passion for creating meaningful connections through thoughtful gifting, we've curated a collection of premium personalised gifts that transform ordinary moments into extraordinary memories.
@@ -24,12 +32,12 @@ const AboutPage = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-sm">
+        <div className="surface-card p-7 sm:p-9">
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#8e1b32]/[0.07] text-[#8e1b32]">
               <HiOutlineSparkles size={24} />
             </div>
-            <h2 className="font-display text-2xl font-semibold text-charcoal">Our Mission</h2>
+            <h2 className="font-display text-2xl font-semibold text-[#2a1d17]">Our Mission</h2>
           </div>
           <p className="text-base text-charcoal/70 leading-relaxed">
             To make gifting effortless and meaningful by providing premium personalised gifts that celebrate life's special moments. We believe that the perfect gift exists for every occasion, and we're here to help you find it.
@@ -39,12 +47,12 @@ const AboutPage = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-sm">
+        <div className="surface-card p-7 sm:p-9">
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#8e1b32]/[0.07] text-[#8e1b32]">
               <HiOutlineGift size={24} />
             </div>
-            <h2 className="font-display text-2xl font-semibold text-charcoal">Our Vision</h2>
+            <h2 className="font-display text-2xl font-semibold text-[#2a1d17]">Our Vision</h2>
           </div>
           <p className="text-base text-charcoal/70 leading-relaxed">
             To become India's most trusted destination for personalised gifting, known for our quality, creativity, and exceptional customer experience. We envision a world where every gift is as unique as the person receiving it.
@@ -54,8 +62,8 @@ const AboutPage = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-sm">
-          <h2 className="font-display text-2xl font-semibold text-charcoal mb-6">Why Choose The Gift Shelf?</h2>
+        <div className="surface-card p-7 sm:p-9">
+          <h2 className="mb-6 font-display text-2xl font-semibold text-[#2a1d17]">Why Choose The Gift Shelf?</h2>
           <div className="space-y-4">
             <div className="flex items-start gap-4">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-600 mt-0.5">

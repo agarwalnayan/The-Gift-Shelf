@@ -24,20 +24,20 @@ const CollectionsPage = () => {
   const cards = useMemo(() => assignUniqueCovers(rawCollections), [rawCollections]);
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-[#faf6f0] via-[#fffaf4] to-[#f4efe8] py-10 sm:py-14">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#166534]/8 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-16 h-72 w-72 rounded-full bg-[#8e1b32]/8 blur-3xl" />
-
+    <div className="relative overflow-hidden py-10 sm:py-14">
       <div className="container-tgs relative">
-        <div className="mb-8 overflow-hidden rounded-3xl border border-[#b78a3c]/25 bg-gradient-to-r from-[#12372a] via-[#173d2e] to-[#5e1726] p-7 text-[#fffaf4] shadow-[0_24px_60px_-34px_rgba(18,55,42,0.7)] sm:p-10">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">The Gift Shelf</p>
-          <h1 className="mt-2 max-w-2xl font-display text-3xl font-semibold sm:text-4xl">
-            Gift collections, thoughtfully curated.
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/75">
-            Explore curated edits shaped by occasion, style, and sentiment—every card links straight to matching gifts.
+        <header className="page-banner">
+          <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/45">
+            <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-[#402820]/70">Collections</span>
+          </nav>
+          <p className="page-eyebrow">Curated Editions</p>
+          <h1 className="page-title">Gift collections, thoughtfully curated.</h1>
+          <p className="page-lead">
+            Explore curated edits shaped by occasion, style and sentiment — every collection links straight to matching gifts.
           </p>
-        </div>
+        </header>
 
         {isLoading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

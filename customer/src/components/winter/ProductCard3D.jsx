@@ -6,25 +6,45 @@ import {
   HiOutlineHeart,
   HiOutlineShoppingBag,
   HiOutlineSparkles,
+  HiOutlineStar,
   HiStar,
 } from 'react-icons/hi2';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
-import { useWinterAmbience } from '../../context/WinterAmbienceContext.jsx';
 import { toggleWishlistApi } from '../../api/authApi.js';
 import PromotionRibbon from '../product/PromotionRibbon.jsx';
 import BadgeChip from '../product/BadgeChip.jsx';
 import QuickViewModal from '../product/QuickViewModal.jsx';
 
+const formatINR = (value) => Number(value || 0).toLocaleString('en-IN');
+
+const RatingStars = ({ rating, count }) => (
+  <span className="inline-flex items-center justify-center gap-1.5">
+    <span className="inline-flex items-center gap-0.5 text-[#e0a526]" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, index) => {
+        const filled = index < Math.round(rating);
+        return filled ? (
+          <HiStar key={index} size={13} />
+        ) : (
+          <HiOutlineStar key={index} size={13} className="text-[#d9b36a]/70" />
+        );
+      })}
+    </span>
+    {count > 0 ? (
+      <span className="text-[11.5px] font-medium text-[#402820]/70">{count}</span>
+    ) : (
+      <span className="sr-only">Rated {rating.toFixed(1)} out of 5</span>
+    )}
+  </span>
+);
+
 const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alreadyInCart = false, onAddToCart }) => {
   const { user, setUser } = useAuth();
   const { addItem } = useCart();
-  const { motionEnabled } = useWinterAmbience();
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, active: false });
 
   const finalPrice = product.discountPrice > 0 ? product.discountPrice : product.price;
   const hasDiscount = product.discountPrice > 0 && product.discountPrice < product.price;
@@ -48,20 +68,12 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
   const showPromotion = Boolean(topPromotion);
   const showBadge = !showPromotion && Boolean(topBadge);
   const productUrl = `/products/${product.slug}`;
+  const primaryImage = product.images?.[0]?.url;
+  const secondaryImage = product.images?.[1]?.url;
 
   const isWishlisted = (user?.wishlist || []).some(
     (id) => (typeof id === 'string' ? id : id?.toString()) === product._id
   );
-
-  const handlePointerMove = (event) => {
-    if (!motionEnabled || event.pointerType === 'touch') return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -y * 7, ry: x * 7, active: true });
-  };
-
-  const resetTilt = () => setTilt({ rx: 0, ry: 0, active: false });
 
   const handleWishlist = async () => {
     if (!user) {
@@ -87,7 +99,11 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
     setIsAdding(true);
     try {
       await addItem(targetProduct._id, 1, {
-        product: { ...targetProduct, finalPrice: targetProduct.discountPrice > 0 ? targetProduct.discountPrice : targetProduct.price },
+        product: {
+          ...targetProduct,
+          finalPrice:
+            targetProduct.discountPrice > 0 ? targetProduct.discountPrice : targetProduct.price,
+        },
       });
       setIsQuickViewOpen(false);
     } catch (error) {
@@ -98,150 +114,133 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
   };
 
   return (
-    <div
-      className="product-card-3d-stage group block min-w-0"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
-    >
-      <div
-        className="product-card-3d"
-        style={
-          motionEnabled && tilt.active
-            ? {
-                transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateZ(6px)`,
-              }
-            : undefined
-        }
-      >
-        <div
-          className={`relative w-full overflow-hidden rounded-[1.35rem] bg-white shadow-sm ring-1 ring-[#b78a3c]/15 transition-all duration-300 group-hover:shadow-[0_22px_45px_-22px_rgba(64,40,32,0.42)] group-hover:ring-[#b78a3c]/35 ${
-            compact ? 'aspect-[3/4]' : 'aspect-[4/5]'
-          }`}
+    <div className="group relative block min-w-0">
+      <div className="relative w-full overflow-hidden bg-[#f4eee4]">
+        <Link
+          to={productUrl}
+          aria-label={`View ${product.name}`}
+          className="relative block aspect-[6/5] w-full overflow-hidden"
         >
-          {/* Subtle champagne-gold frost rim highlight on hover */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-gradient-to-r from-transparent via-[#e8bd67]/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          />
-
-          <Link to={productUrl} aria-label={`View ${product.name}`} className="absolute inset-0 z-0">
+          {primaryImage ? (
             <img
-              src={product.images?.[0]?.url}
+              src={primaryImage}
               alt={product.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+              className={`h-full w-full object-cover transition-all duration-700 ease-out ${
+                secondaryImage
+                  ? 'group-hover:scale-[1.025] group-hover:opacity-0'
+                  : 'group-hover:scale-[1.025]'
+              }`}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#232019]/65 via-[#232019]/15 to-transparent opacity-100 transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100" />
-            {showPromotion && <PromotionRibbon promotion={topPromotion} compact={compact} />}
-            {showBadge && <BadgeChip badge={topBadge} compact={compact} />}
-          </Link>
+          ) : (
+            <span className="flex h-full w-full items-center justify-center font-display text-2xl text-[#402820]/25">
+              {product.name?.[0]}
+            </span>
+          )}
 
-          {/* Status badges stack */}
-          <div
-            className={`pointer-events-none absolute left-2 z-10 flex flex-col gap-1 ${
-              showPromotion || showBadge ? (compact ? 'top-10' : 'top-11') : compact ? 'top-4' : 'top-5'
-            }`}
-          >
-            {isPersonalizable && (
-              <span className="inline-flex w-fit items-center gap-1 rounded-full border border-white/60 bg-[#fffaf4]/92 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#166534] shadow-sm backdrop-blur-sm sm:text-[10px]">
-                <HiOutlineSparkles size={10} />
-                Personalizable
-              </span>
-            )}
-          </div>
+          {secondaryImage && (
+            <img
+              src={secondaryImage}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.025] group-hover:opacity-100"
+            />
+          )}
 
-          <button
-            type="button"
-            onClick={handleWishlist}
-            disabled={isTogglingWishlist}
-            className={`absolute z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#402820]/70 shadow-sm transition-all duration-300 hover:scale-110 hover:bg-[#8e1b32] hover:text-white ${
-              compact ? 'right-2 top-2' : 'right-3 top-3'
-            }`}
-            aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          >
-            {isWishlisted ? <HiHeart size={16} className="text-[#b91c3d]" /> : <HiOutlineHeart size={16} />}
-          </button>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#1f1611]/45 via-[#1f1611]/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 md:opacity-0" />
 
-          {/* Action bar: Quick View + One-click Quick Add (or Personalize) */}
-          <div
-            className={`absolute inset-x-0 bottom-0 z-10 flex translate-y-0 gap-1.5 px-2.5 opacity-100 transition-all duration-300 md:translate-y-full md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 ${
-              compact ? 'pb-2' : 'pb-3'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setIsQuickViewOpen(true)}
-              aria-label={`Quick view ${product.name}`}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/95 text-[#402820] shadow-md backdrop-blur transition-colors hover:bg-[#f3d59b]"
-            >
-              <HiOutlineEye size={15} />
-            </button>
+          {showPromotion && <PromotionRibbon promotion={topPromotion} compact={compact} />}
+          {showBadge && <BadgeChip badge={topBadge} compact={compact} />}
+        </Link>
 
-            {isPersonalizable ? (
-              <Link
-                to={productUrl}
-                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#166534] to-[#12372a] px-2.5 text-xs font-semibold text-white shadow-md backdrop-blur transition-all hover:brightness-110"
-              >
-                <HiOutlineSparkles size={13} />
-                Personalize
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled={isAdding}
-                onClick={() => onAddToCart ? onAddToCart(product) : handleQuickAdd(product)}
-                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#8e1b32] to-[#b91c3d] px-2.5 text-xs font-semibold text-white shadow-md backdrop-blur transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55"
-              >
-                <HiOutlineShoppingBag size={13} />
-                {isAdding ? 'Adding…' : 'Quick Add'}
-              </button>
-            )}
-          </div>
-        </div>
-        {showBundleBadge && (
-          <span className="absolute top-1 right-1 rounded-full bg-primary-600 text-white text-xs font-bold px-2 py-1">
-            Bundle saved ₹{Math.round(10 * (product.discountPrice > 0 ? product.discountPrice : product.price) / 10)}
+        {/* Personalisable marker */}
+        {isPersonalizable && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 hidden items-center gap-1 rounded-[3px] bg-[#fffaf4]/95 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-[#14552d] shadow-sm backdrop-blur-sm sm:inline-flex sm:text-[10px]">
+            <HiOutlineSparkles size={11} />
+            Personalisable
           </span>
         )}
 
-        <div className={compact ? 'mt-2.5' : 'mt-3'}>
-          <Link to={productUrl} className="block">
-            <div className="flex items-start justify-between gap-2">
-              <h3
-                className={`truncate font-medium text-[#232019] transition-colors group-hover:text-[#8e1b32] ${
-                  compact ? 'text-xs' : 'text-sm'
-                }`}
-              >
-                {product.name}
-              </h3>
-              {ratingValue > 0 && (
-                <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-[#b78a3c]">
-                  <HiStar size={12} />
-                  {ratingValue.toFixed(1)}
-                  {reviewCount > 0 && <span className="font-normal text-[#402820]/45">({reviewCount})</span>}
-                </span>
-              )}
-            </div>
+        {showBundleBadge && (
+          <span className="pointer-events-none absolute left-2.5 top-10 z-10 rounded-[3px] bg-[#8e1b32] px-2 py-1 text-[10px] font-semibold text-[#fffaf4] shadow-sm">
+            Bundle saving
+          </span>
+        )}
 
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <span className={`font-semibold text-[#402820] ${compact ? 'text-xs' : 'text-sm'}`}>
-                ₹{finalPrice}
-              </span>
-              {hasDiscount && (
-                <>
-                  <span className={`text-[#402820]/40 line-through ${compact ? 'text-[10px]' : 'text-xs'}`}>
-                    ₹{product.price}
-                  </span>
-                  {savingsPct > 0 && (
-                    <span className="rounded bg-[#166534]/10 px-1.5 py-0.5 text-[9px] font-bold text-[#166534]">
-                      Save {savingsPct}%
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-          </Link>
+        <button
+          type="button"
+          onClick={handleWishlist}
+          disabled={isTogglingWishlist}
+          className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#fffaf4]/90 text-[#402820]/70 shadow-sm backdrop-blur transition-all duration-300 hover:scale-105 hover:bg-[#8e1b32] hover:text-white md:right-2.5 md:top-2.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          {isWishlisted ? <HiHeart size={16} className="text-[#8e1b32]" /> : <HiOutlineHeart size={16} />}
+        </button>
+
+        {/* Hover actions — quiet on desktop, always reachable on touch */}
+        <div className="absolute inset-x-0 bottom-0 z-10 hidden gap-2 p-2.5 transition-all duration-300 md:flex md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={() => setIsQuickViewOpen(true)}
+            aria-label={`Quick view ${product.name}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fffaf4]/95 text-[#2a1d17] shadow-md transition-colors hover:bg-[#f3d59b]"
+          >
+            <HiOutlineEye size={16} />
+          </button>
+
+          {isPersonalizable ? (
+            <Link
+              to={productUrl}
+              className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#12372a] px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#fffaf4] shadow-md transition-colors hover:bg-[#0d2a20]"
+            >
+              <HiOutlineSparkles size={13} />
+              Personalise
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={isAdding || alreadyInCart}
+              onClick={() => (onAddToCart ? onAddToCart(product) : handleQuickAdd(product))}
+              className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#8e1b32] px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#fffaf4] shadow-md transition-colors hover:bg-[#6f1427] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <HiOutlineShoppingBag size={13} />
+              {isAdding ? 'Adding…' : alreadyInCart ? 'In Bag' : 'Quick Add'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Caption block — clean, centred and editorial in the gifting-store style */}
+      <div className="px-1.5 pt-3.5 text-center sm:px-2 sm:pt-4">
+        <Link to={productUrl} className="block focus:outline-none focus-visible:underline">
+          <h3 className="line-clamp-3 font-display text-[15.5px] font-medium leading-[1.32] text-[#3b2b24] transition-colors group-hover:text-[#8e1b32] sm:text-[17px]">
+            {product.name}
+          </h3>
+        </Link>
+
+        {ratingValue > 0 && (
+          <div className="mt-1.5">
+            <RatingStars rating={ratingValue} count={reviewCount} />
+          </div>
+        )}
+
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          {hasDiscount && (
+            <span className="text-[13px] text-[#402820]/55 line-through">
+              ₹{formatINR(product.price)}
+            </span>
+          )}
+          <span className="font-display text-[17px] font-semibold text-[#2a1d17]">
+            ₹{formatINR(finalPrice)}
+          </span>
+          {hasDiscount && savingsPct > 0 && (
+            <span className="rounded-[3px] bg-[#8e1b32] px-2 py-[3px] text-[9.5px] font-bold uppercase leading-none tracking-[0.04em] text-[#fffaf4]">
+              Save {savingsPct}%
+            </span>
+          )}
         </div>
       </div>
 

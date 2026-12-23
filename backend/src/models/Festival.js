@@ -150,8 +150,8 @@ const festivalSchema = new mongoose.Schema(
 );
 
 // Index for finding active festivals within date range
+// (slug is already indexed via its unique: true field option)
 festivalSchema.index({ enabled: 1, isActive: 1, startDate: 1, endDate: 1 });
-festivalSchema.index({ slug: 1 });
 
 const Festival = mongoose.model('Festival', festivalSchema);
 

@@ -15,13 +15,22 @@
   }
 
   body {
-    @apply bg-[#fffaf4] text-charcoal font-body antialiased;
+    @apply font-body text-charcoal antialiased;
     width: 100%;
     position: relative;
-    background-image:
-      radial-gradient(circle at 0 0, rgba(22, 101, 52, 0.16), transparent 32%),
-      radial-gradient(circle at 100% 0, rgba(142, 27, 50, 0.16), transparent 32%),
-      linear-gradient(135deg, rgba(242, 247, 243, 0.95), rgba(255, 250, 244, 0.96) 48%, rgba(255, 241, 244, 0.95));
+    background-color: #fbf7f1;
+    background-image: linear-gradient(180deg, #fbf7f1 0%, #fffaf4 34%, #fbf7f1 100%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(142, 27, 50, 0.16);
+    color: #2a1d17;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c9a35a;
+    outline-offset: 2px;
   }
 
   h1,
@@ -34,19 +43,49 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#166534] to-[#b21f36] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_25px_-12px_rgba(178,31,54,.8)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(178,31,54,.85)] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#2a1d17] px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#fffaf4] shadow-[0_18px_38px_-18px_rgba(42,29,23,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#12372a] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-full border border-[#166534]/25 px-6 py-3 text-sm font-semibold text-[#402820] transition-all hover:-translate-y-0.5 hover:border-[#8e1b32]/40 hover:bg-[#8e1b32]/5;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#402820]/20 bg-white/50 px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#402820] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#402820]/50 hover:bg-white;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-sm text-charcoal placeholder:text-charcoal/40 focus:border-[#b21f36]/50 focus:outline-none focus:ring-4 focus:ring-[#b21f36]/10;
+    @apply w-full rounded-xl border border-[#402820]/15 bg-white px-4 py-3 text-sm text-[#2a1d17] placeholder:text-[#402820]/35 focus:border-[#c9a35a] focus:outline-none focus:ring-4 focus:ring-[#c9a35a]/15;
   }
 
   .container-tgs {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Shared editorial page banner used across inner storefront pages */
+  .page-shell {
+    @apply bg-transparent py-10 sm:py-14;
+  }
+
+  .page-banner {
+    @apply mb-8 border-b border-[#402820]/10 pb-7 sm:mb-10 sm:pb-9;
+  }
+
+  .page-eyebrow {
+    @apply inline-flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8e1b32];
+  }
+
+  .page-eyebrow::before {
+    content: '';
+    @apply block h-px w-6 bg-[#c9a35a];
+  }
+
+  .page-title {
+    @apply mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-[#2a1d17] sm:text-4xl lg:text-[2.75rem];
+  }
+
+  .page-lead {
+    @apply mt-2.5 max-w-xl text-sm leading-relaxed text-[#402820]/65 sm:text-[15px];
+  }
+
+  .surface-card {
+    @apply rounded-[1.75rem] border border-[#402820]/10 bg-white/90 shadow-[0_24px_60px_-42px_rgba(42,29,23,0.45)] backdrop-blur-sm;
   }
 
   @keyframes marquee {
@@ -349,10 +388,10 @@
   .winter-progress-shimmer {
     background-image: linear-gradient(
       90deg,
-      #b91c3d 0%,
-      #d83a57 35%,
-      #e8bd67 60%,
-      #166534 100%
+      #12372a 0%,
+      #3f8052 45%,
+      #c9a35a 80%,
+      #e8bd67 100%
     );
     background-size: 200% 100%;
     animation: shimmer-slide 3.2s linear infinite;
@@ -508,6 +547,66 @@
     }
   }
 
+  /* Editorial hero motion — gentle rise on slide change, framed image reveal,
+     and a sparse whisper of snow inside the deep-pine stage. */
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .hero-rise {
+    animation: hero-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes hero-arch-reveal {
+    from {
+      opacity: 0;
+      transform: scale(1.035);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .hero-arch-img {
+    animation: hero-arch-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes hero-snow-fall {
+    0% {
+      transform: translate3d(0, -12px, 0);
+      opacity: 0;
+    }
+    15% {
+      opacity: var(--hs-opacity, 0.5);
+    }
+    85% {
+      opacity: var(--hs-opacity, 0.35);
+    }
+    100% {
+      transform: translate3d(var(--hs-drift, 12px), 540px, 0);
+      opacity: 0;
+    }
+  }
+
+  .hero-snow-speck {
+    position: absolute;
+    top: -6px;
+    border-radius: 9999px;
+    background: #fff8ea;
+    box-shadow: 0 0 8px rgba(255, 248, 234, 0.7);
+    will-change: transform, opacity;
+    animation: hero-snow-fall var(--hs-dur, 12s) linear infinite;
+    animation-delay: var(--hs-delay, 0s);
+  }
+
   @keyframes seasonal-snowfall {
     0% {
       transform: translate3d(0, -20px, 0) rotate(0deg);
@@ -536,6 +635,39 @@
     }
   }
 
+  /* Slim editorial ticker beneath the hero — pauses on hover and respects
+     reduced motion. */
+  .tgs-ticker-track {
+    animation: tgs-ticker-scroll 38s linear infinite;
+  }
+
+  .tgs-ticker:hover .tgs-ticker-track,
+  .tgs-ticker:focus-within .tgs-ticker-track {
+    animation-play-state: paused;
+  }
+
+  @keyframes tgs-ticker-scroll {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tgs-ticker-track {
+      animation: none;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .tgs-ticker-track > [aria-hidden='true'] {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .seasonal-snow,
     .seasonal-hearts,
@@ -554,7 +686,10 @@
     .animate-sleigh-glide,
     .animate-gentle-bob,
     .animate-confetti-festive,
-    .winter-progress-shimmer {
+    .winter-progress-shimmer,
+    .hero-rise,
+    .hero-arch-img,
+    .hero-snow-speck {
       animation: none;
     }
   }
@@ -585,5 +720,24 @@
     button {
       display: none !important;
     }
+  }
+}
+
+@keyframes heroBannerFade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hero-banner-fade {
+  animation: heroBannerFade 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-banner-fade {
+    animation: none;
   }
 }

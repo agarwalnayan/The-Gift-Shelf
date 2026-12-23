@@ -11,6 +11,7 @@ import {
   updateProductFeature,
   bulkProductAction,
   bulkUpdateProducts,
+  importProducts,
   softDeleteProduct,
   restoreProduct,
   permanentlyDeleteProduct,
@@ -62,6 +63,7 @@ router.use(authorizeRoles('admin', 'superadmin'));
 router.post('/', productImages, validate(createProductSchema), createProduct);
 
 router.post('/bulk-update', bulkUpdateProducts);
+router.post('/import', importProducts);
 router.patch('/bulk', validate(bulkActionSchema), bulkProductAction);
 router.patch('/:id/images', productImages, updateProductImages);
 router.patch('/:id/status', validate(productStatusSchema), updateProductStatus);

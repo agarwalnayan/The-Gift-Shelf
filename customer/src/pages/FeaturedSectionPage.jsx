@@ -35,7 +35,7 @@ const FeaturedSectionPage = () => {
 
   if (error || !section) {
     return (
-      <div className="container-tgs py-16">
+      <div className="container-tgs page-shell">
         <EmptyState
           title="Section Not Found"
           description="This featured section may have been removed or is no longer available."

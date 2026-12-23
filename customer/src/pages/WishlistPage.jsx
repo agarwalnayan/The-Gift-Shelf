@@ -61,7 +61,7 @@ const WishlistPage = () => {
 
     if (!user) {
         return (
-            <div className="container-tgs py-16">
+            <div className="container-tgs page-shell">
                 <EmptyState
                     title="Sign in to view your wishlist"
                     description="Save your favourite gifts and pick up right where you left off."
@@ -77,7 +77,7 @@ const WishlistPage = () => {
 
     if (visibleProducts.length === 0) {
         return (
-            <div className="container-tgs py-16">
+            <div className="container-tgs page-shell">
                 <EmptyState
                     title="Your wishlist is empty"
                     description="Tap the heart on any product to save it here for later."

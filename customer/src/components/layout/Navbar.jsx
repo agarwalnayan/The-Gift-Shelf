@@ -15,7 +15,7 @@ const navLinks = [
 ];
 
 const navLinkClass = ({ isActive }) =>
-  `relative py-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:rounded-full after:bg-gradient-to-r after:from-[#b21f36] after:to-[#166534] after:transition-transform ${isActive ? 'text-[#b21f36] after:scale-x-100' : 'text-charcoal/70 hover:text-charcoal after:scale-x-0 hover:after:scale-x-100'}`;
+  `relative py-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:rounded-full after:bg-[#8e1b32] after:transition-transform ${isActive ? 'text-[#8e1b32] after:scale-x-100' : 'text-[#402820]/70 hover:text-[#2a1d17] after:scale-x-0 hover:after:scale-x-100'}`;
 
 const Navbar = () => {
   const { user } = useAuth();
@@ -122,7 +122,7 @@ const Navbar = () => {
 
           <Link
             to="/wishlist"
-            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36] md:block"
+            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#8e1b32]/10 hover:text-[#8e1b32] md:block"
             aria-label="Wishlist"
           >
             <HiOutlineHeart size={22} />
@@ -131,7 +131,7 @@ const Navbar = () => {
           {safeUser && safeUser._id && (
             <Link
               to="/account/notifications"
-              className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
+              className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#8e1b32]/10 hover:text-[#8e1b32]"
               aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             >
               <HiOutlineBell size={22} />
@@ -146,7 +146,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={openDrawer}
-            className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36]"
+            className="relative rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#8e1b32]/10 hover:text-[#8e1b32]"
             aria-label="Cart"
           >
             <HiOutlineShoppingBag size={22} />
@@ -159,7 +159,7 @@ const Navbar = () => {
 
           <Link
             to={safeUser ? '/account' : '/login'}
-            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#b21f36]/10 hover:text-[#b21f36] md:block"
+            className="hidden rounded-full p-2 text-charcoal/70 transition-all hover:-translate-y-0.5 hover:bg-[#8e1b32]/10 hover:text-[#8e1b32] md:block"
             aria-label="Account"
           >
             <HiOutlineUser size={22} />

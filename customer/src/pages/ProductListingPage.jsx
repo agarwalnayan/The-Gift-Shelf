@@ -141,16 +141,23 @@ const ProductListingPage = () => {
   })();
 
   return (
-    <div className="container-tgs py-8 sm:py-12">
-      <div className="mb-6 flex flex-col gap-1 sm:mb-8">
-        <h1 className="font-display text-2xl font-semibold text-charcoal sm:text-3xl">{pageTitle}</h1>
+    <div className="container-tgs page-shell">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/45">
+        <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#402820]/70">{pageTitle}</span>
+      </nav>
+
+      <header className="page-banner">
+        <p className="page-eyebrow">The Gifting Edit</p>
+        <h1 className="page-title">{pageTitle}</h1>
         {!isLoading && !loadError && (
-          <p className="text-sm text-charcoal/50">
-            {total} gift{total === 1 ? '' : 's'}
+          <p className="page-lead">
+            {total} thoughtful gift{total === 1 ? '' : 's'} ready to personalise
             {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ''}
           </p>
         )}
-      </div>
+      </header>
 
       <ProductDiscoveryFilters
         filters={filters}

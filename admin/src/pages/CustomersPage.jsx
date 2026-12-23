@@ -17,6 +17,8 @@ const CustomersPage = () => {
       const { data } = await getCustomersApi();
       setCustomers(data.data.users);
       setFilteredCustomers(data.data.users);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load customers');
     } finally {
       setIsLoading(false);
     }

@@ -7,6 +7,7 @@ const NotificationsPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     fetchNotifications();
@@ -15,11 +16,13 @@ const NotificationsPage = () => {
   const fetchNotifications = async () => {
     try {
       setIsLoading(true);
+      setErrorMessage('');
       const { data } = await getNotificationsApi();
       setNotifications(data.data.notifications || []);
       setUnreadCount(data.data.unreadCount || 0);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
+      setErrorMessage(error.response?.data?.message || 'Unable to load notifications. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -32,6 +35,7 @@ const NotificationsPage = () => {
         prev.map(n => n._id === notificationId ? { ...n, read: true } : n)
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
+      window.dispatchEvent(new Event('tgs:notifications-updated'));
     } catch (error) {
       console.error('Failed to mark as read:', error);
     }
@@ -42,6 +46,7 @@ const NotificationsPage = () => {
       await markAllAsReadApi();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       setUnreadCount(0);
+      window.dispatchEvent(new Event('tgs:notifications-updated'));
     } catch (error) {
       console.error('Failed to mark all as read:', error);
     }
@@ -54,6 +59,7 @@ const NotificationsPage = () => {
       if (notifications.find(n => n._id === notificationId && !n.read)) {
         setUnreadCount(prev => Math.max(0, prev - 1));
       }
+      window.dispatchEvent(new Event('tgs:notifications-updated'));
     } catch (error) {
       console.error('Failed to delete notification:', error);
     }
@@ -98,6 +104,18 @@ const NotificationsPage = () => {
       {isLoading ? (
         <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
           <p className="text-charcoal/60">Loading notifications...</p>
+        </div>
+      ) : errorMessage ? (
+        <div role="alert" className="rounded-2xl bg-white p-12 text-center shadow-sm">
+          <p className="font-medium text-charcoal">Notifications unavailable</p>
+          <p className="mt-2 text-sm text-charcoal/60">{errorMessage}</p>
+          <button
+            type="button"
+            onClick={fetchNotifications}
+            className="mt-5 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
+          >
+            Try Again
+          </button>
         </div>
       ) : notifications.length === 0 ? (
         <div className="rounded-2xl bg-white p-12 text-center shadow-sm">

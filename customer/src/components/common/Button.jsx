@@ -3,12 +3,13 @@ const variantClasses = {
   secondary: 'btn-secondary',
 };
 
-const Button = ({ variant = 'primary', className = '', children, isLoading = false, ...props }) => {
+const Button = ({ variant = 'primary', className = '', children, isLoading = false, disabled = false, type = 'button', ...props }) => {
   return (
     <button
-      className={`${variantClasses[variant]} ${className}`.trim()}
-      disabled={isLoading || props.disabled}
       {...props}
+      type={type}
+      className={`${variantClasses[variant]} ${className}`.trim()}
+      disabled={isLoading || disabled}
     >
       {isLoading ? 'Please wait…' : children}
     </button>

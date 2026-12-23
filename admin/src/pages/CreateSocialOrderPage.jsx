@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { HiOutlineArrowLeft, HiOutlinePlus, HiOutlineTrash, HiOutlineMagnifyingGlass } from 'react-icons/hi2';
@@ -27,19 +27,26 @@ const CreateSocialOrderPage = () => {
   const [createdOrder, setCreatedOrder] = useState(null);
   const [completionUrl, setCompletionUrl] = useState('');
 
+  const searchRequestId = useRef(0);
+
   const searchProducts = async (query) => {
     if (!query || query.length < 2) {
+      searchRequestId.current += 1;
       setSearchResults([]);
       return;
     }
+    const requestId = ++searchRequestId.current;
     setIsLoading(true);
     try {
       const { data } = await getProductsApi({ search: query, limit: 10 });
+      // Ignore stale responses so a slow earlier request can't overwrite
+      // newer results.
+      if (requestId !== searchRequestId.current) return;
       setSearchResults(data.data.products || []);
     } catch (error) {
-      toast.error('Failed to search products');
+      if (requestId === searchRequestId.current) toast.error('Failed to search products');
     } finally {
-      setIsLoading(false);
+      if (requestId === searchRequestId.current) setIsLoading(false);
     }
   };
 
@@ -79,10 +86,10 @@ const CreateSocialOrderPage = () => {
     const item = {
       product: selectedProduct._id,
       name: selectedProduct.name,
-      image: selectedProduct.images?.[0]?.url,
+      image: selectedProduct.images?.[0]?.url || '',
       variantSku: selectedVariant?.sku || null,
       quantity,
-      price: selectedVariant?.price || selectedProduct.price,
+      price: selectedVariant?.price ?? selectedProduct.price,
       customizations: customizationArray,
       customizationPrice: customizationArray.reduce((sum, c) => sum + (c.additionalPrice || 0), 0),
     };
@@ -119,7 +126,13 @@ const CreateSocialOrderPage = () => {
     try {
       const { data } = await createOrderRequestApi({
         source,
-        items: orderItems,
+        // itemIndex must reflect each item's final position in the array
+        // (the customer-completion flow maps edits back by it), so assign
+        // it at submit time rather than when items are added.
+        items: orderItems.map((item, index) => ({
+          ...item,
+          customizations: (item.customizations || []).map((c) => ({ ...c, itemIndex: index })),
+        })),
         agreedPrice: parseFloat(agreedPrice),
         discount: discount ? parseFloat(discount) : 0,
         internalNotes,

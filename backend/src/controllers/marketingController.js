@@ -343,8 +343,9 @@ export const updateSiteSettings = asyncHandler(async (req, res) => {
   }
 
   // Update homepage config if provided
+  // homepageConfig is a Mixed field (plain object), so it has no .toObject()
   if (req.body.homepageConfig) {
-    settings.homepageConfig = { ...settings.homepageConfig.toObject(), ...req.body.homepageConfig };
+    settings.homepageConfig = { ...settings.homepageConfig, ...req.body.homepageConfig };
   }
 
   // Update announcement bar if provided

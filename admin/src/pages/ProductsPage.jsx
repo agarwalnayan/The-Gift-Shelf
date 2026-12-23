@@ -21,7 +21,6 @@ import {
   permanentlyDeleteProductApi,
 } from '../api/productApi.js';
 import { getCategoriesApi } from '../api/categoryApi.js';
-import Loader from '../components/common/Loader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import Toggle from '../components/common/Toggle.jsx';
 import Pagination from '../components/common/Pagination.jsx';
@@ -65,7 +64,17 @@ const ProductsPage = () => {
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false);
 
   useEffect(() => {
-    getCategoriesApi().then(({ data }) => setCategories(data.data.categories));
+    let isMounted = true;
+    getCategoriesApi()
+      .then(({ data }) => {
+        if (isMounted) setCategories(data.data.categories || []);
+      })
+      .catch(() => {
+        if (isMounted) toast.error('Failed to load categories');
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const loadProducts = useCallback(async () => {
@@ -216,10 +225,20 @@ const ProductsPage = () => {
   };
 
   const productColumns = [
+    {
+      header: (
+        <input
+          type="checkbox"
+          aria-label="Select all products"
+          checked={products.length > 0 && selectedIds.length === products.length}
+          onChange={toggleSelectAll}
+        />
+      ),
+      width: '40px',
+    },
     { header: 'Product', width: '200px' },
     { header: 'Category', width: '120px' },
     { header: 'Price', width: '100px' },
-    { header: 'Stock', width: '100px' },
     { header: 'Active', width: '80px' },
     { header: 'Published', width: '96px' },
     { header: 'Featured', width: '80px' },
@@ -227,6 +246,14 @@ const ProductsPage = () => {
   ];
 
   const renderProductRow = (product) => [
+    <td key="select">
+      <input
+        type="checkbox"
+        aria-label={`Select ${product.name}`}
+        checked={selectedIds.includes(product._id)}
+        onChange={() => toggleSelect(product._id)}
+      />
+    </td>,
     <td key="product">
       <div className="flex items-center gap-3 min-w-0">
         <img
@@ -249,19 +276,6 @@ const ProductsPage = () => {
     </td>,
     <td key="category" className="truncate">{product.category?.name}</td>,
     <td key="price">₹{product.discountPrice > 0 ? product.discountPrice : product.price}</td>,
-    <td key="stock">
-      {product.stock}
-      {product.stockStatus === 'low_stock' && (
-        <span className="ml-1.5 inline-flex rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-medium text-yellow-700">
-          Low
-        </span>
-      )}
-      {product.stockStatus === 'out_of_stock' && (
-        <span className="ml-1.5 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">
-          Out
-        </span>
-      )}
-    </td>,
     <td key="active">
       <Toggle
         checked={product.isActive}
@@ -327,6 +341,13 @@ const ProductsPage = () => {
   const renderProductCard = (product) => (
     <div className="space-y-4">
       <div className="flex items-start gap-4">
+        <input
+          type="checkbox"
+          aria-label={`Select ${product.name}`}
+          className="mt-1"
+          checked={selectedIds.includes(product._id)}
+          onChange={() => toggleSelect(product._id)}
+        />
         <img
           src={
             product.primaryImage?.url ||
@@ -347,23 +368,7 @@ const ProductsPage = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <span className="text-xs font-medium text-ink/50 uppercase tracking-wide">Stock</span>
-          <p className="text-sm text-ink mt-1">
-            {product.stock}
-            {product.stockStatus === 'low_stock' && (
-              <span className="ml-1.5 inline-flex rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-medium text-yellow-700">
-                Low
-              </span>
-            )}
-            {product.stockStatus === 'out_of_stock' && (
-              <span className="ml-1.5 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">
-                Out
-              </span>
-            )}
-          </p>
-        </div>
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <span className="text-xs font-medium text-ink/50 uppercase tracking-wide">Category</span>
           <p className="text-sm text-ink mt-1">{product.category?.name}</p>
@@ -465,7 +470,14 @@ const ProductsPage = () => {
           />
 
           <div className="card mt-4 p-4">
-            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={(newPage) => {
+                setPage(newPage);
+                setSelectedIds([]);
+              }}
+            />
           </div>
         </>
       )}

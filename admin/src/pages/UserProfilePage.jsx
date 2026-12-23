@@ -4,12 +4,14 @@ import toast from 'react-hot-toast';
 import { HiOutlineArrowLeft, HiOutlineEnvelope, HiOutlinePhone, HiOutlineMapPin, HiOutlineShoppingBag, HiOutlineCalendar, HiOutlineKey } from 'react-icons/hi2';
 import { getUserByIdApi, updateUserStatusApi, resetUserPasswordApi } from '../api/userApi.js';
 import { getAllOrdersApi } from '../api/orderApi.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import Loader from '../components/common/Loader.jsx';
 import Button from '../components/common/Button.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 
 const UserProfilePage = () => {
   const { id } = useParams();
+  const { user: currentUser } = useAuth();
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,7 +26,7 @@ const UserProfilePage = () => {
       try {
         const [userRes, ordersRes] = await Promise.all([
           getUserByIdApi(id),
-          getAllOrdersApi({ limit: 100 }),
+          getAllOrdersApi({ user: id, limit: 100 }),
         ]);
         setUser(userRes.data.data.user);
         
@@ -134,25 +136,29 @@ const UserProfilePage = () => {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-ink/10 flex gap-3">
-              <Button
-                variant="secondary"
-                onClick={handleToggleStatus}
-                isLoading={isUpdatingStatus}
-              >
-                {user.isActive ? 'Deactivate User' : 'Activate User'}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  generateRandomPassword();
-                  setIsPasswordConfirmOpen(true);
-                }}
-              >
-                <HiOutlineKey size={16} className="mr-1.5" />
-                Reset Password
-              </Button>
-            </div>
+            {/* Mirrors backend permission: only a superadmin can manage
+                another staff account (userController.js). */}
+            {user.role === 'customer' || currentUser?.role === 'superadmin' ? (
+              <div className="pt-4 border-t border-ink/10 flex gap-3">
+                <Button
+                  variant="secondary"
+                  onClick={handleToggleStatus}
+                  isLoading={isUpdatingStatus}
+                >
+                  {user.isActive ? 'Deactivate User' : 'Activate User'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    generateRandomPassword();
+                    setIsPasswordConfirmOpen(true);
+                  }}
+                >
+                  <HiOutlineKey size={16} className="mr-1.5" />
+                  Reset Password
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           <div className="card space-y-4 p-6">

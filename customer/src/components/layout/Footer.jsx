@@ -17,7 +17,8 @@ const footerLinks = [
     links: [
       { label: 'Track Order', to: '/account/orders' },
       { label: 'Shipping Policy', to: '/shipping-policy' },
-      { label: 'Returns', to: '/returns' },
+      { label: 'Replacement Policy', to: '/returns' },
+      { label: 'Help & Support', to: '/help' },
     ],
   },
   {

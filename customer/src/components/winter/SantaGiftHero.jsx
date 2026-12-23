@@ -4,6 +4,7 @@ import { HiOutlineArrowRight, HiOutlineCube, HiOutlineSparkles } from 'react-ico
 import { useMarketing } from '../../context/MarketingContext.jsx';
 import { useWinterAmbience } from '../../context/WinterAmbienceContext.jsx';
 import { FESTIVE_CAMPAIGN } from '../../config/festiveCampaign.js';
+import Countdown from '../common/Countdown.jsx';
 import SleighSkyLayer from './SleighSkyLayer.jsx';
 
 /**
@@ -32,6 +33,8 @@ const SantaGiftHero = ({
   showcaseTopChip = FESTIVE_CAMPAIGN.hero.topChipLabel,
   showcaseBottomPrice = FESTIVE_CAMPAIGN.hero.bottomChipPriceText,
   showcaseBottomAction = FESTIVE_CAMPAIGN.hero.bottomChipActionText,
+  countdownEndTime,
+  countdownLabel = 'Festive offer',
   onMouseEnter,
   onMouseLeave,
   footerSlot = null,
@@ -197,6 +200,11 @@ const SantaGiftHero = ({
                 </span>
               ))}
             </div>
+          )}
+
+          {/* Festive countdown timer */}
+          {countdownEndTime && (
+            <Countdown endTime={countdownEndTime} label={countdownLabel || 'Festive offer'} />
           )}
 
           {/* Responsive quick-filter pills — zero horizontal overflow on mobile */}

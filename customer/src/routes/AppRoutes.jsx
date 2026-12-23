@@ -66,6 +66,8 @@ const AppRoutes = () => {
           <Route path="privacy-policy" element={<StaticInfoPage slug="privacy-policy" />} />
           <Route path="shipping-policy" element={<StaticInfoPage slug="shipping-policy" />} />
           <Route path="returns" element={<StaticInfoPage slug="returns" />} />
+          <Route path="terms-of-service" element={<StaticInfoPage slug="terms-of-service" />} />
+          <Route path="help" element={<HelpSupportPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="checkout" element={<CheckoutPage />} />

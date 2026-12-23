@@ -1,14 +1,18 @@
-const TableCard = ({ 
-  title, 
-  description, 
-  columns, 
-  data, 
+const TableCard = ({
+  title,
+  description,
+  columns,
+  data,
   emptyMessage = 'No data available',
+  keyExtractor,
   renderRow,
   renderCard,
+  rowProps,
   actions,
   className = ''
 }) => {
+  const getKey = (item, index) => (keyExtractor ? keyExtractor(item) : index);
+
   if (!data || data.length === 0) {
     return (
       <div className={`card ${className}`}>
@@ -49,7 +53,11 @@ const TableCard = ({
           </thead>
           <tbody>
             {data.map((item, index) => (
-              <tr key={index} className="border-b border-ink/5 last:border-0">
+              <tr
+                key={getKey(item, index)}
+                className="border-b border-ink/5 last:border-0"
+                {...(rowProps ? rowProps(item, index) : {})}
+              >
                 {renderRow(item, index)}
               </tr>
             ))}
@@ -60,7 +68,7 @@ const TableCard = ({
       {/* Mobile Card View */}
       <div className="space-y-3 p-4 md:hidden">
         {data.map((item, index) => (
-          <div key={index} className="rounded-lg border border-ink/10 bg-ink/[0.02] p-4">
+          <div key={getKey(item, index)} className="rounded-lg border border-ink/10 bg-ink/[0.02] p-4">
             {renderCard ? renderCard(item, index) : (
               <div className="space-y-3">
                 {columns.map((column, colIndex) => (

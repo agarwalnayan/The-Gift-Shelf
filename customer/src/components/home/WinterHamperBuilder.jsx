@@ -20,12 +20,11 @@ const WinterHamperBuilder = ({ products = [] }) => {
   );
   const [isAdding, setIsAdding] = useState(false);
 
-  // Only offer in-stock products that don't require mandatory customization fields
+  // Only offer products that don't require mandatory customization fields
   const eligibleProducts = useMemo(
     () =>
       products
         .filter((product) => {
-          if (product.stock === 0) return false;
           const hasRequiredCustomization = (product.customizationOptions || []).some(
             (opt) => opt.isEnabled && opt.isRequired
           );

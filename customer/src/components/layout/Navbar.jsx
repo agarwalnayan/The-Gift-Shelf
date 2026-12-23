@@ -57,9 +57,13 @@ const Navbar = () => {
     };
 
     fetchUnreadCount();
-    
+    const intervalId = window.setInterval(fetchUnreadCount, 60 * 1000);
+    window.addEventListener('tgs:notifications-updated', fetchUnreadCount);
+
     return () => {
       isMounted = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('tgs:notifications-updated', fetchUnreadCount);
     };
   }, [safeUser]);
 

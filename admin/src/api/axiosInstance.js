@@ -33,7 +33,12 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const url = error.config?.url || '';
+      const isAuthAttempt = /\/(login|register)/.test(url);
       localStorage.removeItem('tgs_admin_token');
+      if (!isAuthAttempt) {
+        window.dispatchEvent(new Event('tgs:admin-auth-expired'));
+      }
     }
     return Promise.reject(error);
   }

@@ -157,10 +157,10 @@ const BannerManagement = ({ type }) => {
       <ConfirmDialog
         isOpen={confirmState.isOpen}
         title="Delete Banner"
-        message="Are you sure you want to delete this banner? This action cannot be undone."
+        description="Are you sure you want to delete this banner? This action cannot be undone."
         onConfirm={handleDelete}
         onCancel={() => setConfirmState({ isOpen: false, id: null })}
-        isConfirming={isConfirming}
+        isLoading={isConfirming}
       />
     </div>
   );

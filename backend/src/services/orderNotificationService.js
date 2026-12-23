@@ -115,36 +115,49 @@ export const sendOrderConfirmation = async (orderId) => {
     const recipientEmail = order.user?.email || order.shippingAddress.email;
     const recipientName = order.user?.name || order.shippingAddress.fullName;
 
-    if (!recipientEmail) {
-      console.log(`[orderNotification] No email found for order ${orderId}`);
-      return false;
+    let emailSent = false;
+    let inAppCreated = false;
+
+    if (recipientEmail) {
+      const { subject, html } = buildOrderConfirmationEmail(order, recipientName);
+
+      // Generate invoice PDF attachment
+      let attachments = [];
+      try {
+        const invoiceBuffer = await generateInvoice(order);
+        const orderNumber = order._id.toString().slice(-8).toUpperCase();
+        attachments.push({
+          filename: `TGS-Invoice-${orderNumber}.pdf`,
+          content: invoiceBuffer,
+          contentType: 'application/pdf',
+        });
+        console.log(`[orderNotification] Invoice PDF generated for order #${orderNumber}`);
+      } catch (invoiceError) {
+        console.error(`[orderNotification] Failed to generate invoice PDF:`, invoiceError.message);
+        // Continue without invoice - don't fail the email
+      }
+
+      emailSent = await sendEmail({ to: recipientEmail, subject, html, attachments });
+
+      if (emailSent) {
+        console.log(`[orderNotification] Order confirmation email sent to ${recipientEmail} for order #${order._id.toString().slice(-8).toUpperCase()}`);
+      }
     }
 
-    const { subject, html } = buildOrderConfirmationEmail(order, recipientName);
-
-    // Generate invoice PDF attachment
-    let attachments = [];
-    try {
-      const invoiceBuffer = await generateInvoice(order);
+    if (order.user?._id) {
       const orderNumber = order._id.toString().slice(-8).toUpperCase();
-      attachments.push({
-        filename: `TGS-Invoice-${orderNumber}.pdf`,
-        content: invoiceBuffer,
-        contentType: 'application/pdf',
-      });
-      console.log(`[orderNotification] Invoice PDF generated for order #${orderNumber}`);
-    } catch (invoiceError) {
-      console.error(`[orderNotification] Failed to generate invoice PDF:`, invoiceError.message);
-      // Continue without invoice - don't fail the email
+      const notification = await createInAppNotification(
+        order.user._id,
+        'order_created',
+        'Order Confirmed',
+        `Your TGS order #${orderNumber} has been received and is being prepared.`,
+        order._id,
+        { orderNumber, orderStatus: order.orderStatus }
+      );
+      inAppCreated = Boolean(notification);
     }
 
-    const sent = await sendEmail({ to: recipientEmail, subject, html, attachments });
-    
-    if (sent) {
-      console.log(`[orderNotification] Order confirmation email sent to ${recipientEmail} for order #${order._id.toString().slice(-8).toUpperCase()}`);
-    }
-    
-    return sent;
+    return emailSent || inAppCreated;
   } catch (error) {
     console.error(`[orderNotification] Failed to send order confirmation email:`, error.message);
     return false;
@@ -157,12 +170,13 @@ export const sendOrderConfirmation = async (orderId) => {
 export const sendPaymentStatusNotification = async (orderId, previousPaymentStatus) => {
   try {
     const order = await Order.findById(orderId).populate('user', 'name email');
-    const recipientEmail = order?.user?.email || order?.shippingAddress?.email;
-    const recipientName = order?.user?.name || order?.shippingAddress?.fullName;
-    if (!order || !recipientEmail) {
-      console.log(`[orderNotification] No order or recipient email found for order ${orderId}`);
+    if (!order) {
+      console.log(`[orderNotification] No order found for order ${orderId}`);
       return false;
     }
+
+    const recipientEmail = order?.user?.email || order?.shippingAddress?.email;
+    const recipientName = order?.user?.name || order?.shippingAddress?.fullName;
 
     // Only send if payment status actually changed
     if (previousPaymentStatus === order.paymentStatus) {
@@ -171,29 +185,54 @@ export const sendPaymentStatusNotification = async (orderId, previousPaymentStat
     }
 
     let emailBuilder;
+    let paymentLabel;
+    let paymentMessage;
     switch (order.paymentStatus) {
       case 'paid':
         emailBuilder = buildPaymentReceivedEmail;
+        paymentLabel = 'Payment Received';
+        paymentMessage = 'We have received your payment and your order is now being processed.';
         break;
       case 'failed':
         emailBuilder = buildPaymentFailedEmail;
+        paymentLabel = 'Payment Failed';
+        paymentMessage = 'Your payment could not be completed. Please try placing the order again.';
         break;
       case 'refunded':
         emailBuilder = buildPaymentRefundedEmail;
+        paymentLabel = 'Payment Refunded';
+        paymentMessage = 'Your payment has been refunded. Please allow a few business days for it to reach your account.';
         break;
       default:
         console.log(`[orderNotification] No email template for payment status: ${order.paymentStatus}`);
         return false;
     }
 
-    const { subject, html } = emailBuilder(order, recipientName);
-    const sent = await sendEmail({ to: recipientEmail, subject, html });
-    
+    let sent = false;
+    if (recipientEmail) {
+      const { subject, html } = emailBuilder(order, recipientName);
+      sent = await sendEmail({ to: recipientEmail, subject, html });
+    }
+    let inAppCreated = false;
+
     if (sent) {
       console.log(`[orderNotification] Payment status email sent to ${recipientEmail} for order #${order._id.toString().slice(-8).toUpperCase()}`);
     }
+
+    if (order.user?._id) {
+      const orderNumber = order._id.toString().slice(-8).toUpperCase();
+      const notification = await createInAppNotification(
+        order.user._id,
+        'payment_status_changed',
+        paymentLabel,
+        `Your TGS order #${orderNumber}: ${paymentMessage}`,
+        order._id,
+        { orderNumber, paymentStatus: order.paymentStatus }
+      );
+      inAppCreated = Boolean(notification);
+    }
     
-    return sent;
+    return sent || inAppCreated;
   } catch (error) {
     console.error(`[orderNotification] Failed to send payment status email:`, error.message);
     return false;
@@ -227,12 +266,13 @@ export const sendOrderStatusNotification = async (orderId, previousOrderStatus) 
     const statusLabel = getStatusLabel(order.orderStatus);
     const statusMessage = order.orderStatus === 'cancelled'
       ? order.cancelReason === 'Payment window expired'
-        ? 'Your payment was not completed within 15 minutes, so the order was cancelled and the reserved stock released.'
+        ? 'Your payment was not completed within 15 minutes, so the order was cancelled.'
         : order.cancelReason === 'Payment initialization failed'
-          ? 'We could not start your payment, so the order was cancelled and the reserved stock released. Please try again.'
+          ? 'We could not start your payment, so the order was cancelled. Please try again.'
           : getStatusMessage(order.orderStatus)
       : getStatusMessage(order.orderStatus);
     let emailSent = false;
+    let inAppCreated = false;
 
     const recipientEmail = order.user?.email || order.shippingAddress?.email;
     const recipientName = order.user?.name || order.shippingAddress?.fullName;
@@ -262,7 +302,7 @@ export const sendOrderStatusNotification = async (orderId, previousOrderStatus) 
         notificationMetadata.cashbackOffer = 'Get up to ₹100 cashback on your next order';
       }
 
-      await createInAppNotification(
+      const notification = await createInAppNotification(
         order.user._id,
         'order_status_changed',
         `Order ${statusLabel}`,
@@ -270,9 +310,10 @@ export const sendOrderStatusNotification = async (orderId, previousOrderStatus) 
         order._id,
         notificationMetadata
       );
+      inAppCreated = Boolean(notification);
     }
     
-    return emailSent;
+    return emailSent || inAppCreated;
   } catch (error) {
     console.error(`[orderNotification] Failed to send order status notification:`, error.message);
     return false;
@@ -285,12 +326,13 @@ export const sendOrderStatusNotification = async (orderId, previousOrderStatus) 
 export const sendTrackingNotification = async (orderId, previousCourierData) => {
   try {
     const order = await Order.findById(orderId).populate('user', 'name email');
-    const recipientEmail = order?.user?.email || order?.shippingAddress?.email;
-    const recipientName = order?.user?.name || order?.shippingAddress?.fullName;
-    if (!order || !recipientEmail) {
-      console.log(`[orderNotification] No order or recipient email found for order ${orderId}`);
+    if (!order) {
+      console.log(`[orderNotification] No order found for order ${orderId}`);
       return false;
     }
+
+    const recipientEmail = order.user?.email || order.shippingAddress?.email;
+    const recipientName = order.user?.name || order.shippingAddress?.fullName;
 
     // Check if any tracking field actually changed
     const trackingFields = ['name', 'trackingId', 'trackingUrl'];
@@ -311,14 +353,36 @@ export const sendTrackingNotification = async (orderId, previousCourierData) => 
       return false;
     }
 
-    const { subject, html } = buildTrackingUpdateEmail(order, recipientName);
-    const sent = await sendEmail({ to: recipientEmail, subject, html });
-    
+    let sent = false;
+    if (recipientEmail) {
+      const { subject, html } = buildTrackingUpdateEmail(order, recipientName);
+      sent = await sendEmail({ to: recipientEmail, subject, html });
+    }
+
     if (sent) {
       console.log(`[orderNotification] Tracking update email sent to ${recipientEmail} for order #${order._id.toString().slice(-8).toUpperCase()}`);
     }
-    
-    return sent;
+
+    let inAppCreated = false;
+    if (order.user?._id) {
+      const orderNumber = order._id.toString().slice(-8).toUpperCase();
+      const notification = await createInAppNotification(
+        order.user._id,
+        'tracking_updated',
+        'Tracking Information Updated',
+        `Tracking details for your TGS order #${orderNumber} are now available.`,
+        order._id,
+        {
+          orderNumber,
+          courierName: currentCourierData.name,
+          trackingId: currentCourierData.trackingId,
+          trackingUrl: currentCourierData.trackingUrl,
+        }
+      );
+      inAppCreated = Boolean(notification);
+    }
+
+    return sent || inAppCreated;
   } catch (error) {
     console.error(`[orderNotification] Failed to send tracking update email:`, error.message);
     return false;

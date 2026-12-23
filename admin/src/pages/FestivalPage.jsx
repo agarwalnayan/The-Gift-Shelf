@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineCalendar, HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
 import { getFestivalsApi, deleteFestivalApi } from '../api/festivalApi.js';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
-import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
 
 const FestivalPage = () => {
@@ -86,7 +85,6 @@ const FestivalPage = () => {
                   <th className="px-6 py-3 text-left font-medium text-ink/70">Name</th>
                   <th className="px-6 py-3 text-left font-medium text-ink/70">Status</th>
                   <th className="px-6 py-3 text-left font-medium text-ink/70">Date Range</th>
-                  <th className="px-6 py-3 text-left font-medium text-ink/70">Countdown</th>
                   <th className="px-6 py-3 text-right font-medium text-ink/70">Actions</th>
                 </tr>
               </thead>
@@ -120,9 +118,6 @@ const FestivalPage = () => {
                         <span>{formatDate(festival.startDate)} - {formatDate(festival.endDate)}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      {festival.countdownDate ? formatDate(festival.countdownDate) : '-'}
-                    </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Link
@@ -152,10 +147,10 @@ const FestivalPage = () => {
       <ConfirmDialog
         isOpen={confirmState.isOpen}
         title="Delete Festival"
-        message={`Are you sure you want to delete "${confirmState.name}"? This action cannot be undone.`}
+        description={`Are you sure you want to delete "${confirmState.name}"? This action cannot be undone.`}
         onConfirm={handleDelete}
         onCancel={() => setConfirmState({ isOpen: false, id: null, name: '' })}
-        isConfirming={isDeleting}
+        isLoading={isDeleting}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   HiOutlineArrowRight,
@@ -6,28 +7,89 @@ import {
   HiOutlineSparkles,
   HiOutlineSpeakerWave,
 } from 'react-icons/hi2';
+import { FaWhatsapp } from 'react-icons/fa';
 import OrderSuccessCelebration from '../components/winter/OrderSuccessCelebration.jsx';
 import { LuxuryGiftShowcaseGraphic } from '../components/winter/FestiveSVGs.jsx';
 import JingleBellBadge from '../components/winter/JingleBellBadge.jsx';
 import AmbienceToggle from '../components/winter/AmbienceToggle.jsx';
 import { useWinterAmbience } from '../context/WinterAmbienceContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getOrderByIdApi } from '../api/orderApi.js';
 
 const OrderSuccessPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams();
+  const { user } = useAuth();
   const { playCelebrationChime } = useWinterAmbience();
 
-  const { orderId: stateOrderId, accountCreated, paymentMethod, total } = location.state || {};
+  const { orderId: stateOrderId, accountCreated, paymentMethod: statePaymentMethod, total: stateTotal, whatsappLink: stateWhatsappLink } = location.state || {};
   const resolvedOrderId = stateOrderId || params.orderId;
+  const [order, setOrder] = useState(null);
+  const [orderLoading, setOrderLoading] = useState(Boolean(resolvedOrderId && user));
+  const [storedWhatsappLink, setStoredWhatsappLink] = useState(() => {
+    if (!resolvedOrderId) return null;
+    try {
+      return sessionStorage.getItem(`tgs_whatsapp_link_${resolvedOrderId}`);
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!resolvedOrderId || !user) {
+      setOrderLoading(false);
+      return;
+    }
+    setOrderLoading(true);
+    getOrderByIdApi(resolvedOrderId)
+      .then(({ data }) => {
+        if (!cancelled) setOrder(data.data.order);
+      })
+      .catch(() => {
+        // Order may belong to another account or be unreachable; fall back
+        // to the neutral state below rather than claiming it is paid.
+      })
+      .finally(() => {
+        if (!cancelled) setOrderLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedOrderId, user]);
+
   const orderNumber = resolvedOrderId ? resolvedOrderId.toString().slice(-8).toUpperCase() : 'CONFIRMED';
 
-  const paymentLabel =
-    paymentMethod === 'whatsapp'
-      ? 'Pending WhatsApp Confirmation'
+  const paymentMethod = statePaymentMethod || order?.paymentMethod || null;
+  const total = order?.totalPrice ?? (typeof stateTotal === 'number' ? stateTotal : null);
+  const whatsappLink = stateWhatsappLink || storedWhatsappLink;
+  const isPaid = order?.paymentStatus === 'paid' || order?.isPaid;
+  const isPendingPayment = order ? order.paymentStatus === 'pending' || order.paymentStatus === 'failed' : false;
+
+  const paymentLabel = order
+    ? isPaid
+      ? 'Paid Securely Online'
+      : order.paymentMethod === 'whatsapp'
+        ? 'Confirm & Pay on WhatsApp'
+        : isPendingPayment
+          ? 'Payment Not Confirmed'
+          : 'Payment Pending'
+    : paymentMethod === 'whatsapp'
+      ? 'Confirm & Pay on WhatsApp'
       : paymentMethod === 'razorpay'
-        ? 'Paid Securely Online'
-        : 'Confirmed';
+        ? 'Payment Confirmed'
+        : 'Processing';
+
+  const orderStatusLabel = order
+    ? order.orderStatus === 'cancelled'
+      ? 'Cancelled'
+      : order.orderStatus === 'pending'
+        ? 'Awaiting Confirmation'
+        : `Order ${order.orderStatus}`
+    : paymentMethod === 'whatsapp'
+      ? 'Awaiting Chat Confirmation'
+      : 'Confirmed';
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#0c241b] via-[#12372a] to-[#561321] px-4 py-12">
@@ -102,11 +164,29 @@ const OrderSuccessPage = () => {
             <div className="flex items-center justify-between">
               <span className="text-[#402820]/65">Order Status</span>
               <span className="rounded-full bg-[#166534]/10 px-3 py-1 text-xs font-semibold text-[#166534]">
-                {paymentMethod === 'whatsapp' ? 'Awaiting Chat Confirmation' : 'Confirmed'}
+                {orderLoading ? 'Checking…' : orderStatusLabel}
               </span>
             </div>
           </div>
         </div>
+
+        {paymentMethod === 'whatsapp' && whatsappLink && (
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-sm font-bold text-[#0b3d20] shadow-lg transition-all hover:-translate-y-0.5"
+          >
+            <FaWhatsapp size={20} />
+            Confirm Your Order on WhatsApp
+          </a>
+        )}
+
+        {isPendingPayment && order?.orderStatus === 'cancelled' && (
+          <div className="mb-6 rounded-2xl border border-[#f3d59b]/40 bg-[#fffaf4]/96 p-5 text-sm text-[#402820]">
+            This order was cancelled because the payment window expired. If money was deducted, contact support with order #{orderNumber} — we will verify and refund it.
+          </div>
+        )}
 
         {accountCreated && (
           <div className="mb-6 rounded-2xl border border-[#166534]/25 bg-[#f2f7f3] p-5">

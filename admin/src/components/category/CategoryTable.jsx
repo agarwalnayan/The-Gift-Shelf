@@ -3,7 +3,6 @@ import {
   HiOutlinePencilSquare,
   HiOutlineTrash,
   HiOutlineArrowUturnLeft,
-  HiOutlineBars3,
   HiOutlineXCircle,
 } from 'react-icons/hi2';
 import Toggle from '../common/Toggle.jsx';
@@ -103,7 +102,7 @@ const CategoryTable = ({
           </button>
         )}
 
-        {category.isDeleted ? (
+        {category.isDeleted && onPermanentDelete ? (
           <button
             onClick={() => onPermanentDelete(category._id)}
             className="p-1.5 text-ink/50 hover:text-red-600 rounded hover:bg-red-50"
@@ -194,7 +193,7 @@ const CategoryTable = ({
               <HiOutlinePencilSquare size={18} />
             </button>
           )}
-          {category.isDeleted ? (
+          {category.isDeleted && onPermanentDelete ? (
             <button
               onClick={() => onPermanentDelete(category._id)}
               className="p-2 text-ink/50 hover:text-red-600 rounded hover:bg-red-50"

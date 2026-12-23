@@ -30,6 +30,10 @@ const baseFilters = {
     isActive: "",
 };
 
+// The backend returns all matching records (no server-side pagination),
+// so pages are sliced client-side.
+const PAGE_SIZE = 20;
+
 const CatalogMastersPage = () => {
     const [masters, setMasters] = useState([]);
     const [page, setPage] = useState(1);
@@ -50,10 +54,7 @@ const CatalogMastersPage = () => {
         setIsLoading(true);
 
         try {
-            const params = {
-                page,
-                limit: 20,
-            };
+            const params = {};
 
             if (filters.search) params.search = filters.search;
             if (filters.type) params.type = filters.type;
@@ -62,7 +63,9 @@ const CatalogMastersPage = () => {
             const { data } = await getCatalogMastersApi(params);
 
             setMasters(data.data.masters);
-            setTotalPages(data.data.totalPages || 1);
+            const nextTotalPages = Math.max(1, Math.ceil(data.data.masters.length / PAGE_SIZE));
+            setTotalPages(nextTotalPages);
+            setPage((prev) => Math.min(prev, nextTotalPages));
         } catch (error) {
             toast.error(
                 error.response?.data?.message ||
@@ -71,7 +74,7 @@ const CatalogMastersPage = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [page, filters]);
+    }, [filters]);
 
     useEffect(() => {
         const debounce = setTimeout(
@@ -441,7 +444,7 @@ const CatalogMastersPage = () => {
                 <>
                     <TableCard
                         columns={masterColumns}
-                        data={masters}
+                        data={masters.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
                         keyExtractor={(master) => master._id}
                         renderRow={renderMasterRow}
                         renderCard={renderMasterCard}

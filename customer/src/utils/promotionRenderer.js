@@ -68,15 +68,6 @@ const getFreeGiftInfo = (promotion) => {
   };
 };
 
-const getFreeShippingInfo = (promotion) => {
-  if (!promotion || promotion.type !== 'free_shipping') return null;
-  const config = promotion.freeShippingConfig;
-  if (!config) return null;
-  return {
-    minOrderValue: config.minOrderValue,
-  };
-};
-
 /**
  * Single-line benefit for product cards and compact UI.
  * Shows only the first actionable benefit — no backend terminology.

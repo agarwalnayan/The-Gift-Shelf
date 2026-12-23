@@ -13,13 +13,11 @@ import {
   HiOutlineChevronRight,
   HiOutlineChevronLeft,
   HiXMark,
-  HiOutlineCube,
   HiOutlineGift,
-  HiOutlineSparkles,
   HiOutlineStar,
+  HiOutlineSparkles,
   HiOutlineChatBubbleLeftRight,
   HiOutlineArchiveBox,
-  HiOutlinePhoto,
   HiOutlineBanknotes,
   HiOutlineTruck,
 } from 'react-icons/hi2';
@@ -43,6 +41,7 @@ const navGroups = [
       { label: 'Homepage', to: '/homepage', icon: HiOutlineMegaphone },
       { label: 'Festivals', to: '/festivals', icon: HiOutlineGift },
       { label: 'Promotions', to: '/promotions', icon: HiOutlineStar },
+      { label: 'Badges', to: '/badges', icon: HiOutlineSparkles },
     ],
   },
   {

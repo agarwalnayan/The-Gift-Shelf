@@ -130,7 +130,11 @@ export const searchUsers = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { users: [] }, 'Search query required'));
   }
 
-  const searchRegex = new RegExp(q, 'i');
+  // Escape user input so it is matched as a literal substring rather than
+  // being interpreted as a regular expression (which could be abused for
+  // catastrophic backtracking).
+  const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const searchRegex = new RegExp(escapedQuery, 'i');
   
   const users = await User.find({
     $or: [

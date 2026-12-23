@@ -11,6 +11,7 @@ import ApiResponse from '../utils/ApiResponse.js';
 export const getDashboardStats = asyncHandler(async (req, res) => {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const activeOrderFilter = { isDeleted: { $ne: true } };
 
   const [
     totalOrders,
@@ -20,33 +21,34 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
     revenueAgg,
     todayAgg,
     pendingOrders,
-    outOfStock,
-    lowStock,
     recentOrders,
   ] = await Promise.all([
-    Order.countDocuments({}),
+    Order.countDocuments(activeOrderFilter),
     Product.countDocuments({ isDeleted: false }),
     User.countDocuments({}),
     Product.countDocuments({ isDeleted: false, publishStatus: 'draft' }),
     Order.aggregate([
-      { $match: { isPaid: true } },
+      { $match: { ...activeOrderFilter, isPaid: true } },
       { $group: { _id: null, total: { $sum: '$totalPrice' } } },
     ]),
     Order.aggregate([
-      { $match: { isPaid: true, createdAt: { $gte: startOfToday } } },
+      { $match: { ...activeOrderFilter, isPaid: true, createdAt: { $gte: startOfToday } } },
       { $group: { _id: null, total: { $sum: '$totalPrice' } } },
     ]),
-    Order.countDocuments({ orderStatus: { $in: ['pending', 'confirmed', 'ndr'] } }),
-    Product.countDocuments({ isDeleted: false, stock: { $lte: 0 } }),
-    Product.countDocuments({
-      isDeleted: false,
-      stock: { $gt: 0 },
-      $expr: { $lte: ['$stock', { $ifNull: ['$lowStockThreshold', 5] }] },
+    Order.countDocuments({
+      ...activeOrderFilter,
+      orderStatus: { $in: ['pending', 'confirmed', 'ndr'] },
     }),
-    Order.find({}).populate('user', 'name email').sort({ createdAt: -1 }).limit(5),
+    Order.find(activeOrderFilter)
+      .populate('user', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(5),
   ]);
 
-  const todayOrdersCount = await Order.countDocuments({ createdAt: { $gte: startOfToday } });
+  const todayOrdersCount = await Order.countDocuments({
+    ...activeOrderFilter,
+    createdAt: { $gte: startOfToday },
+  });
 
   res.status(200).json(
     new ApiResponse(
@@ -60,8 +62,6 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
         todayRevenue: todayAgg[0]?.total || 0,
         todayOrders: todayOrdersCount,
         pendingOrders,
-        outOfStockCount: outOfStock,
-        lowStockCount: lowStock,
         recentOrders,
       },
       'Dashboard stats fetched successfully'

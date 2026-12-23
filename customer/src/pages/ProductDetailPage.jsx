@@ -13,6 +13,7 @@ import PromotionCard from '../components/product/PromotionCard.jsx';
 import BadgeChip from '../components/product/BadgeChip.jsx';
 import CrossSellProducts from '../components/cart/CrossSellProducts.jsx';
 import PersonalizationPreview from '../components/product/PersonalizationPreview.jsx';
+import DeliveryPincodeChecker from '../components/product/DeliveryPincodeChecker.jsx';
 import { renderProductCardBenefit } from '../utils/promotionRenderer.js';
 import { trackEcommerceEvent } from '../services/analytics.js';
 
@@ -97,7 +98,6 @@ const ProductDetailPage = () => {
   const basePrice = product?.finalPrice ?? product?.price ?? 0;
   const displayPrice = activeVariant?.price ?? basePrice;
   const hasDiscount = (product?.discountPrice > 0 && product?.discountPrice < (product?.price ?? Infinity) && !activeVariant?.price);
-  const effectiveStock = activeVariant?.stock ?? product?.stock ?? 0;
 
   // Get highest priority promotion and badge
   const topPromotion = (product?.promotions || [])
@@ -257,7 +257,7 @@ const ProductDetailPage = () => {
     }
   };
 
-  const isWishlisted = (user?.wishlist || []).some(
+  const isWishlisted = Boolean(product) && (user?.wishlist || []).some(
     (id) => (typeof id === 'string' ? id : id?.toString()) === product._id
   );
 
@@ -288,7 +288,7 @@ const ProductDetailPage = () => {
   // Structured description sections built only from data already present on the product.
   const specRows = [
     product.category?.name && { label: 'Category', value: product.category.name },
-    { label: 'Availability', value: (product?.stock ?? 0) > 0 ? 'In stock' : 'Out of stock' },
+    { label: 'Availability', value: 'Available to order' },
     variants.length > 0 && { label: 'Options available', value: `${variants.length}` },
   ].filter(Boolean);
 
@@ -344,14 +344,13 @@ const ProductDetailPage = () => {
     },
     {
       key: 'returns',
-      title: 'Return Policy',
+      title: 'Replacement Policy',
       content: (
         <div className="space-y-2">
-          <p>We want you to love your gift. Unpersonalized items in original condition can be returned within 7 days of delivery.</p>
-          {customizationOptions.length > 0 && (
-            <p>Because personalized items are made specifically for you, they can only be returned if they arrive damaged or defective.</p>
-          )}
-          <p>Reach out to our support team to start a return or exchange.</p>
+          <p>We do not accept returns. A replacement is available only for a manufacturing defect, damage, or an incorrect item.</p>
+          <p>Contact us within 24 hours of delivery and share a complete 360-degree uncut opening video, starting before the package is opened and clearly showing the product.</p>
+          <p>The uncut opening video is mandatory. Claims submitted without it are not eligible for replacement.</p>
+          <p>Contact our support team to request a replacement claim review.</p>
         </div>
       ),
     },
@@ -445,16 +444,6 @@ const ProductDetailPage = () => {
             {/* Promotion Card */}
             {topPromotion && <PromotionCard promotion={topPromotion} cartQuantity={totalCartQuantity} />}
           </div>
-
-          {effectiveStock === 0 ? (
-            <span className="inline-flex w-fit items-center rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-600">
-              Out of stock
-            </span>
-          ) : effectiveStock <= 5 ? (
-            <span className="inline-flex w-fit items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
-              Only {effectiveStock} left in stock
-            </span>
-          ) : null}
 
           {/* Variant selector */}
           {variants.length > 0 && (
@@ -671,7 +660,7 @@ const ProductDetailPage = () => {
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-charcoal/60">
               <span className="inline-flex items-center gap-1.5">
                 <HiOutlineTruck size={15} className="shrink-0 text-primary-600" />
-                Delivers in 4–7 days
+                {customizationOptions.length > 0 ? 'Personalized · 6–9 day estimate' : 'Delivers in 4–7 days'}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <HiOutlineGiftTop size={15} className="shrink-0 text-primary-600" />
@@ -679,9 +668,13 @@ const ProductDetailPage = () => {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <HiOutlineArrowUturnLeft size={15} className="shrink-0 text-primary-600" />
-                {customizationOptions.length > 0 ? 'Made to order · quality guaranteed' : 'Easy 7-day returns'}
+                {customizationOptions.length > 0 ? 'Made to order · quality guaranteed' : 'Replacement support for eligible defects'}
               </span>
             </div>
+
+          <div className="mt-4">
+            <DeliveryPincodeChecker personalized={customizationOptions.length > 0} />
+          </div>
 
           <div className="sticky bottom-0 left-0 right-0 z-20 -mx-4 mt-4 flex flex-row items-center gap-4 border-t border-charcoal/10 bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.15)] backdrop-blur-md sm:static sm:mx-0 sm:mt-4 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
             <div className="flex h-12 items-center gap-2 rounded-full border border-charcoal/20 bg-white px-1 shadow-sm">
@@ -704,8 +697,8 @@ const ProductDetailPage = () => {
               </button>
             </div>
 
-            <Button onClick={handleAddToCart} isLoading={isAdding} disabled={effectiveStock === 0} className="h-12 flex-1 sm:flex-none">
-              {effectiveStock === 0 ? 'Out of Stock' : `Add to Cart · ₹${(estimatedUnitPrice * quantity).toFixed(2)}`}
+            <Button onClick={handleAddToCart} isLoading={isAdding} className="h-12 flex-1 sm:flex-none">
+              {`Add to Cart · ₹${(estimatedUnitPrice * quantity).toFixed(2)}`}
             </Button>
 
             {/* Promotion text below Add to Cart */}

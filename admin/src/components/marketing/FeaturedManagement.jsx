@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   getFeaturedItemsApi,
-  updateFeaturedItemApi,
   updateFeaturedItemStatusApi,
   reorderFeaturedItemsApi,
 } from '../../api/marketingApi.js';
@@ -103,6 +102,8 @@ const FeaturedManagement = ({ type }) => {
           onToggleActive={handleToggleStatus}
           onReorder={handleReorder}
           emptyLabel={`No featured ${type}s yet`}
+          activeField="showOnHomepage"
+          activeLabel="On Homepage"
         />
       )}
 

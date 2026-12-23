@@ -215,10 +215,7 @@ const CouponManager = () => {
                                         {coupon.expiresAt && ` · Expires ${new Date(coupon.expiresAt).toLocaleDateString()}`}
                                     </p>
                                     <div className="mt-2 flex items-center gap-4 text-xs text-ink/60">
-                                        <span>Uses: {coupon.usageCount || 0}</span>
-                                        {coupon.totalDiscountGiven !== undefined && (
-                                            <span>Total Discount: ₹{coupon.totalDiscountGiven.toFixed(2)}</span>
-                                        )}
+                                        <span>Uses: {coupon.usedCount || 0}</span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4">

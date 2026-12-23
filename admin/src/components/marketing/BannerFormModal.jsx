@@ -4,6 +4,7 @@ import { HiOutlineXMark } from 'react-icons/hi2';
 import Input from '../common/Input.jsx';
 import Button from '../common/Button.jsx';
 import Toggle from '../common/Toggle.jsx';
+import { toDateInputIST } from '../../utils/dateUtils.js';
 
 const defaultValues = {
   title: '',
@@ -16,7 +17,7 @@ const defaultValues = {
   endDate: '',
 };
 
-const toDateInput = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
+const toDateInput = (value) => toDateInputIST(value);
 
 // Handles both the Hero Slider ("hero") and Promotional Banner ("promo")
 // entities via the `bannerType` prop, avoiding two near-identical modals.

@@ -2,7 +2,7 @@ import axiosInstance from './axiosInstance.js';
 
 export const getCouponsApi = () => axiosInstance.get('/coupons');
 
-export const getActiveCouponsApi = () => axiosInstance.get('/coupons?active=true');
+export const getActiveCouponsApi = () => axiosInstance.get('/coupons', { params: { active: true } });
 
 export const createCouponApi = (payload) => axiosInstance.post('/coupons', payload);
 

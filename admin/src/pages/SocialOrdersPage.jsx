@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { HiOutlineTrash, HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineClipboard } from 'react-icons/hi2';
+import { HiOutlineTrash, HiOutlineMagnifyingGlass, HiOutlinePlus } from 'react-icons/hi2';
 import { getOrderRequestsApi, cancelOrderRequestApi } from '../api/orderRequestApi.js';
 import Loader from '../components/common/Loader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
@@ -109,15 +109,6 @@ const SocialOrdersPage = () => {
     }
   };
 
-  const copyCompletionLink = async (completionUrl) => {
-    try {
-      await navigator.clipboard.writeText(completionUrl);
-      toast.success('Link copied to clipboard');
-    } catch {
-      toast.error('Unable to copy link. Please copy it manually.');
-    }
-  };
-
   const groupedRequests = useMemo(() => groupOrdersByDate(filteredRequests), [filteredRequests]);
 
   const requestColumns = [
@@ -149,13 +140,6 @@ const SocialOrdersPage = () => {
       <div className="flex items-center gap-2">
         {request.status === 'pending' && (
           <>
-            <button
-              onClick={() => copyCompletionLink(request.completionUrl)}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink/40 transition-colors hover:bg-primary-50 hover:text-primary-600"
-              aria-label="Copy completion link"
-            >
-              <HiOutlineClipboard size={16} />
-            </button>
             <button
               onClick={() => setRequestPendingCancel(request)}
               className="flex h-8 w-8 items-center justify-center rounded-full text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
@@ -206,13 +190,6 @@ const SocialOrdersPage = () => {
 
       {request.status === 'pending' && (
         <div className="flex items-center gap-2 pt-2 border-t border-ink/10">
-          <button
-            onClick={() => copyCompletionLink(request.completionUrl)}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
-          >
-            <HiOutlineClipboard size={16} />
-            Copy Link
-          </button>
           <button
             onClick={() => setRequestPendingCancel(request)}
             className="p-2 text-ink/40 hover:text-red-600 rounded hover:bg-red-50"

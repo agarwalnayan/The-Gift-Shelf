@@ -8,7 +8,6 @@ import {
   HiOutlinePlus,
   HiOutlineExclamationTriangle,
   HiOutlineClock,
-  HiOutlineCube,
   HiOutlineTruck,
 } from 'react-icons/hi2';
 import { getDashboardStatsApi } from '../api/statsApi.js';
@@ -50,8 +49,6 @@ const QuickLink = ({ to, label, icon: Icon }) => (
 const DashboardPage = () => {
   const [stats, setStats] = useState(null);
   const [draftCount, setDraftCount] = useState(0);
-  const [lowStockCount, setLowStockCount] = useState(0);
-  const [outOfStockCount, setOutOfStockCount] = useState(0);
   const [recentOrders, setRecentOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -72,8 +69,6 @@ const DashboardPage = () => {
           pendingOrders: s.pendingOrders,
         });
         setDraftCount(s.draftProducts);
-        setLowStockCount(s.lowStockCount);
-        setOutOfStockCount(s.outOfStockCount);
         setRecentOrders(s.recentOrders || []);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load dashboard stats');
@@ -115,7 +110,6 @@ const DashboardPage = () => {
         <StatCard label="Today's Orders" value={stats.todayOrders} icon={HiOutlineClipboardDocumentList} color="primary" />
         <StatCard label="Today's Revenue" value={`₹${stats.todayRevenue.toFixed(2)}`} icon={HiOutlineCurrencyRupee} color="green" />
         <StatCard label="Pending Orders" value={stats.pendingOrders} icon={HiOutlineClock} color="amber" />
-        <StatCard label="Low Stock" value={lowStockCount} icon={HiOutlineCube} color="red" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -124,30 +118,6 @@ const DashboardPage = () => {
         <StatCard label="Total Users" value={stats.totalUsers} icon={HiOutlineUsers} color="primary" />
         <StatCard label="Total Revenue" value={`₹${stats.revenue.toFixed(2)}`} icon={HiOutlineCurrencyRupee} color="green" />
       </div>
-
-      {outOfStockCount > 0 && (
-        <div className="card flex items-center gap-3 !bg-red-50 text-red-800">
-          <HiOutlineExclamationTriangle size={18} />
-          <p className="text-sm">
-            {outOfStockCount} product{outOfStockCount === 1 ? ' is' : 's are'} out of stock.{' '}
-            <Link to="/products?stock=0" className="font-medium underline">
-              View out of stock
-            </Link>
-          </p>
-        </div>
-      )}
-
-      {lowStockCount > 0 && (
-        <div className="card flex items-center gap-3 !bg-amber-50 text-amber-800">
-          <HiOutlineExclamationTriangle size={18} />
-          <p className="text-sm">
-            {lowStockCount} product{lowStockCount === 1 ? ' has' : 's have'} low stock (≤10 units).{' '}
-            <Link to="/products?stock=low" className="font-medium underline">
-              View low stock
-            </Link>
-          </p>
-        </div>
-      )}
 
       {draftCount > 0 && (
         <div className="card flex items-center gap-3 !bg-amber-50 text-amber-800">

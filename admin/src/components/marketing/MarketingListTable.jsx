@@ -8,7 +8,7 @@ import Toggle from '../common/Toggle.jsx';
  * Mirrors the drag/drop + toggle/edit/delete pattern from CategoryTable so
  * the admin UX stays consistent, without duplicating that table 4x.
  */
-const MarketingListTable = ({ items, titleKey = 'title', onReorder, onToggleActive, onEdit, onDelete, emptyLabel }) => {
+const MarketingListTable = ({ items, titleKey = 'title', onReorder, onToggleActive, onEdit, onDelete, emptyLabel, activeField = 'isActive', activeLabel = 'Active' }) => {
   const [dragIndex, setDragIndex] = useState(null);
 
   const handleDrop = (dropIndex) => {
@@ -31,7 +31,7 @@ const MarketingListTable = ({ items, titleKey = 'title', onReorder, onToggleActi
           <tr>
             <th className="w-8"></th>
             <th>Item</th>
-            <th>Active</th>
+            <th>{activeLabel}</th>
             <th>Order</th>
             <th></th>
           </tr>
@@ -62,29 +62,33 @@ const MarketingListTable = ({ items, titleKey = 'title', onReorder, onToggleActi
               </td>
               <td>
                 <Toggle
-                  checked={item.isActive}
+                  checked={item[activeField]}
                   onChange={(value) => onToggleActive(item._id, value)}
                 />
               </td>
               <td>{item.displayOrder}</td>
               <td>
                 <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => onEdit(item)}
-                    className="text-ink/50 hover:text-primary-600"
-                    aria-label="Edit"
-                    title="Edit"
-                  >
-                    <HiOutlinePencilSquare size={18} />
-                  </button>
-                  <button
-                    onClick={() => onDelete(item._id)}
-                    className="text-ink/50 hover:text-red-600"
-                    aria-label="Delete"
-                    title="Delete"
-                  >
-                    <HiOutlineTrash size={18} />
-                  </button>
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(item)}
+                      className="text-ink/50 hover:text-primary-600"
+                      aria-label="Edit"
+                      title="Edit"
+                    >
+                      <HiOutlinePencilSquare size={18} />
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      onClick={() => onDelete(item._id)}
+                      className="text-ink/50 hover:text-red-600"
+                      aria-label="Delete"
+                      title="Delete"
+                    >
+                      <HiOutlineTrash size={18} />
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>

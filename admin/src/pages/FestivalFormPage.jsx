@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form'; import toast from 'react-hot-toast';
 import { HiOutlineArrowLeft } from 'react-icons/hi2';
-import { getFestivalByIdApi, createFestivalApi, updateFestivalApi, getFestivalsApi } from '../api/festivalApi.js';
+import { getFestivalByIdApi, createFestivalApi, updateFestivalApi } from '../api/festivalApi.js';
 import { getProductsApi } from '../api/productApi.js';
 import {
   getBudgetCollectionsApi,
@@ -390,9 +390,16 @@ const FestivalFormPage = () => {
                       const currentSections = form.getValues('featuredSections') || [];
                       const newSections = currentSections.filter((_, i) => i !== index);
                       form.setValue('featuredSections', newSections);
+                      // Reindex pending images so files stay attached to the
+                      // right section after the delete (keys above the removed
+                      // index shift down by one).
                       setFeaturedSectionFiles((prev) => {
-                        const updated = { ...prev };
-                        delete updated[index];
+                        const updated = {};
+                        Object.entries(prev).forEach(([key, file]) => {
+                          const keyIndex = Number(key);
+                          if (keyIndex === index) return;
+                          updated[keyIndex > index ? keyIndex - 1 : keyIndex] = file;
+                        });
                         return updated;
                       });
                     }}

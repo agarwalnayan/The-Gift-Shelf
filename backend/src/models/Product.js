@@ -67,7 +67,6 @@ const variantSchema = new mongoose.Schema(
       },
     },
     price: { type: Number, min: 0, default: null },
-    stock: { type: Number, min: 0, default: 0 },
     images: { type: [imageSchema], default: [] },
     isActive: { type: Boolean, default: true },
   },
@@ -173,17 +172,6 @@ const productSchema = new mongoose.Schema(
       min: 0,
       default: 0,
       select: false,
-    },
-    stock: {
-      type: Number,
-      required: true,
-      min: 0,
-      default: 0,
-    },
-    lowStockThreshold: {
-      type: Number,
-      min: 0,
-      default: 5,
     },
     images: {
       type: [imageSchema],
@@ -306,12 +294,6 @@ productSchema.pre('save', function (next) {
 
 productSchema.virtual('finalPrice').get(function () {
   return this.discountPrice > 0 ? this.discountPrice : this.price;
-});
-
-productSchema.virtual('stockStatus').get(function () {
-  if (this.stock <= 0) return 'out_of_stock';
-  if (this.stock <= (this.lowStockThreshold ?? 5)) return 'low_stock';
-  return 'in_stock';
 });
 
 productSchema.virtual('primaryImage').get(function () {

@@ -7,7 +7,6 @@ import {
   updatePromotionStatusApi,
   deletePromotionApi,
 } from '../api/promotionApi.js';
-import Loader from '../components/common/Loader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import { TableSkeleton } from '../components/common/Skeleton.jsx';
@@ -135,13 +134,19 @@ const PromotionsPage = () => {
             type="text"
             placeholder="Search promotions..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setSearchQuery(e.target.value);
+            }}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setStatusFilter(e.target.value);
+          }}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         >
           <option value="">All Status</option>
@@ -153,7 +158,10 @@ const PromotionsPage = () => {
         </select>
         <select
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setTypeFilter(e.target.value);
+          }}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         >
           <option value="">All Types</option>
@@ -214,11 +222,18 @@ const PromotionsPage = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${STATUS_COLORS[promotion.status] || STATUS_COLORS.draft}`}
+                      <select
+                        value={promotion.status}
+                        onChange={(e) => handleStatusChange(promotion._id, e.target.value)}
+                        className={`cursor-pointer rounded-full px-2 py-1 text-xs font-semibold border-0 focus:ring-2 focus:ring-primary-500 ${STATUS_COLORS[promotion.status] || STATUS_COLORS.draft}`}
+                        aria-label={`Status for ${promotion.name}`}
                       >
-                        {promotion.status.charAt(0).toUpperCase() + promotion.status.slice(1)}
-                      </span>
+                        {['draft', 'scheduled', 'active', 'archived'].map((status) => (
+                          <option key={status} value={status}>
+                            {status.charAt(0).toUpperCase() + status.slice(1)}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">
@@ -282,11 +297,11 @@ const PromotionsPage = () => {
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={confirmState.isOpen}
-        onClose={() => setConfirmState({ isOpen: false, promotionId: null, action: null })}
+        onCancel={() => setConfirmState({ isOpen: false, promotionId: null, action: null })}
         onConfirm={handleDelete}
-        isConfirming={isConfirming}
+        isLoading={isConfirming}
         title="Delete Promotion"
-        message="Are you sure you want to delete this promotion? This action cannot be undone."
+        description="Are you sure you want to delete this promotion? This action cannot be undone."
       />
     </div>
   );

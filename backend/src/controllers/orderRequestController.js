@@ -2,14 +2,14 @@ import crypto from 'crypto';
 import OrderRequest from '../models/OrderRequest.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
-import SiteSettings from '../models/SiteSettings.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { env } from '../config/env.js';
 import { notifyOrderUpdate } from '../services/orderNotificationService.js';
-import { createOrderWithStock } from '../services/inventoryReservationService.js';
-import { validateCustomization } from '../utils/customizationValidation.js';
+import { createOrderRecord } from '../services/orderLifecycleService.js';
+import { validateCustomizationSelections } from '../utils/validateCustomizations.js';
+import { getPagination } from '../utils/pagination.js';
 
 const TOKEN_EXPIRY_DAYS = 7;
 const TOKEN_EXPIRY_MS = TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
@@ -27,7 +27,7 @@ const generateSecureToken = () => {
 export const createOrderRequest = asyncHandler(async (req, res) => {
   const { source, items, agreedPrice, discount, internalNotes } = req.body;
 
-  // Validate products and variants exist and have sufficient stock
+  // Validate products and variants exist
   // Also validate prices server-side to prevent frontend manipulation
   const validatedItems = [];
   for (const item of items) {
@@ -36,7 +36,6 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
       throw new ApiError(400, `Product ${item.name} is no longer available`);
     }
 
-    let availableStock = product.stock;
     let cataloguePrice = product.price;
     
     if (item.variantSku) {
@@ -44,15 +43,7 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
       if (!variant) {
         throw new ApiError(400, `Variant for ${item.name} is no longer available`);
       }
-      if (variant.stock < item.quantity) {
-        throw new ApiError(400, `Insufficient stock for ${item.name} variant`);
-      }
-      availableStock = variant.stock;
       cataloguePrice = variant.price ?? product.price;
-    } else {
-      if (product.stock < item.quantity) {
-        throw new ApiError(400, `Insufficient stock for ${item.name}`);
-      }
     }
 
     // Server-side price validation: ensure the price matches catalogue price
@@ -61,11 +52,24 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
       console.warn(`[Social Order] Price mismatch for ${product.name}: frontend sent ${item.price}, catalogue price is ${cataloguePrice}`);
     }
 
+    // Never trust client-supplied customization labels/prices: validate the
+    // selections against the product's configuration and resolve prices on
+    // the server.
+    const { customizations, additionalPrice } = validateCustomizationSelections(
+      product,
+      item.customizations || []
+    );
+
     validatedItems.push({
-      ...item,
+      product: product._id,
+      name: product.name,
       price: cataloguePrice, // Use server-authoritative price
       costPrice: product.costPrice || 0,
+      quantity: item.quantity,
+      variantSku: item.variantSku || null,
       image: product.images?.[0]?.url || '', // Ensure image is set
+      customizations,
+      customizationPrice: additionalPrice,
     });
   }
 
@@ -96,9 +100,9 @@ export const createOrderRequest = asyncHandler(async (req, res) => {
 
 // Admin: List OrderRequests
 export const getOrderRequests = asyncHandler(async (req, res) => {
-  const { status, page = 1, limit = 20 } = req.query;
+  const { status } = req.query;
+  const { page, limit, skip } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const filter = status ? { status } : {};
-  const skip = (Number(page) - 1) * Number(limit);
 
   const [orderRequests, total] = await Promise.all([
     OrderRequest.find(filter)
@@ -106,12 +110,12 @@ export const getOrderRequests = asyncHandler(async (req, res) => {
       .populate('completedOrder', '_id orderStatus totalPrice')
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit)),
+      .limit(limit),
     OrderRequest.countDocuments(filter),
   ]);
 
   res.status(200).json(
-    new ApiResponse(200, { orderRequests, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) }, 'Order requests fetched successfully')
+    new ApiResponse(200, { orderRequests, total, page, totalPages: Math.ceil(total / limit) }, 'Order requests fetched successfully')
   );
 });
 
@@ -152,7 +156,7 @@ export const getPublicOrderRequest = asyncHandler(async (req, res) => {
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
   const orderRequest = await OrderRequest.findOne({ token: hashedToken })
-    .populate('items.product', 'name images price discountPrice stock variants customizationOptions');
+    .populate('items.product', 'name images price discountPrice variants customizationOptions');
 
   if (!orderRequest) {
     throw new ApiError(404, 'Invalid or expired order request link');
@@ -210,7 +214,7 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'This order request has expired');
   }
 
-  // Validate products and stock again
+  // Validate products again
   for (const item of orderRequest.items) {
     const product = await Product.findById(item.product);
     if (!product || !product.isActive || product.isDeleted) {
@@ -222,71 +226,69 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
       if (!variant) {
         throw new ApiError(400, `Variant for ${item.name} is no longer available`);
       }
-      if (variant.stock < item.quantity) {
-        throw new ApiError(400, `Insufficient stock for ${item.name} variant`);
-      }
-    } else if (product.stock < item.quantity) {
-      throw new ApiError(400, `Insufficient stock for ${item.name}`);
     }
   }
 
-    // Use the Admin's agreed price directly - no server recalculation
-    // The Admin has already agreed on the price with the customer
-    const agreedPrice = orderRequest.agreedPrice;
-    const discount = orderRequest.discount || 0;
-
-    // Validate and apply customer-edited customizations if provided
+    // Validate and apply customer-edited customizations if provided, resolving
+    // labels and prices server-side from the product configuration.
     let finalOrderItems = orderRequest.items;
-    if (updatedCustomizations && updatedCustomizations.length > 0) {
-      // Validate each submitted customization
+    if (Array.isArray(updatedCustomizations) && updatedCustomizations.length > 0) {
       for (const submittedCustomization of updatedCustomizations) {
-        // Validate itemIndex is within bounds
         const { itemIndex } = submittedCustomization;
         if (typeof itemIndex !== 'number' || itemIndex < 0 || itemIndex >= orderRequest.items.length) {
           throw new ApiError(400, `Invalid item index: ${itemIndex}`);
         }
-
-        const item = orderRequest.items[itemIndex];
-        
-        if (!item) {
-          throw new ApiError(400, `Item not found at index ${itemIndex}`);
-        }
-
-        const product = await Product.findById(item.product);
-        if (!product) {
-          throw new ApiError(400, 'Product not found');
-        }
-
-        // Validate using utility
-        const validatedCustomization = validateCustomization(product, submittedCustomization);
-        // Ensure we store the properly validated one by modifying the array element
-        Object.assign(submittedCustomization, validatedCustomization);
       }
 
-      // Apply validated customizations by itemIndex
-      finalOrderItems = orderRequest.items.map((item, index) => {
-        const itemCustomizations = updatedCustomizations.filter(c => c.itemIndex === index);
-        if (itemCustomizations.length > 0) {
+      finalOrderItems = await Promise.all(
+        orderRequest.items.map(async (item, index) => {
+          const edits = updatedCustomizations.filter((c) => c.itemIndex === index);
+          if (edits.length === 0) return item;
+
+          const product = await Product.findById(item.product);
+          if (!product) {
+            throw new ApiError(400, 'Product not found');
+          }
+
+          // Merge existing selections with customer edits by option key.
+          const merged = new Map(
+            (item.customizations || []).map((c) => [c.key, { key: c.key, value: c.value }])
+          );
+          edits.forEach((edit) => {
+            if (!edit.key) throw new ApiError(400, 'A customization key is required');
+            merged.set(edit.key, { key: edit.key, value: edit.value });
+          });
+
+          const { customizations, additionalPrice } = validateCustomizationSelections(
+            product,
+            [...merged.values()]
+          );
+
           return {
-            ...item,
-            customizations: itemCustomizations,
+            ...item.toObject(),
+            customizations,
+            customizationPrice: additionalPrice,
           };
-        }
-        return item;
-      });
+        })
+      );
     }
 
-    // Calculate items price for record-keeping only
+    // Calculate totals for record-keeping; keep the order arithmetic
+    // internally consistent (itemsPrice - discountPrice + shippingPrice === totalPrice).
     const itemsPrice = finalOrderItems.reduce(
-      (sum, item) => sum + (item.price + item.customizationPrice) * item.quantity,
+      (sum, item) => sum + ((item.price || 0) + (item.customizationPrice || 0)) * item.quantity,
       0
     );
 
-    const settings = await SiteSettings.getSingleton();
-    const { freeShippingThreshold, shippingCharge } = settings.commerce;
-
-    const discountedSubtotal = itemsPrice - discount;
-    const shippingPrice = discountedSubtotal >= freeShippingThreshold ? 0 : shippingCharge;
+    const agreedPrice = orderRequest.agreedPrice;
+    let discountPrice = Math.min(itemsPrice, Math.max(0, orderRequest.discount || 0));
+    let shippingPrice = 0;
+    const netAfterDiscount = itemsPrice - discountPrice;
+    if (agreedPrice >= netAfterDiscount) {
+      shippingPrice = Number((agreedPrice - netAfterDiscount).toFixed(2));
+    } else {
+      discountPrice = Number(Math.max(0, itemsPrice - agreedPrice).toFixed(2));
+    }
 
     const shippingAddress = {
       fullName,
@@ -317,7 +319,7 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
     }
 
     try {
-      const order = await createOrderWithStock({
+      const order = await createOrderRecord({
         user: user?._id, // null for guest orders
         orderItems: finalOrderItems,
         shippingAddress,
@@ -327,7 +329,7 @@ export const completeOrderRequest = asyncHandler(async (req, res) => {
         orderNotes: orderNotes || '',
         itemsPrice,
         shippingPrice,
-        discountPrice: discount,
+        discountPrice,
         whatsappCharge: 0,
         taxPrice: 0,
         totalPrice: agreedPrice,

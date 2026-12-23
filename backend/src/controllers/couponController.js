@@ -31,13 +31,29 @@ export const validateCouponForSubtotal = async (code, subtotal) => {
 
 /**
  * Atomically increments the coupon usedCount after a confirmed order.
- * Safe to call multiple times — the increment is only applied when usedCount < usageLimit (or unlimited).
+ * When `enforceLimit` is true the update only succeeds while the coupon is
+ * below its usage limit (or unlimited), preventing two concurrent orders from
+ * both claiming the last use. Returns false when the limit was reached.
  */
-export const incrementCouponUsage = async (couponCode) => {
+export const incrementCouponUsage = async (couponCode, { enforceLimit = false } = {}) => {
+    if (!couponCode) return true;
+    const filter = { code: couponCode.toUpperCase() };
+    if (enforceLimit) {
+        filter.$or = [
+            { usageLimit: null },
+            { $expr: { $lt: ['$usedCount', '$usageLimit'] } },
+        ];
+    }
+    const updated = await Coupon.findOneAndUpdate(filter, { $inc: { usedCount: 1 } }, { new: true });
+    return Boolean(updated);
+};
+
+/** Releases a previously counted coupon use (e.g. when an order is cancelled). */
+export const decrementCouponUsage = async (couponCode) => {
     if (!couponCode) return;
-    await Coupon.findOneAndUpdate(
-        { code: couponCode.toUpperCase() },
-        { $inc: { usedCount: 1 } }
+    await Coupon.updateOne(
+        { code: couponCode.toUpperCase(), usedCount: { $gt: 0 } },
+        { $inc: { usedCount: -1 } }
     );
 };
 

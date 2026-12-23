@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   HiOutlineCheck,
   HiOutlineChevronRight,
@@ -37,6 +38,7 @@ const ManagementOverview = ({ settings, onRefresh }) => {
       setActiveFestival(data.data.festival);
     } catch (error) {
       console.error('Failed to load festival:', error);
+      toast.error('Failed to load active festival');
     }
   };
 
@@ -54,9 +56,12 @@ const ManagementOverview = ({ settings, onRefresh }) => {
       await updateSiteSettingsApi({ homepageConfig: newConfig });
       setLocalSettings(prev => ({ ...prev, homepageConfig: newConfig }));
       setSavedSection(sectionKey);
+      // Clear the "Saved" badge shortly after so it doesn't linger forever
+      setTimeout(() => setSavedSection(null), 2000);
       onRefresh?.();
     } catch (error) {
       console.error('Failed to update settings:', error);
+      toast.error(error.response?.data?.message || 'Failed to update settings');
     } finally {
       setIsSaving(false);
     }

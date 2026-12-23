@@ -18,7 +18,7 @@ class PincodeService {
    * @param {string} pincode - 6-digit Indian PIN code
    * @returns {Promise<Object>} Location information
    */
-  async lookupPincode(pincode) {
+  async lookupPincode(pincode, options = {}) {
     // Validate PIN code format
     if (!pincode || !/^\d{6}$/.test(pincode)) {
       throw new Error('Invalid PIN code format. Must be 6 digits.');
@@ -28,7 +28,7 @@ class PincodeService {
     const cacheKey = pincode;
     const cached = this.cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < this.cacheTimeout) {
-      return cached.data;
+      return this.withDelivery(cached.data, options);
     }
 
     try {
@@ -47,7 +47,7 @@ class PincodeService {
       const postOffice = response.data[0].PostOffice?.[0];
       if (!postOffice) {
         throw new Error('No location data found for this PIN code');
-      }xxx
+      }
 
       const locationData = {
         pincode: pincode,
@@ -65,13 +65,13 @@ class PincodeService {
         timestamp: Date.now()
       });
 
-      return locationData;
+      return this.withDelivery(locationData, options);
 
     } catch (error) {
       if (error.code === 'ECONNABORTED') {
         throw new Error('PIN code lookup timeout. Please try again.');
       }
-      
+
       if (error.response) {
         throw new Error('PIN code service unavailable. Please enter city and state manually.');
       }
@@ -84,6 +84,38 @@ class PincodeService {
       // Generic error for API failures
       throw new Error('Unable to lookup PIN code. Please enter city and state manually.');
     }
+  }
+
+  withDelivery(locationData, options = {}) {
+    const personalized = options.personalized === true;
+    const deliveryDays = personalized
+      ? { minDays: 6, maxDays: 9 }
+      : { minDays: 4, maxDays: 7 };
+
+    return {
+      ...locationData,
+      delivery: {
+        serviceable: true,
+        ...deliveryDays,
+        personalized,
+        estimatedFrom: this.getBusinessDate(deliveryDays.minDays),
+        estimatedTo: this.getBusinessDate(deliveryDays.maxDays),
+      },
+    };
+  }
+
+  getBusinessDate(days) {
+    const date = new Date();
+    let remaining = days;
+
+    while (remaining > 0) {
+      date.setDate(date.getDate() + 1);
+      if (date.getDay() !== 0 && date.getDay() !== 6) {
+        remaining -= 1;
+      }
+    }
+
+    return date.toISOString();
   }
 
   /**

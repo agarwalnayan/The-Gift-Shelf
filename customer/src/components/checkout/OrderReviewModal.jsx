@@ -1,18 +1,51 @@
-import { HiOutlineXMark, HiOutlineShieldCheck, HiOutlineTruck, HiOutlineGiftTop } from 'react-icons/hi2';
+import { useEffect } from 'react';
+import { HiOutlineXMark, HiOutlineShieldCheck, HiOutlineTruck } from 'react-icons/hi2';
 import CustomizationValue from '../common/CustomizationValue.jsx';
 
-const OrderReviewModal = ({ isOpen, onClose, onConfirm, addresses, selectedAddressId, items, paymentMethod, giftMessage, orderNotes, shipping, total, isPlacingOrder }) => {
+const OrderReviewModal = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  addresses,
+  selectedAddressId,
+  items,
+  paymentMethod,
+  giftMessage,
+  orderNotes,
+  shipping = 0,
+  discount = 0,
+  promotionDiscount = 0,
+  total,
+  isPlacingOrder,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !isPlacingOrder) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isPlacingOrder, onClose]);
+
   if (!isOpen) return null;
 
   const address = addresses.find((a) => a._id === selectedAddressId);
   const itemsPrice = items.reduce((sum, item) => sum + (item.priceAtAddition + (item.customizationPrice || 0)) * item.quantity, 0);
+  const totalDiscount = Math.max(0, (discount || 0) + (promotionDiscount || 0));
+  const shippingValue = typeof shipping === 'number' && Number.isFinite(shipping) ? shipping : 0;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/50 p-4 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="order-review-title"
+    >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-charcoal/10 bg-white px-6 py-4">
-          <h3 className="font-display text-lg font-semibold text-charcoal">Review Your Order</h3>
+          <h3 id="order-review-title" className="font-display text-lg font-semibold text-charcoal">Review Your Order</h3>
           <button
+            type="button"
             onClick={onClose}
             disabled={isPlacingOrder}
             className="flex h-8 w-8 items-center justify-center rounded-full text-charcoal/50 transition-colors hover:bg-charcoal/5 disabled:opacity-50"
@@ -120,11 +153,21 @@ const OrderReviewModal = ({ isOpen, onClose, onConfirm, addresses, selectedAddre
                 <span>Subtotal</span>
                 <span>₹{itemsPrice.toFixed(2)}</span>
               </div>
+              {totalDiscount > 0 && (
+                <div className="mt-2 flex justify-between text-sm text-green-600">
+                  <span>Discount</span>
+                  <span>-₹{totalDiscount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="mt-2 flex justify-between text-sm text-charcoal/70">
+                <span>Shipping</span>
+                <span>{shippingValue === 0 ? 'Free' : `₹${shippingValue.toFixed(2)}`}</span>
+              </div>
               <div className="mt-2 flex justify-between border-t border-charcoal/10 pt-2 text-base font-semibold text-charcoal">
                 <span>Total</span>
-                <span>₹{total}</span>
+                <span>₹{Number(total).toFixed(2)}</span>
               </div>
-              {shipping === 0 && (
+              {shippingValue === 0 && (
                 <p className="mt-1 text-xs text-green-600">You have free shipping</p>
               )}
             </div>
@@ -132,11 +175,16 @@ const OrderReviewModal = ({ isOpen, onClose, onConfirm, addresses, selectedAddre
 
           <div className="flex flex-col gap-3 pt-2">
             <button
+              type="button"
               onClick={onConfirm}
               disabled={isPlacingOrder || !address}
               className="btn-primary w-full py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isPlacingOrder ? 'Processing…' : `Confirm & Pay ₹${total}`}
+              {isPlacingOrder
+                ? 'Processing…'
+                : paymentMethod === 'razorpay'
+                  ? `Confirm & Pay ₹${Number(total).toFixed(2)}`
+                  : 'Send Order on WhatsApp'}
             </button>
             <button
               onClick={onClose}

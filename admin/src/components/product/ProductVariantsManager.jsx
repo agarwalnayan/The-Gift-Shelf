@@ -66,7 +66,7 @@ const ProductVariantsManager = ({ control, register }) => {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => append({ sku: '', attributes: [{ name: '', value: '' }], price: '', stock: 0, isActive: true })}
+          onClick={() => append({ sku: '', attributes: [{ name: '', value: '' }], price: '', isActive: true })}
         >
           <HiOutlinePlus className="mr-1.5" size={16} />
           Add Variant
@@ -94,7 +94,7 @@ const ProductVariantsManager = ({ control, register }) => {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <Input label="SKU (optional)" placeholder="Auto-generated" {...register(`variants.${index}.sku`)} />
               <Input
                 label="Price Override"
@@ -102,7 +102,6 @@ const ProductVariantsManager = ({ control, register }) => {
                 placeholder="Uses base price"
                 {...register(`variants.${index}.price`)}
               />
-              <Input label="Stock" type="number" {...register(`variants.${index}.stock`, { required: true, min: 0 })} />
             </div>
 
             <div className="mt-3">

@@ -14,7 +14,7 @@ const orderItemCustomizationSchema = Joi.object({
 const orderItemSchema = Joi.object({
   product: objectId.required(),
   name: Joi.string().trim().required(),
-  image: Joi.string().trim().required(),
+  image: Joi.string().trim().allow('').required(),
   variantSku: Joi.string().trim().allow('', null),
   quantity: Joi.number().integer().min(1).required(),
   price: Joi.number().min(0).required(),

@@ -1,45 +1,53 @@
-import { useState, useEffect } from 'react';
-import { HiMagnifyingGlass, HiXMark, HiCheck, HiExclamationTriangle } from 'react-icons/hi2';
+import { useState, useEffect, useRef } from 'react';
+import { HiXMark, HiCheck, HiExclamationTriangle } from 'react-icons/hi2';
 import axiosInstance from '../../api/axiosInstance.js';
 
-const PincodeInput = ({ 
-  value, 
-  onChange, 
-  onCityStateFound, 
+const PincodeInput = ({
+  value,
+  onChange,
+  onCityStateFound,
   className = '',
   placeholder = 'Enter 6-digit PIN code',
-  disabled = false 
+  disabled = false
 }) => {
   const [pincode, setPincode] = useState(value || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
-  const [debounceTimer, setDebounceTimer] = useState(null);
+  const debounceTimerRef = useRef(null);
 
   useEffect(() => {
     setPincode(value || '');
   }, [value]);
+
+  // Clear any pending lookup when the component unmounts
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const handlePincodeChange = (e) => {
     const newValue = e.target.value.replace(/\D/g, '').slice(0, 6); // Only digits, max 6
     setPincode(newValue);
     setError('');
     setSuccess(false);
-    
+
     // Notify parent of change
     if (onChange) {
       onChange(newValue);
     }
 
     // Clear existing timer
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
     }
 
     // Trigger lookup when exactly 6 digits
     if (newValue.length === 6) {
-      const timer = setTimeout(() => lookupPincode(newValue), 500); // 500ms debounce
-      setDebounceTimer(timer);
+      debounceTimerRef.current = setTimeout(() => lookupPincode(newValue), 500); // 500ms debounce
     }
   };
 

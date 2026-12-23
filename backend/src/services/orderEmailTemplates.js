@@ -5,13 +5,31 @@
 
 const getOrderNumber = (order) => order._id.toString().slice(-8).toUpperCase();
 
+// All customer/admin-supplied values interpolated into email HTML must be
+// escaped so a crafted name, address or gift message cannot inject markup or
+// links into order notification emails.
+const escapeHtml = (value = '') =>
+  String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[char]));
+
+// Only allow http(s) URLs inside href attributes.
+const safeUrl = (value = '') => {
+  const url = String(value || '').trim();
+  return /^https?:\/\//i.test(url) ? escapeHtml(url) : '';
+};
+
 const buildOrderItemsTable = (orderItems) => {
   return orderItems
     .map(
       (item) => `
         <tr style="border-bottom: 1px solid #e9ecef;">
           <td style="padding: 12px 8px; font-size: 14px; color: #495057;">
-            ${item.name}${item.variantName ? `<br><span style="font-size: 12px; color: #6c757d;">Variant: ${item.variantName}</span>` : ''}
+            ${escapeHtml(item.name)}${item.variantName ? `<br><span style="font-size: 12px; color: #6c757d;">Variant: ${escapeHtml(item.variantName)}</span>` : ''}
             ${item.customizations && item.customizations.length > 0 ? '<br><span style="font-size: 12px; color: #6c757d;">Personalized</span>' : ''}
           </td>
           <td style="padding: 12px 8px; text-align: right; font-size: 14px; color: #495057;">
@@ -57,8 +75,8 @@ const buildOrderSummary = (order) => {
     .map(
       (row) => `
         <tr>
-          <td style="padding: 4px 0; ${row.bold ? 'font-weight: bold;' : ''}">${row.label}</td>
-          <td style="padding: 4px 0; text-align: right; ${row.bold ? 'font-weight: bold;' : ''}">${row.value}</td>
+          <td style="padding: 4px 0; ${row.bold ? 'font-weight: bold;' : ''}">${escapeHtml(row.label)}</td>
+          <td style="padding: 4px 0; text-align: right; ${row.bold ? 'font-weight: bold;' : ''}">${escapeHtml(row.value)}</td>
         </tr>
       `
     )
@@ -75,7 +93,7 @@ const getPaymentMethodText = (paymentMethod) => {
   return methods[paymentMethod] || paymentMethod;
 };
 
-const getGreeting = (customerName) => `Hi ${customerName || 'there'},`;
+const getGreeting = (customerName) => `Hi ${escapeHtml(customerName) || 'there'},`;
 
 const getSignOff = () => `
   <p style="margin-top: 24px;">If you have any questions, reply to this email or contact us at support@thegiftshelf.in.</p>
@@ -84,7 +102,7 @@ const getSignOff = () => `
 
 const getWebsiteCTA = (label = 'Explore The Gift Shelf') => `
   <div style="text-align: center; margin: 32px 0;">
-    <a href="https://www.thegiftshelf.in" style="display: inline-block; background-color: #333; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: 500;">${label}</a>
+    <a href="https://www.thegiftshelf.in" style="display: inline-block; background-color: #333; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: 500;">${escapeHtml(label)}</a>
   </div>
 `;
 
@@ -102,7 +120,7 @@ const getEmailBase = (subject, content) => `
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
   </head>
   <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9;">
     <div style="background-color: #ffffff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
@@ -134,13 +152,13 @@ export const buildOrderConfirmationEmail = (order, customerName) => {
   const shippingAddressHtml = `
     <div style="background-color: #f8f9fa; padding: 16px; border-radius: 4px; margin: 20px 0;">
       <h3 style="margin: 0 0 12px 0; font-size: 16px; color: #333;">DELIVERY DETAILS</h3>
-      <p style="margin: 4px 0; font-size: 14px;"><strong>Name:</strong> ${shippingAddress.fullName || 'N/A'}</p>
-      <p style="margin: 4px 0; font-size: 14px;"><strong>Phone:</strong> ${shippingAddress.phone || 'N/A'}</p>
-      <p style="margin: 4px 0; font-size: 14px;"><strong>Email:</strong> ${shippingAddress.email || 'N/A'}</p>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Name:</strong> ${escapeHtml(shippingAddress.fullName) || 'N/A'}</p>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Phone:</strong> ${escapeHtml(shippingAddress.phone) || 'N/A'}</p>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Email:</strong> ${escapeHtml(shippingAddress.email) || 'N/A'}</p>
       <p style="margin: 4px 0; font-size: 14px;"><strong>Address:</strong></p>
-      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${shippingAddress.line1 || ''}${shippingAddress.line2 ? ', ' + shippingAddress.line2 : ''}</p>
-      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${shippingAddress.city || ''}, ${shippingAddress.state || ''} ${shippingAddress.postalCode || ''}</p>
-      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${shippingAddress.country || 'India'}</p>
+      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${escapeHtml(shippingAddress.line1)}${shippingAddress.line2 ? ', ' + escapeHtml(shippingAddress.line2) : ''}</p>
+      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${escapeHtml(shippingAddress.city)}, ${escapeHtml(shippingAddress.state)} ${escapeHtml(shippingAddress.postalCode)}</p>
+      <p style="margin: 4px 0; font-size: 14px; padding-left: 12px;">${escapeHtml(shippingAddress.country || 'India')}</p>
     </div>
   `;
 
@@ -295,11 +313,11 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     const trackingDetails = order.courier && (order.courier.name || order.courier.trackingId || order.courier.trackingUrl)
       ? `
         <h2 style="color: #333; font-size: 18px; margin: 24px 0 12px 0; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">SHIPPING DETAILS</h2>
-        ${order.courier.name ? `<p style="margin: 8px 0; font-size: 14px;"><strong>Courier:</strong> ${order.courier.name}</p>` : ''}
-        ${order.courier.trackingId ? `<p style="margin: 8px 0; font-size: 14px;"><strong>Tracking ID:</strong> ${order.courier.trackingId}</p>` : ''}
-        ${order.courier.trackingUrl ? `
+        ${order.courier.name ? `<p style="margin: 8px 0; font-size: 14px;"><strong>Courier:</strong> ${escapeHtml(order.courier.name)}</p>` : ''}
+        ${order.courier.trackingId ? `<p style="margin: 8px 0; font-size: 14px;"><strong>Tracking ID:</strong> ${escapeHtml(order.courier.trackingId)}</p>` : ''}
+        ${order.courier.trackingUrl && safeUrl(order.courier.trackingUrl) ? `
           <div style="text-align: center; margin: 16px 0;">
-            <a href="${order.courier.trackingUrl}" style="display: inline-block; background-color: #007bff; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: 500;">Track Your Order</a>
+            <a href="${safeUrl(order.courier.trackingUrl)}" style="display: inline-block; background-color: #007bff; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: 500;">Track Your Order</a>
           </div>
         ` : ''}
       `
@@ -330,9 +348,9 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     websiteCTALabel = 'Explore The Gift Shelf';
   } else if (order.orderStatus === 'cancelled') {
     statusMessage = order.cancelReason === 'Payment window expired'
-      ? 'We did not receive your payment within 15 minutes, so the order was cancelled and the reserved stock released.'
+      ? 'We did not receive your payment within 15 minutes, so the order was cancelled.'
       : order.cancelReason === 'Payment initialization failed'
-        ? 'We could not start your payment, so the order was cancelled and the reserved stock released. Please try again.'
+        ? 'We could not start your payment, so the order was cancelled. Please try again.'
         : 'Your order has been cancelled as requested.';
     websiteCTALabel = 'Explore Other Gifts';
   } else if (order.orderStatus === 'ndr') {
@@ -340,9 +358,9 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     const trackingDetails = order.courier && (order.courier.name || order.courier.trackingId || order.courier.trackingUrl)
       ? `
         <div style="margin: 16px 0; padding: 14px 16px; background-color: #f8f9fa; border-radius: 4px; font-size: 14px;">
-          ${order.courier.name ? `<p style="margin: 4px 0;"><strong>Courier:</strong> ${order.courier.name}</p>` : ''}
-          ${order.courier.trackingId ? `<p style="margin: 4px 0;"><strong>Tracking ID:</strong> ${order.courier.trackingId}</p>` : ''}
-          ${order.courier.trackingUrl ? `<p style="margin: 8px 0 4px 0;"><a href="${order.courier.trackingUrl}" style="color: #007bff;">Track your shipment →</a></p>` : ''}
+          ${order.courier.name ? `<p style="margin: 4px 0;"><strong>Courier:</strong> ${escapeHtml(order.courier.name)}</p>` : ''}
+          ${order.courier.trackingId ? `<p style="margin: 4px 0;"><strong>Tracking ID:</strong> ${escapeHtml(order.courier.trackingId)}</p>` : ''}
+          ${order.courier.trackingUrl && safeUrl(order.courier.trackingUrl) ? `<p style="margin: 8px 0 4px 0;"><a href="${safeUrl(order.courier.trackingUrl)}" style="color: #007bff;">Track your shipment →</a></p>` : ''}
         </div>
       `
       : '';
@@ -373,7 +391,7 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
 
       <h2 style="color: #333; font-size: 18px; margin: 28px 0 12px 0; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">YOUR ORDER</h2>
       <p style="margin: 4px 0; font-size: 14px;"><strong>Order ID:</strong> #${orderNumber}</p>
-      <p style="margin: 4px 0; font-size: 14px;"><strong>Delivery Address:</strong> ${order.shippingAddress?.line1 || ''}${order.shippingAddress?.line2 ? ', ' + order.shippingAddress.line2 : ''}, ${order.shippingAddress?.city || ''}, ${order.shippingAddress?.state || ''} ${order.shippingAddress?.postalCode || ''}</p>
+      <p style="margin: 4px 0; font-size: 14px;"><strong>Delivery Address:</strong> ${escapeHtml(order.shippingAddress?.line1)}${order.shippingAddress?.line2 ? ', ' + escapeHtml(order.shippingAddress.line2) : ''}, ${escapeHtml(order.shippingAddress?.city)}, ${escapeHtml(order.shippingAddress?.state)} ${escapeHtml(order.shippingAddress?.postalCode)}</p>
       ${trackingDetails}
 
       <div style="margin: 24px 0; padding: 14px 16px; background-color: #fff8e1; border-radius: 4px; font-size: 13px; color: #6d4c00;">
@@ -402,9 +420,9 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
       </div>
       
       <h2 style="color: #333; font-size: 18px; margin: 24px 0 12px 0; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">DELIVERED TO</h2>
-      <p style="margin: 8px 0; font-size: 14px;">${order.shippingAddress?.fullName || 'N/A'}</p>
-      <p style="margin: 8px 0; font-size: 14px;">${order.shippingAddress?.line1 || ''}${order.shippingAddress?.line2 ? ', ' + order.shippingAddress.line2 : ''}</p>
-      <p style="margin: 8px 0; font-size: 14px;">${order.shippingAddress?.city || ''}, ${order.shippingAddress?.state || ''} ${order.shippingAddress?.postalCode || ''}</p>
+      <p style="margin: 8px 0; font-size: 14px;">${escapeHtml(order.shippingAddress?.fullName) || 'N/A'}</p>
+      <p style="margin: 8px 0; font-size: 14px;">${escapeHtml(order.shippingAddress?.line1)}${order.shippingAddress?.line2 ? ', ' + escapeHtml(order.shippingAddress.line2) : ''}</p>
+      <p style="margin: 8px 0; font-size: 14px;">${escapeHtml(order.shippingAddress?.city)}, ${escapeHtml(order.shippingAddress?.state)} ${escapeHtml(order.shippingAddress?.postalCode)}</p>
       
       <div style="margin: 32px 0; padding: 24px; background-color: #fff9e6; border-radius: 8px; border: 1px solid #ffd54f;">
         <h2 style="color: #333; font-size: 18px; margin: 0 0 12px 0;">We'd love to hear from you</h2>
@@ -439,9 +457,9 @@ export const buildOrderStatusEmail = (order, customerName, previousStatus) => {
     <p><strong>Status:</strong> ${currentStatusLabel}</p>
     
     ${order.orderStatus === 'shipped' && order.courier?.trackingId ? `
-      <p><strong>Courier:</strong> ${order.courier.name || 'N/A'}</p>
-      <p><strong>Tracking ID:</strong> ${order.courier.trackingId}</p>
-      ${order.courier.trackingUrl ? `<p><strong>Track:</strong> <a href="${order.courier.trackingUrl}">${order.courier.trackingUrl}</a></p>` : ''}
+      <p><strong>Courier:</strong> ${escapeHtml(order.courier.name) || 'N/A'}</p>
+      <p><strong>Tracking ID:</strong> ${escapeHtml(order.courier.trackingId)}</p>
+      ${order.courier.trackingUrl && safeUrl(order.courier.trackingUrl) ? `<p><strong>Track:</strong> <a href="${safeUrl(order.courier.trackingUrl)}">${safeUrl(order.courier.trackingUrl)}</a></p>` : ''}
     ` : ''}
     
     ${getSignOff()}
@@ -463,9 +481,9 @@ export const buildTrackingUpdateEmail = (order, customerName) => {
     <p>Your order tracking information has been updated.</p>
     
     <p><strong>Order ID:</strong> #${orderNumber}</p>
-    <p><strong>Courier:</strong> ${order.courier?.name || 'N/A'}</p>
-    <p><strong>Tracking ID:</strong> ${order.courier?.trackingId || 'N/A'}</p>
-    ${order.courier?.trackingUrl ? `<p><strong>Track:</strong> <a href="${order.courier.trackingUrl}">${order.courier.trackingUrl}</a></p>` : ''}
+    <p><strong>Courier:</strong> ${escapeHtml(order.courier?.name) || 'N/A'}</p>
+    <p><strong>Tracking ID:</strong> ${escapeHtml(order.courier?.trackingId) || 'N/A'}</p>
+    ${order.courier?.trackingUrl && safeUrl(order.courier.trackingUrl) ? `<p><strong>Track:</strong> <a href="${safeUrl(order.courier.trackingUrl)}">${safeUrl(order.courier.trackingUrl)}</a></p>` : ''}
     
     ${getSignOff()}
   `;

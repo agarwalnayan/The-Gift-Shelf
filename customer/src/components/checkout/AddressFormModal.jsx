@@ -42,7 +42,7 @@ const AddressFormModal = ({ isOpen, address, onClose, onSaved }) => {
                 ? await updateAddressApi(address._id, form)
                 : await addAddressApi(form);
             toast.success(address ? 'Address updated' : 'Address added');
-            onSaved(data.data.addresses);
+            onSaved?.(data.data.addresses);
             onClose();
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to save address');

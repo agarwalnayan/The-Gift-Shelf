@@ -1,44 +1,104 @@
 import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { HiOutlineSparkles } from 'react-icons/hi2';
 import { getProductsApi } from '../../api/productApi.js';
 import ProductCard from '../product/ProductCard.jsx';
+import { useCart } from '../../context/CartContext.jsx';
 
 /**
- * "You may also like" strip — reuses existing featured products
- * (Product.isFeatured, already exposed via GET /products?featured=true)
- * rather than introducing a new cross-sell data model.
+ * "You may also like" / "Bought together frequently" strip with bundle discount.
+ * Shows featured products outside the current selection and adds a bundle
+ * savings badge when 2+ items are in the cart.
  */
 const CrossSellProducts = ({ excludeProductIds = [], limit = 4, compact = false }) => {
-    const [products, setProducts] = useState([]);
+  const { cart, addItem } = useCart();
+  const [products, setProducts] = useState([]);
+  const [bundleSavings, setBundleSavings] = useState(0);
+  const [isBundleActive, setBundleActive] = useState(false);
 
-    useEffect(() => {
-        let isMounted = true;
-        getProductsApi({ featured: true, limit: limit + excludeProductIds.length })
-            .then(({ data }) => {
-                if (!isMounted) return;
-                const items = (data.data.products || []).filter((p) => !excludeProductIds.includes(p._id)).slice(0, limit);
-                setProducts(items);
-            })
-            .catch(() => {
-                // Cross-sell is a nice-to-have; fail silently.
-            });
-        return () => {
-            isMounted = false;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [limit]);
+  useEffect(() => {
+    let isMounted = true;
+    getProductsApi({ featured: true, limit: limit + excludeProductIds.length })
+      .then(({ data }) => {
+        if (!isMounted) return;
+        const items = (data.data.products || []).filter((p) => !excludeProductIds.includes(p._id)).slice(0, limit);
+        setProducts(items);
 
-    if (products.length === 0) return null;
+        // Calculate bundle savings if 2+ cross-sell items would be in cart
+        const crossSellIds = new Set(items.map((p) => p._id));
+        const cartItemCount = cart.items?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0;
+        const newItemsInCart = cartItemCount + items.length;
 
-    return (
-        <div>
-            <p className="text-sm font-semibold text-charcoal">You may also like</p>
-            <div className={`mt-3 grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-                {products.map((product) => (
-                    <ProductCard key={product._id} product={product} compact={compact} />
-                ))}
-            </div>
+        if (newItemsInCart >= 2 && crossSellIds.size >= 2) {
+          // Simple bundle: 10% off when buying 2+ items from this cross-sell set
+          const baseTotal = items.reduce((sum, p) => {
+            const price = p.discountPrice > 0 ? p.discountPrice : p.price;
+            return sum + (price || 0);
+          }, 0);
+          const discountedTotal = baseTotal * 0.9; // 10% bundle discount
+          setBundleSavings(Math.round(baseTotal - discountedTotal));
+          setBundleActive(true);
+        }
+      })
+      .catch(() => {
+        // Cross-sell is a nice-to-have; fail silently.
+      });
+    return () => {
+      isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [limit]);
+
+  const handleAddToCart = async (product) => {
+    const effectivePrice = product.discountPrice > 0 ? product.discountPrice : product.price;
+    await addItem(product._id, 1, { product: { ...product, finalPrice: effectivePrice } });
+  };
+
+  if (products.length === 0) return null;
+
+  const displayLimit = compact ? 2 : 4;
+
+  return (
+    <div>
+      <p className="text-sm font-semibold text-charcoal">You may also like</p>
+      {isBundleActive && (
+        <div className="mt-2 flex items-center gap-2 text-xs font-medium text-primary-700">
+          <span className="flex items-center gap-1 px-2 py-1 rounded bg-primary-50 text-primary-800">
+            <HiOutlineSparkles size={12} /> Bundle: Save ₹{bundleSavings}
+          </span>
         </div>
-    );
+      )}
+      <div className={`mt-3 grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+        {products.slice(0, displayLimit).map((product) => {
+          const price = product.discountPrice > 0 ? product.discountPrice : product.price;
+          const alreadyInCart = cart.items?.some((item) => item.product._id === product._id);
+          return (
+            <ProductCard
+              key={product._id}
+              product={product}
+              compact={compact}
+              showBundleBadge={isBundleActive}
+              alreadyInCart={alreadyInCart}
+              onAddToCart={handleAddToCart}
+            />
+          );
+        })}
+      </div>
+      {isBundleActive && products.length >= 2 && (
+        <button
+          type="button"
+          onClick={() => {
+            // Add all remaining cross-sell items to cart
+            products.slice(displayLimit).forEach((product) => handleAddToCart(product));
+            toast.success('Added remaining items to your bag.');
+          }}
+          className="mt-3 w-full rounded-full bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
+        >
+          Add All {products.length - displayLimit}+ More
+        </button>
+      )}
+    </div>
+  );
 };
 
 export default CrossSellProducts;

@@ -28,9 +28,13 @@ const CouponInput = ({ couponCode }) => {
     };
 
     const handleRemove = async () => {
+        if (isRemoving) return;
         setIsRemoving(true);
+        setError('');
         try {
             await removeCoupon();
+        } catch (err) {
+            setError(err.response?.data?.message || 'Could not remove coupon. Please try again.');
         } finally {
             setIsRemoving(false);
         }
@@ -38,20 +42,23 @@ const CouponInput = ({ couponCode }) => {
 
     if (couponCode) {
         return (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-primary-700">
-                    <HiOutlineTag size={16} />
-                    {couponCode} applied
-                </span>
-                <button
-                    type="button"
-                    onClick={handleRemove}
-                    disabled={isRemoving}
-                    className="flex items-center gap-1 text-xs font-medium text-primary-700/70 transition-colors hover:text-red-600 disabled:opacity-50"
-                >
-                    <HiOutlineXMark size={14} />
-                    Remove
-                </button>
+            <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2.5">
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-primary-700">
+                        <HiOutlineTag size={16} />
+                        {couponCode} applied
+                    </span>
+                    <button
+                        type="button"
+                        onClick={handleRemove}
+                        disabled={isRemoving}
+                        className="flex items-center gap-1 text-xs font-medium text-primary-700/70 transition-colors hover:text-red-600 disabled:opacity-50"
+                    >
+                        <HiOutlineXMark size={14} />
+                        {isRemoving ? 'Removing…' : 'Remove'}
+                    </button>
+                </div>
+                {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
             </div>
         );
     }

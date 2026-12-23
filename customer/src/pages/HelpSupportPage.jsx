@@ -1,4 +1,11 @@
-import { HiOutlineChatBubbleLeftRight, HiOutlineClock, HiOutlineQuestionMarkCircle, HiOutlineArrowRight } from 'react-icons/hi2';
+import { Link } from 'react-router-dom';
+import {
+  HiOutlineArrowRight,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineClock,
+  HiOutlineExclamationTriangle,
+  HiOutlineQuestionMarkCircle,
+} from 'react-icons/hi2';
 import { useMarketing } from '../context/MarketingContext.jsx';
 
 const HelpSupportPage = () => {
@@ -15,8 +22,8 @@ const HelpSupportPage = () => {
     {
       icon: null,
       title: 'Email',
-      description: 'support@thegiftshelf.shop',
-      action: 'mailto:support@thegiftshelf.shop',
+      description: 'support@thegiftshelf.in',
+      action: 'mailto:support@thegiftshelf.in',
       label: 'Send Email',
       customIcon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,8 +39,8 @@ const HelpSupportPage = () => {
       answer: 'You can track your order from the Orders section in your account. We also send tracking details via email and WhatsApp once your order is shipped.'
     },
     {
-      question: 'What is your return policy?',
-      answer: 'We accept returns within 7 days of delivery for personalised items and 14 days for non-personalised items. Items must be in their original condition.'
+      question: 'What is your replacement policy?',
+      answer: 'We do not accept returns. A replacement is available only for a manufacturing defect, damage, or an incorrect item. Contact us within 24 hours of delivery and share a complete 360-degree uncut opening video, starting before the package is opened and clearly showing the product. This video is mandatory; claims without it are not eligible for replacement.'
     },
     {
       question: 'How long does delivery take?',
@@ -41,7 +48,7 @@ const HelpSupportPage = () => {
     },
     {
       question: 'Can I cancel my order?',
-      answer: 'Orders can be cancelled within 24 hours of placement. After that, cancellation depends on the production status of your personalised items.'
+      answer: 'Orders cannot be cancelled once placed because personalised products immediately enter production.'
     }
   ];
 
@@ -90,33 +97,50 @@ const HelpSupportPage = () => {
 
         <div>
           <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Frequently Asked Questions</h2>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {faqs.map((faq, index) => (
-              <div key={index} className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-sm">
-                <div className="flex items-start gap-3 mb-2">
-                  <HiOutlineQuestionMarkCircle size={20} className="shrink-0 text-primary-600 mt-0.5" />
-                  <p className="font-medium text-charcoal">{faq.question}</p>
-                </div>
-                <p className="text-sm text-charcoal/60 ml-8">{faq.answer}</p>
-              </div>
+              <details
+                key={faq.question}
+                open={index === 0}
+                className="group rounded-2xl border border-charcoal/10 bg-white shadow-sm transition-colors hover:border-primary-200"
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-3 p-5 font-medium text-charcoal [&::-webkit-details-marker]:hidden">
+                  <HiOutlineQuestionMarkCircle size={20} className="shrink-0 text-primary-600" />
+                  <span className="flex-1">{faq.question}</span>
+                  <span className="text-xl text-charcoal/40 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="px-5 pb-5 pl-12 text-sm leading-6 text-charcoal/65">{faq.answer}</p>
+              </details>
             ))}
           </div>
         </div>
       </div>
 
+      <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <HiOutlineExclamationTriangle size={22} className="mt-0.5 shrink-0 text-amber-700" />
+          <div>
+            <p className="font-semibold text-amber-950">Custom-made order policy</p>
+            <p className="mt-1 text-sm leading-6 text-amber-900/75">
+              Orders cannot be cancelled once placed. Returns are not accepted. Replacements are available only for manufacturing defects, damage, or incorrect items, and require a 360-degree uncut opening video within 24 hours of delivery.
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <a
-          href="/returns"
+        <Link
+          to="/returns"
           className="flex items-center justify-between rounded-2xl border border-charcoal/10 bg-white p-6 text-left transition-colors duration-300 hover:border-primary-500 hover:shadow-lg"
         >
           <div>
-            <p className="font-medium text-charcoal">Return Policy</p>
-            <p className="mt-1 text-sm text-charcoal/60">Learn about our return and refund policy</p>
+            <p className="font-medium text-charcoal">Replacement Policy</p>
+            <p className="mt-1 text-sm text-charcoal/60">Learn about eligible replacement claims</p>
           </div>
           <HiOutlineArrowRight size={20} className="shrink-0 text-charcoal/30" />
-        </a>
-        <a
-          href="/shipping-policy"
+        </Link>
+        <Link
+          to="/shipping-policy"
           className="flex items-center justify-between rounded-2xl border border-charcoal/10 bg-white p-6 text-left transition-colors duration-300 hover:border-primary-500 hover:shadow-lg"
         >
           <div>
@@ -124,7 +148,7 @@ const HelpSupportPage = () => {
             <p className="mt-1 text-sm text-charcoal/60">Information about delivery and shipping</p>
           </div>
           <HiOutlineArrowRight size={20} className="shrink-0 text-charcoal/30" />
-        </a>
+        </Link>
       </div>
     </div>
   );

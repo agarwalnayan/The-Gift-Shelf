@@ -1,4 +1,5 @@
 import Review from '../models/Review.js';
+import { getPagination } from '../utils/pagination.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -70,23 +71,22 @@ export const createReview = asyncHandler(async (req, res) => {
  */
 export const getProductReviews = asyncHandler(async (req, res) => {
   const { productId } = req.params;
-  const { page = 1, limit = 10 } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
+  const { page, limit, skip } = getPagination(req.query, { defaultLimit: 10, maxLimit: 50 });
 
   const [reviews, total] = await Promise.all([
     Review.find({ product: productId })
       .populate('user', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit)),
+      .limit(limit),
     Review.countDocuments({ product: productId }),
   ]);
 
   res.status(200).json(new ApiResponse(200, {
     reviews,
     total,
-    page: Number(page),
-    totalPages: Math.ceil(total / Number(limit)),
+    page,
+    totalPages: Math.ceil(total / limit),
   }, 'Reviews fetched successfully'));
 });
 

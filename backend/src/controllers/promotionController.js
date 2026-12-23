@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { getPagination, escapeRegex } from '../utils/pagination.js';
 import Joi from 'joi';
 import Promotion from '../models/Promotion.js';
 import Product from '../models/Product.js';
@@ -7,6 +8,7 @@ import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { uploadImage, deleteImage } from '../services/cloudinaryService.js';
 import PromotionService from '../services/promotionService.js';
+import Order from '../models/Order.js';
 import {
   createPromotionSchema,
   updatePromotionSchema,
@@ -127,9 +129,8 @@ export const getPromotions = asyncHandler(async (req, res) => {
     type,
     status,
     search,
-    page = 1,
-    limit = 20,
   } = req.query;
+  const { page, limit, skip } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
 
   const filter = {};
 
@@ -143,19 +144,18 @@ export const getPromotions = asyncHandler(async (req, res) => {
   if (type) filter.type = type;
   if (status) filter.status = status;
   if (search) {
+    const safeSearch = escapeRegex(search);
     filter.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { description: { $regex: search, $options: 'i' } },
+      { name: { $regex: safeSearch, $options: 'i' } },
+      { description: { $regex: safeSearch, $options: 'i' } },
     ];
   }
-
-  const skip = (Number(page) - 1) * Number(limit);
 
   const [promotions, total] = await Promise.all([
     Promotion.find(filter)
       .sort({ priority: -1, createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit))
+      .limit(limit)
       .populate('target.categoryIds', 'name slug')
       .populate('target.productIds', 'name slug'),
     Promotion.countDocuments(filter),
@@ -310,7 +310,16 @@ export const deletePromotion = asyncHandler(async (req, res) => {
 });
 
 export const evaluatePromotions = asyncHandler(async (req, res) => {
-  const { cartItems, subtotal, userId, isNewCustomer } = req.body;
+  const { cartItems, subtotal } = req.body;
+
+  // Never trust client-supplied identity/eligibility flags. Signed-in users
+  // are identified from their JWT and checked against real order history;
+  // anonymous visitors are treated as new customers with no user id.
+  const effectiveUserId = req.user?._id?.toString() || null;
+  const hasPreviousOrder = req.user
+    ? Boolean(await Order.exists({ user: req.user._id, orderStatus: { $ne: 'cancelled' } }))
+    : false;
+  const effectiveIsNewCustomer = !hasPreviousOrder;
   const products = await Product.find({
     _id: { $in: cartItems.map((item) => item.productId) },
   })
@@ -333,8 +342,8 @@ export const evaluatePromotions = asyncHandler(async (req, res) => {
   const evaluatedPromotions = await PromotionService.evaluatePromotions(
     verifiedCartItems,
     subtotal,
-    userId,
-    isNewCustomer
+    effectiveUserId,
+    effectiveIsNewCustomer
   );
 
   res.status(200).json(

@@ -12,8 +12,8 @@ import { getCategoriesApi } from '../api/categoryApi.js';
 import { getProductsApi } from '../api/productApi.js';
 import Loader from '../components/common/Loader.jsx';
 import Button from '../components/common/Button.jsx';
-import Toggle from '../components/common/Toggle.jsx';
 import TierBuilder from '../components/promotion/TierBuilder.jsx';
+import { toDateInputIST } from '../utils/dateUtils.js';
 
 const PROMOTION_TYPES = {
   buy_more_save_more: 'Buy More Save More',
@@ -57,7 +57,7 @@ const USER_TYPES = {
   returning_customers: 'Returning Customers',
 };
 
-const toDateInput = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
+const toDateInput = (value) => toDateInputIST(value);
 
 const PromotionFormPage = () => {
   const { id } = useParams();

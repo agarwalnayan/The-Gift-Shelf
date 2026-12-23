@@ -17,8 +17,12 @@ const UsersPage = () => {
     setIsLoading(true);
     try {
       const { data } = await getAllUsersApi();
-      setUsers(data.data.users);
-      setFilteredUsers(data.data.users);
+      setUsers(data.data.users || []);
+      setFilteredUsers(data.data.users || []);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load users');
+      setUsers([]);
+      setFilteredUsers([]);
     } finally {
       setIsLoading(false);
     }
@@ -48,7 +52,7 @@ const UsersPage = () => {
     try {
       await updateUserStatusApi(id, !isActive);
       toast.success('User status updated');
-      loadUsers();
+      await loadUsers();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update user');
     }
@@ -130,12 +134,19 @@ const UsersPage = () => {
                   </span>
                 </td>
                 <td>
-                  <button
-                    onClick={() => handleToggleStatus(user._id || user.id, user.isActive)}
-                    className="text-sm font-medium text-primary-600 hover:underline"
-                  >
-                    {user.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
+                  {/* Mirrors backend permission: only a superadmin can manage
+                      another staff/admin account's status. */}
+                  {user.role === 'customer' || currentUser?.role === 'superadmin' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(user._id || user.id, user.isActive)}
+                      className="text-sm font-medium text-primary-600 hover:underline"
+                    >
+                      {user.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-ink/40">Superadmin only</span>
+                  )}
                 </td>
               </tr>
             ))}

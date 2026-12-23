@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { HiOutlineStar, HiOutlineTrash, HiOutlineBars3 } from 'react-icons/hi2';
 import Button from '../common/Button.jsx';
@@ -50,6 +50,15 @@ const ImageTile = ({ image, isPrimary, onSetPrimary, onRemove, draggable, onDrag
 export const NewProductImagesPicker = ({ files, onFilesChange }) => {
   const [dragIndex, setDragIndex] = useState(null);
 
+  // Preview URLs for staged File objects. Regenerated whenever the list
+  // changes, with the previous batch revoked to avoid leaking object URLs.
+  const [previewUrls, setPreviewUrls] = useState([]);
+  useEffect(() => {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setPreviewUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [files]);
+
   const handleFileInput = (e) => {
     onFilesChange([...files, ...Array.from(e.target.files)]);
     e.target.value = '';
@@ -77,13 +86,19 @@ export const NewProductImagesPicker = ({ files, onFilesChange }) => {
           {files.map((file, index) => (
             <ImageTile
               key={`${file.name}-${index}`}
-              image={{ url: URL.createObjectURL(file) }}
+              image={{ url: previewUrls[index] }}
               isPrimary={index === 0}
               draggable
               onDragStart={() => setDragIndex(index)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => handleDrop(index)}
-              onSetPrimary={() => handleDrop(0) || onFilesChange([file, ...files.filter((_, i) => i !== index)])}
+              onSetPrimary={() => {
+                if (index === 0) return;
+                const next = files.filter((_, i) => i !== index);
+                next.unshift(file);
+                onFilesChange(next);
+                setDragIndex(null);
+              }}
               onRemove={() => removeAt(index)}
             />
           ))}
@@ -101,6 +116,14 @@ const ProductImagesManager = ({ productId, images, onUpdated }) => {
   const [newFiles, setNewFiles] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Re-sync when switching products; after a save we also refresh pending
+  // from the server response so newly uploaded images are included in the
+  // next save's imagesMeta (otherwise the backend would delete them).
+  useEffect(() => {
+    setPending((images || []).map((img, index) => ({ ...img, order: index })));
+    setNewFiles([]);
+  }, [productId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFileInput = (e) => {
     setNewFiles([...newFiles, ...Array.from(e.target.files)]);
@@ -137,7 +160,16 @@ const ProductImagesManager = ({ productId, images, onUpdated }) => {
       newFiles.forEach((file) => formData.append('images', file));
 
       const { data } = await updateProductImagesApi(productId, formData);
-      onUpdated(data.data.product);
+      const updatedProduct = data.data.product;
+      const serverImages = updatedProduct.images || [];
+      setPending(
+        serverImages.map((img, index) => ({
+          ...img,
+          order: index,
+          isPrimary: img.isPrimary ?? index === 0,
+        }))
+      );
+      onUpdated(updatedProduct);
       setNewFiles([]);
       toast.success('Product images updated');
     } catch (error) {

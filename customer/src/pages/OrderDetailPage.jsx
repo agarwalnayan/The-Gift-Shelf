@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { getOrderByIdApi, downloadInvoiceApi } from '../api/orderApi.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
+import { useMarketing } from '../context/MarketingContext.jsx';
 import Loader from '../components/common/Loader.jsx';
 import { HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentText, HiOutlineTruck, HiOutlineCube, HiOutlineHome, HiOutlineArrowPath, HiOutlineGift } from 'react-icons/hi2';
 
@@ -12,14 +13,30 @@ const OrderDetailPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addItem } = useCart();
+  const { commerce } = useMarketing();
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
     getOrderByIdApi(id)
-      .then(({ data }) => setOrder(data.data.order))
-      .finally(() => setIsLoading(false));
+      .then(({ data }) => {
+        if (!cancelled) setOrder(data.data.order);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || 'Could not load this order');
+          setOrder(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const statusOptions = [
@@ -118,9 +135,24 @@ const OrderDetailPage = () => {
   };
 
   const currentStep = getTrackingStatus(order?.orderStatus);
+  const waNumber = String(commerce?.whatsappNumber || '917872030408').replace(/\D/g, '');
 
   if (isLoading) return <Loader fullScreen />;
-  if (!order) return null;
+  if (!order) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20 text-center">
+        <h1 className="font-display text-2xl font-semibold text-charcoal">Order not available</h1>
+        <p className="mt-2 text-sm text-charcoal/60">We could not load this order. It may belong to a different account.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/account/orders')}
+          className="btn-primary mt-6"
+        >
+          Back to My Orders
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-12">
@@ -142,24 +174,18 @@ const OrderDetailPage = () => {
         </div>
       </div>
 
-      {order.stockReservationStatus === 'unavailable' && (
-        <div role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Your payment was received, and we are checking stock availability. Our team will contact you shortly with an update.
-        </div>
-      )}
-
       {order.orderStatus === 'ndr' && (
         <div role="alert" className="mt-6 rounded-lg border border-amber-400 bg-amber-50 px-5 py-4 text-sm text-amber-900">
           <p className="font-semibold text-base mb-1">⚠️ Delivery Attempt Failed (NDR)</p>
           <p className="mb-2">Our courier tried to deliver your order but couldn't complete it. This can happen if you were unavailable, the address was hard to find, or the courier couldn't reach you by phone.</p>
           <p className="mb-3 font-medium">Please contact us right away so we can arrange a re-delivery:</p>
           <a
-            href="https://wa.me/917872030408"
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need help with order #${order._id.slice(-8).toUpperCase()}`)}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 transition-colors"
           >
-            💬 WhatsApp Us — 7872030408
+            💬 WhatsApp Us{commerce?.whatsappNumber ? ` — ${commerce.whatsappNumber}` : ''}
           </a>
         </div>
       )}
@@ -214,7 +240,7 @@ const OrderDetailPage = () => {
           <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Items</h2>
           <div className="space-y-4">
             {order.orderItems.map((item, index) => (
-              <div key={item.product || `custom-${index}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
+              <div key={`${item.product || 'custom'}-${item.variantSku || ''}-${index}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
                 {item.image ? (
                   <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
                 ) : (
@@ -237,6 +263,7 @@ const OrderDetailPage = () => {
 
           <div className="mt-6 flex gap-3">
             <button
+              type="button"
               onClick={handleDownloadInvoice}
               className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
             >
@@ -246,6 +273,7 @@ const OrderDetailPage = () => {
               Download Invoice
             </button>
             <button
+              type="button"
               onClick={handleReorder}
               disabled={isReordering}
               className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600 disabled:opacity-50"
@@ -363,9 +391,14 @@ const OrderDetailPage = () => {
         <p className="text-sm text-charcoal/60 mb-4">
           If you have any questions about your order, please reach out to our support team.
         </p>
-        <button className="inline-flex items-center gap-2 rounded-xl border-2 border-charcoal/20 px-6 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600">
+        <a
+          href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need support with order #${order._id.slice(-8).toUpperCase()}`)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl border-2 border-charcoal/20 px-6 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
+        >
           Contact Support
-        </button>
+        </a>
       </div>
       </div>
     </div>

@@ -35,7 +35,7 @@ const CollectionsPage = () => {
             Gift collections, thoughtfully curated.
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/75">
-            Explore curated edits shaped by occasion, style, and sentiment—every card links straight to matching gifts in stock.
+            Explore curated edits shaped by occasion, style, and sentiment—every card links straight to matching gifts.
           </p>
         </div>
 

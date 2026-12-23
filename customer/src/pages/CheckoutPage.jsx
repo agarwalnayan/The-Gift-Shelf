@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { HiOutlineGift, HiOutlinePlus, HiOutlineShieldCheck } from 'react-icons/hi2';
@@ -25,15 +25,23 @@ const loadRazorpayScript = () =>
   new Promise((resolve) => {
     if (window.Razorpay) return resolve(true);
     const script = document.createElement('script');
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 15000);
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onload = () => finish(true);
+    script.onerror = () => finish(false);
     document.body.appendChild(script);
   });
 
 const CheckoutPage = () => {
   const { user, setUser } = useAuth();
-  const { cart, discount, promotionDiscount, appliedPromotion, isLoading: isCartLoading } = useCart();
+  const { cart, discount, promotionDiscount, appliedPromotion, isLoading: isCartLoading, refreshCart } = useCart();
   const { commerce } = useMarketing();
   const navigate = useNavigate();
 
@@ -46,6 +54,13 @@ const CheckoutPage = () => {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [hasTrackedCheckout, setHasTrackedCheckout] = useState(false);
+  // Created-but-unpaid Razorpay order. Re-used when the customer reopens
+  // checkout instead of creating a duplicate pending order.
+  const [pendingRazorpay, setPendingRazorpay] = useState(null);
+  // Paid response whose verification request failed/timed out. Re-submitted
+  // on retry rather than placing a brand-new order.
+  const [pendingVerification, setPendingVerification] = useState(null);
+  const paymentInFlightRef = useRef(false);
 
   const addresses = user?.addresses || [];
   const items = cart.items || [];
@@ -131,15 +146,169 @@ const CheckoutPage = () => {
   };
 
   const handleReviewClick = () => {
-    if (!selectedAddressId) {
+    if (!selectedAddressId && !pendingVerification) {
       toast.error('Please select or add a delivery address');
       return;
     }
     setIsReviewModalOpen(true);
   };
 
+  const trackPurchase = (order, method, orderTotal, orderShipping) => {
+    trackEcommerceEvent('purchase', {
+      transaction_id: order._id,
+      currency: 'INR',
+      value: orderTotal,
+      shipping: orderShipping,
+      tax: 0,
+      items: items.map(item => ({
+        item_id: item.product._id,
+        item_name: item.product.name,
+        item_category: item.product.category?.name,
+        item_variant: item.variantSku || undefined,
+        price: item.priceAtAddition + (item.customizationPrice || 0),
+        quantity: item.quantity
+      }))
+    });
+  };
+
+  const openRazorpayCheckout = async (pending, currentItems) => {
+    const { order, razorpayOrder, total: pendingTotal, shipping: pendingShipping } = pending;
+
+    const isScriptLoaded = await loadRazorpayScript();
+    if (!isScriptLoaded) {
+      paymentInFlightRef.current = false;
+      setIsPlacingOrder(false);
+      toast.error('Unable to load payment gateway. Please check your connection and try again.');
+      return;
+    }
+
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      name: 'The Gift Shelf',
+      description: `Order #${order._id.slice(-8).toUpperCase()}`,
+      order_id: razorpayOrder.id,
+      handler: (response) => {
+        verifyRazorpayPayment(
+          order,
+          response,
+          pendingTotal,
+          pendingShipping,
+          currentItems
+        );
+      },
+      modal: {
+        ondismiss: () => {
+          paymentInFlightRef.current = false;
+          setIsPlacingOrder(false);
+          toast('Payment window closed. Your order is saved — click “Complete payment” to try again.');
+        },
+      },
+      prefill: { name: user?.name, email: user?.email, contact: pending.shippingAddress?.phone },
+      theme: { color: '#a9743d' },
+    };
+
+    const razorpayCheckout = new window.Razorpay(options);
+    razorpayCheckout.on('payment.failed', (response) => {
+      paymentInFlightRef.current = false;
+      setIsPlacingOrder(false);
+      toast.error(
+        response?.error?.description ||
+          'Payment failed. Your order has been saved — you can retry payment from this page.'
+      );
+    });
+    razorpayCheckout.open();
+  };
+
+  const verifyRazorpayPayment = async (
+    order,
+    response,
+    orderTotal,
+    orderShipping,
+    currentItems
+  ) => {
+    const payload = {
+      orderId: order._id,
+      razorpayOrderId: response.razorpay_order_id,
+      razorpayPaymentId: response.razorpay_payment_id,
+      razorpaySignature: response.razorpay_signature,
+    };
+
+    try {
+      const { data } = await verifyPaymentApi(payload);
+      const paidOrder = data.data.order || order;
+      trackPurchase(paidOrder, 'razorpay', orderTotal, orderShipping);
+      setPendingRazorpay(null);
+      setPendingVerification(null);
+      paymentInFlightRef.current = false;
+      setIsPlacingOrder(false);
+      await refreshCart().catch(() => {});
+      try {
+        localStorage.removeItem('tgs_gift_order_note');
+      } catch {
+        // storage unavailable — ignore
+      }
+      toast.success('Payment successful! Your order is confirmed.');
+      navigate(`/order-success/${order._id}`, {
+        state: { orderId: order._id, paymentMethod: 'razorpay', total: orderTotal },
+      });
+    } catch (error) {
+      // The payment may have succeeded even though our confirmation request
+      // failed. Keep the signed response so the customer can retry
+      // verification without creating a second order.
+      setPendingVerification({
+        payload,
+        total: orderTotal,
+        shipping: orderShipping,
+        items: currentItems,
+      });
+      paymentInFlightRef.current = false;
+      setIsPlacingOrder(false);
+      toast.error(
+        error.response?.data?.message ||
+          'We could not confirm your payment yet. Please click “Retry payment confirmation” — do not place a new order.'
+      );
+    }
+  };
+
+  const retryVerification = async () => {
+    if (!pendingVerification || paymentInFlightRef.current) return;
+    const { payload, total: pendingTotal, shipping: pendingShipping } = pendingVerification;
+    paymentInFlightRef.current = true;
+    setIsPlacingOrder(true);
+    try {
+      const { data } = await verifyPaymentApi(payload);
+      const paidOrder = data.data.order;
+      trackPurchase(paidOrder, 'razorpay', pendingTotal, pendingShipping);
+      setPendingRazorpay(null);
+      setPendingVerification(null);
+      await refreshCart().catch(() => {});
+      try {
+        localStorage.removeItem('tgs_gift_order_note');
+      } catch {
+        // ignore
+      }
+      toast.success('Payment confirmed! Your order is on its way.');
+      navigate(`/order-success/${paidOrder._id}`, {
+        state: { orderId: paidOrder._id, paymentMethod: 'razorpay', total: pendingTotal },
+      });
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          'Still unable to confirm payment. Please wait a moment and try again.'
+      );
+    } finally {
+      paymentInFlightRef.current = false;
+      setIsPlacingOrder(false);
+    }
+  };
+
   const confirmAndPlaceOrder = async () => {
-    if (isPlacingOrder) {
+    if (paymentInFlightRef.current) return;
+
+    if (pendingVerification) {
+      await retryVerification();
       return;
     }
 
@@ -148,7 +317,22 @@ const CheckoutPage = () => {
       return;
     }
     const shippingAddress = buildShippingAddress();
+    if (!shippingAddress) {
+      toast.error('Please select or add a delivery address');
+      return;
+    }
 
+    // Reuse an already-created unpaid Razorpay order rather than creating
+    // duplicate orders on retry.
+    if (paymentMethod === 'razorpay' && pendingRazorpay) {
+      paymentInFlightRef.current = true;
+      setIsPlacingOrder(true);
+      setIsReviewModalOpen(false);
+      await openRazorpayCheckout(pendingRazorpay, items);
+      return;
+    }
+
+    paymentInFlightRef.current = true;
     setIsPlacingOrder(true);
     try {
       const { data } = await createOrderApi({
@@ -161,88 +345,49 @@ const CheckoutPage = () => {
       const { order } = data.data;
 
       if (paymentMethod === 'whatsapp') {
-        trackEcommerceEvent('purchase', {
-          transaction_id: order._id,
-          currency: 'INR',
-          value: total,
-          shipping: shipping,
-          tax: 0,
-          items: items.map(item => ({
-            item_id: item.product._id,
-            item_name: item.product.name,
-            item_category: item.product.category?.name,
-            item_variant: item.variantSku || undefined,
-            price: item.priceAtAddition + (item.customizationPrice || 0),
-            quantity: item.quantity
-          }))
-        });
+        trackPurchase(order, 'whatsapp', total, shipping);
+        try {
+          localStorage.removeItem('tgs_gift_order_note');
+        } catch {
+          // ignore
+        }
         toast.success('Order placed! Confirm it on WhatsApp to finish up.');
-        if (data.data.whatsappLink) window.open(data.data.whatsappLink, '_blank', 'noopener,noreferrer');
         setIsReviewModalOpen(false);
+        paymentInFlightRef.current = false;
+        setIsPlacingOrder(false);
+        const whatsappLink = data.data.whatsappLink || null;
+        if (whatsappLink) {
+          try {
+            sessionStorage.setItem(`tgs_whatsapp_link_${order._id}`, whatsappLink);
+          } catch {
+            // storage unavailable — link still travels via router state
+          }
+        }
+        await refreshCart().catch(() => {});
         navigate(`/order-success/${order._id}`, {
-          state: { orderId: order._id, paymentMethod: 'whatsapp', total },
+          state: {
+            orderId: order._id,
+            paymentMethod: 'whatsapp',
+            total,
+            whatsappLink,
+          },
         });
         return;
       }
 
-      const { razorpayOrder } = data.data;
-      const isScriptLoaded = await loadRazorpayScript();
-      if (!isScriptLoaded) {
-        toast.error('Unable to load payment gateway. Please try again.');
-        return;
-      }
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
-        name: 'The Gift Shelf',
-        description: `Order #${order._id.slice(-8).toUpperCase()}`,
-        order_id: razorpayOrder.id,
-        handler: async (response) => {
-          try {
-            await verifyPaymentApi({
-              orderId: order._id,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            trackEcommerceEvent('purchase', {
-              transaction_id: order._id,
-              currency: 'INR',
-              value: total,
-              shipping: shipping,
-              tax: 0,
-              items: items.map(item => ({
-                item_id: item.product._id,
-                item_name: item.product.name,
-                item_category: item.product.category?.name,
-                item_variant: item.variantSku || undefined,
-                price: item.priceAtAddition + (item.customizationPrice || 0),
-                quantity: item.quantity
-              }))
-            });
-            toast.success('Payment successful! Your order is confirmed.');
-            navigate(`/order-success/${order._id}`, {
-              state: { orderId: order._id, paymentMethod: 'razorpay', total },
-            });
-          } catch (error) {
-            toast.error(error.response?.data?.message || 'Payment verification failed');
-          }
-        },
-        prefill: { name: user?.name, email: user?.email, contact: shippingAddress.phone },
-        theme: { color: '#a9743d' },
+      const pending = {
+        order,
+        razorpayOrder: data.data.razorpayOrder,
+        total,
+        shipping,
+        shippingAddress,
       };
-
-      const razorpayCheckout = new window.Razorpay(options);
-      razorpayCheckout.on('payment.failed', () => {
-        toast.error('Payment failed. Your cart has been preserved — please try again.');
-      });
-      razorpayCheckout.open();
+      setPendingRazorpay(pending);
       setIsReviewModalOpen(false);
+      await openRazorpayCheckout(pending, items);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to place order');
-    } finally {
+      paymentInFlightRef.current = false;
       setIsPlacingOrder(false);
     }
   };
@@ -282,6 +427,14 @@ const CheckoutPage = () => {
       {commerce?.checkoutMessage && (
         <div className="mb-6 rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-700">
           {commerce.checkoutMessage}
+        </div>
+      )}
+
+      {(pendingVerification || pendingRazorpay) && (
+        <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {pendingVerification
+            ? 'We could not confirm your payment automatically. If money was deducted, click “Review” then “Retry payment confirmation” — do not place a new order.'
+            : 'A payment for your order was started but not completed. Click “Review” then “Complete payment” to finish paying for the same order.'}
         </div>
       )}
 
@@ -503,14 +656,20 @@ const CheckoutPage = () => {
           </div>
 
           <Button onClick={handleReviewClick} isLoading={isPlacingOrder} className="mt-6 w-full">
-            {paymentMethod === 'whatsapp' ? 'Review & Place via WhatsApp' : `Review & Pay ₹${total}`}
+            {pendingVerification
+              ? 'Retry payment confirmation'
+              : paymentMethod === 'whatsapp'
+                ? 'Review & Place via WhatsApp'
+                : pendingRazorpay
+                  ? 'Complete payment'
+                  : `Review & Pay ₹${total}`}
           </Button>
 
           {(commerce?.returnPolicy || commerce?.replacementPolicy) && (
             <p className="mt-4 text-center text-xs text-charcoal/40">
               Read our{' '}
               <a href="/returns" className="underline hover:text-primary-600">
-                return &amp; replacement policy
+                replacement policy
               </a>
             </p>
           )}
@@ -535,6 +694,8 @@ const CheckoutPage = () => {
         giftMessage={giftMessage}
         orderNotes={orderNotes}
         shipping={shipping}
+        discount={discount}
+        promotionDiscount={promotionDiscount}
         total={total}
         isPlacingOrder={isPlacingOrder}
       />

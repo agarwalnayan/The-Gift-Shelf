@@ -22,10 +22,20 @@ const TierBuilder = ({ tiers, onChange }) => {
     onChange(tiers.filter((_, i) => i !== index));
   };
 
+  const tiersOutOfOrder = tiers.some(
+    (tier, index) =>
+      index > 0 && Number(tier.minQuantity) <= Number(tiers[index - 1].minQuantity)
+  );
+
   return (
     <div className="space-y-3">
+      {tiersOutOfOrder && (
+        <p className="text-sm font-medium text-red-600" role="alert">
+          Tier minimum quantities must strictly increase from top to bottom.
+        </p>
+      )}
       {tiers.map((tier, index) => (
-        <div key={`${tier.minQuantity}-${tier.discountType}-${tier.discountValue}`} className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
+        <div key={index} className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">

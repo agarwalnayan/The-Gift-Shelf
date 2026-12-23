@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import {
   createProduct,
   getAllProducts,
@@ -31,6 +32,13 @@ import {
 const router = express.Router();
 
 const productImages = upload.array('images', 8);
+const customizationImageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Too many image uploads, please try again later.',
+});
 
 router.get('/', attachUserIfPresent, getAllProducts);
 router.get('/:idOrSlug', attachUserIfPresent, getProductByIdOrSlug);
@@ -39,9 +47,17 @@ router.get('/:idOrSlug', attachUserIfPresent, getProductByIdOrSlug);
 router.get('/:productId/reviews', getProductReviews);
 router.post('/:productId/reviews', protect, createReview);
 
-router.post('/:id/customization-image', upload.single('file'), uploadCustomizationImage);
+// Customers upload personalization images here, so authentication (not admin
+// role) is required and uploads are tightly rate limited.
+router.use(protect);
+router.post(
+  '/:id/customization-image',
+  customizationImageLimiter,
+  upload.single('file'),
+  uploadCustomizationImage
+);
 
-router.use(protect, authorizeRoles('admin', 'superadmin'));
+router.use(authorizeRoles('admin', 'superadmin'));
 
 router.post('/', productImages, validate(createProductSchema), createProduct);
 

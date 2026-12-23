@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext.jsx';
 import {
   getCategoriesApi,
   getCategoryTreeApi,
@@ -196,6 +197,11 @@ const CategoriesPage = () => {
 
   const canReorder = filters.sort === 'displayOrder' && !filters.search;
 
+  // Mirrors backend permission: DELETE /categories/:id/permanent is
+  // superadmin-only (categoryRoutes.js).
+  const { user: currentUser } = useAuth();
+  const canPermanentlyDelete = currentUser?.role === 'superadmin';
+
   const confirmCopy = {
     delete: {
       title: 'Move category to trash?',
@@ -248,7 +254,7 @@ const CategoriesPage = () => {
             onEdit={openEditModal}
             onDelete={(id) => askConfirm('delete', id)}
             onRestore={handleRestore}
-            onPermanentDelete={(id) => askConfirm('permanent', id)}
+            onPermanentDelete={canPermanentlyDelete ? (id) => askConfirm('permanent', id) : undefined}
           />
           <div className="card mt-4 p-4">
             <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
@@ -266,7 +272,7 @@ const CategoriesPage = () => {
                 onEdit={openEditModal}
                 onDelete={(id) => askConfirm('delete', id)}
                 onRestore={handleRestore}
-                onPermanentDelete={(id) => askConfirm('permanent', id)}
+                onPermanentDelete={canPermanentlyDelete ? (id) => askConfirm('permanent', id) : undefined}
               />
             ))}
           </div>

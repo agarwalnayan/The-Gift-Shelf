@@ -17,7 +17,6 @@ const OrderDetailPage = lazy(() => import('../pages/OrderDetailPage.jsx'));
 const UsersPage = lazy(() => import('../pages/UsersPage.jsx'));
 const CustomersPage = lazy(() => import('../pages/CustomersPage.jsx'));
 const UserProfilePage = lazy(() => import('../pages/UserProfilePage.jsx'));
-const MarketingPage = lazy(() => import('../pages/MarketingPage.jsx'));
 const GlobalSettingsPage = lazy(() => import('../pages/GlobalSettingsPage.jsx'));
 const CMSPage = lazy(() => import('../pages/CMSPage.jsx'));
 const PromotionsPage = lazy(() => import('../pages/PromotionsPage.jsx'));
@@ -57,7 +56,7 @@ const AppRoutes = () => {
             <Route path="products/new" element={<ProductFormPage />} />
             <Route path="products/:id/edit" element={<ProductFormPage />} />
             <Route path="categories" element={<CategoriesPage />} />
-            <Route path="marketing" element={<MarketingPage />} />
+            <Route path="marketing" element={<Navigate to="/homepage" replace />} />
             <Route path="promotions" element={<PromotionsPage />} />
             <Route path="promotions/new" element={<PromotionFormPage />} />
             <Route path="promotions/:id" element={<PromotionFormPage />} />

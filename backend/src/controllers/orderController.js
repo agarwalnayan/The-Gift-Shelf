@@ -12,23 +12,21 @@ import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { createRazorpayOrder, verifyRazorpaySignature } from '../services/razorpayService.js';
-import { validateCouponForSubtotal, incrementCouponUsage } from './couponController.js';
+import { validateCouponForSubtotal, incrementCouponUsage, decrementCouponUsage } from './couponController.js';
 import PromotionService from '../services/promotionService.js';
 import { notifyOrderUpdate } from '../services/orderNotificationService.js';
 import {
-  cancelOrderAndReleaseInventory,
-  cancelOrderReservation,
+  cancelOrder,
   confirmOrderPayment,
-  createOrderWithStock,
-  getOrderReservationExpiry,
-  reserveStock,
-  restoreStock,
+  createOrderRecord,
   setOrderPaymentStatus,
-} from '../services/inventoryReservationService.js';
+} from '../services/orderLifecycleService.js';
 import { validateCustomization } from '../utils/customizationValidation.js';
+import { validateCustomizationSelections } from '../utils/validateCustomizations.js';
 import User from '../models/User.js';
 import { generateInvoice } from '../services/invoiceService.js';
 import { createJournalEntry, ensureDefaultAccounts, moneyRound } from '../services/accountingService.js';
+import { getPagination } from '../utils/pagination.js';
 
 
 export const createOrder = asyncHandler(async (req, res) => {
@@ -75,23 +73,36 @@ export const createOrder = asyncHandler(async (req, res) => {
   }
 
   const orderItems = cart.items.map((item) => {
+    const product = item.product;
+    if (!product || product.isDeleted || !product.isActive) {
+      throw new ApiError(400, `${product?.name || 'An item'} in your cart is no longer available`);
+    }
+
     let variantName = null;
-    if (item.variantSku && item.product.variants) {
-      const variant = item.product.variants.find(v => v.sku === item.variantSku);
-      if (variant && variant.attributes && variant.attributes.length > 0) {
+    let currentUnitPrice = product.finalPrice;
+
+    if (item.variantSku) {
+      const variant = product.variants?.find(v => v.sku === item.variantSku && v.isActive);
+      if (!variant) {
+        throw new ApiError(400, `Variant for ${product.name} is no longer available`);
+      }
+      currentUnitPrice = variant.price ?? product.finalPrice;
+      if (variant.attributes && variant.attributes.length > 0) {
         variantName = variant.attributes.map(attr => attr.value).join(' / ');
       }
     }
-    
+
     return {
-      product: item.product._id,
-      name: item.product.name,
-      image: item.product.images?.[0]?.url || '',
+      product: product._id,
+      name: product.name,
+      image: product.images?.[0]?.url || '',
       variantSku: item.variantSku || null,
       variantName,
       quantity: item.quantity,
-      price: item.priceAtAddition,
-      costPrice: item.product.costPrice || 0,
+      // Always charge the current selling price, not the price snapshot from
+      // when the item was added to the cart.
+      price: currentUnitPrice,
+      costPrice: product.costPrice || 0,
       customizations: item.customizations,
       customizationPrice: item.customizationPrice,
     };
@@ -115,10 +126,10 @@ export const createOrder = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'Invalid or inactive promotion');
     }
 
-    const cartItems = cart.items.map((item) => ({
+    const cartItems = cart.items.map((item, index) => ({
       productId: item.product._id,
       quantity: item.quantity,
-      price: item.priceAtAddition,
+      price: orderItems[index].price,
       categoryId: item.product.category,
       variantSku: item.variantSku,
       collectionTags: [
@@ -127,11 +138,16 @@ export const createOrder = asyncHandler(async (req, res) => {
       ],
     }));
 
+    const hasPreviousOrder = await Order.exists({
+      user: req.user._id,
+      orderStatus: { $ne: 'cancelled' },
+    });
+
     const evaluatedPromotions = await PromotionService.evaluatePromotions(
       cartItems,
       itemsPrice,
       req.user._id,
-      false // TODO: determine if new customer from order history
+      !hasPreviousOrder
     );
 
     const matchingPromotion = evaluatedPromotions.find(p => p.promotionId.toString() === promotionId);
@@ -157,37 +173,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Invalid order total');
   }
 
-  const stockRequirements = {};
-  for (const item of orderItems) {
-    const key = `${item.product}_${item.variantSku || 'base'}`;
-    if (!stockRequirements[key]) {
-      stockRequirements[key] = {
-        productId: item.product,
-        variantSku: item.variantSku,
-        name: item.name,
-        quantity: 0
-      };
-    }
-    stockRequirements[key].quantity += item.quantity;
-  }
-
-  for (const reqItem of Object.values(stockRequirements)) {
-    const product = await Product.findById(reqItem.productId);
-    if (!product || !product.isActive || product.isDeleted) {
-      throw new ApiError(400, `Product ${reqItem.name} is no longer available`);
-    }
-    let availableStock = product.stock;
-    if (reqItem.variantSku) {
-      const variant = product.variants.find(v => v.sku === reqItem.variantSku && v.isActive);
-      if (!variant) throw new ApiError(400, `Variant for ${reqItem.name} is no longer available`);
-      availableStock = variant.stock;
-    }
-    if (availableStock < reqItem.quantity) {
-      throw new ApiError(400, `Insufficient Stock: ${reqItem.name} is out of stock or does not have enough quantity.`);
-    }
-  }
-
-  // Revalidate non-payment orders before reserving stock and persisting them.
+  // Revalidate non-payment orders before persisting them.
   if (paymentMethod !== 'razorpay' && appliedPromotion) {
     const promotion = await Promotion.findById(appliedPromotion.promotionId);
     if (!promotion || promotion.status !== 'active' || promotion.isDeleted) {
@@ -198,7 +184,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     }
   }
 
-  const order = await createOrderWithStock({
+  const order = await createOrderRecord({
     user: req.user._id,
     orderItems,
     shippingAddress,
@@ -216,8 +202,6 @@ export const createOrder = asyncHandler(async (req, res) => {
     whatsappCharge: whatsappSurcharge,
     taxPrice: 0,
     totalPrice,
-  }, {
-    reservationExpiresAt: paymentMethod === 'razorpay' ? getOrderReservationExpiry() : undefined,
   });
 
   if (paymentMethod === 'razorpay') {
@@ -227,13 +211,31 @@ export const createOrder = asyncHandler(async (req, res) => {
       order.paymentResult = { razorpayOrderId: razorpayOrder.id, status: 'created' };
       await order.save();
     } catch (error) {
-      await cancelOrderReservation(order._id, 'Payment initialization failed');
+      await cancelOrder(order._id, {
+        cancelReason: 'Payment initialization failed',
+        releaseCoupon: false,
+      });
       throw error;
     }
 
     return res
       .status(201)
       .json(new ApiResponse(201, { order, razorpayOrder }, 'Order created, proceed to payment'));
+  }
+
+  // Claim a coupon use atomically. If the last use was taken by a concurrent
+  // checkout, cancel this just-created order and reject.
+  if (order.couponCode) {
+    const couponClaimed = await incrementCouponUsage(order.couponCode, { enforceLimit: true });
+    if (!couponClaimed) {
+      // Close the order without touching the coupon (the claim failed, so we
+      // must not release a use that was never counted).
+      await cancelOrder(order._id, {
+        cancelReason: 'Coupon usage limit reached',
+        releaseCoupon: false,
+      });
+      throw new ApiError(400, 'This coupon has reached its usage limit');
+    }
   }
 
   // Increment promotion usage count if promotion was applied
@@ -243,9 +245,6 @@ export const createOrder = asyncHandler(async (req, res) => {
       await promotion.incrementUsage();
     }
   }
-
-  // Increment coupon usage count
-  await incrementCouponUsage(order.couponCode);
 
   cart.items = [];
   cart.couponCode = null;
@@ -306,8 +305,18 @@ export const createOrder = asyncHandler(async (req, res) => {
 export const verifyPayment = asyncHandler(async (req, res) => {
   const { orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
-  const order = await Order.findById(orderId);
+  const order = await Order.findOne({
+    _id: orderId,
+    isDeleted: { $ne: true },
+  });
   if (!order) throw new ApiError(404, 'Order not found');
+
+  const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
+  const isOwner = Boolean(order.user && order.user.toString() === req.user._id.toString());
+  if (!isOwner && !isAdmin) {
+    throw new ApiError(403, 'Not authorized to verify payment for this order');
+  }
+
   if (order.paymentMethod !== 'razorpay' || order.paymentResult?.razorpayOrderId !== razorpayOrderId) {
     throw new ApiError(400, 'Payment does not match this order');
   }
@@ -355,15 +364,21 @@ export const verifyPayment = asyncHandler(async (req, res) => {
 });
 
 export const getMyOrders = asyncHandler(async (req, res) => {
-  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
+  const orders = await Order.find({
+    user: req.user._id,
+    isDeleted: { $ne: true },
+  }).sort({ createdAt: -1 });
   res.status(200).json(new ApiResponse(200, { orders, count: orders.length }, 'Orders fetched successfully'));
 });
 
 export const getOrderById = asyncHandler(async (req, res) => {
   const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
-  const query = Order.findById(req.params.id)
+  const query = Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  })
     .populate('user', 'name email')
-    .populate('orderItems.product', 'name images price discountPrice stock variants');
+    .populate('orderItems.product', 'name images price discountPrice variants');
   if (isAdmin) {
     query
       .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
@@ -390,7 +405,10 @@ export const updateOrderVendor = asyncHandler(async (req, res) => {
   if (value.vendorId && value.vendorCost <= 0) throw new ApiError(400, 'Enter a vendor cost greater than zero');
   if (!value.vendorId && value.vendorCost !== 0) throw new ApiError(400, 'Clear the vendor cost when removing the vendor');
 
-  const order = await Order.findById(req.params.id)
+  const order = await Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  })
     .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount');
   if (!order) throw new ApiError(404, 'Order not found');
   if (order.vendorPaymentStatus === 'paid') {
@@ -429,7 +447,10 @@ export const recordOrderVendorPayment = asyncHandler(async (req, res) => {
   let updatedOrder;
   try {
     await session.withTransaction(async () => {
-      const order = await Order.findById(req.params.id)
+      const order = await Order.findOne({
+        _id: req.params.id,
+        isDeleted: { $ne: true },
+      })
         .select('+vendor +vendorCost +vendorPaymentStatus +vendorPaidAt +vendorPaymentAccount')
         .populate({ path: 'vendor', select: 'name', options: { session } })
         .session(session);
@@ -511,7 +532,10 @@ export const updateManualOrderDetails = asyncHandler(async (req, res) => {
   let updatedOrderId;
   try {
     await session.withTransaction(async () => {
-      const order = await Order.findById(req.params.id)
+      const order = await Order.findOne({
+        _id: req.params.id,
+        isDeleted: { $ne: true },
+      })
         .select('+orderItems.costPrice +manualOrderRevision +vendorPaymentStatus')
         .session(session);
       if (!order) throw new ApiError(404, 'Order not found');
@@ -589,35 +613,6 @@ export const updateManualOrderDetails = asyncHandler(async (req, res) => {
 
       const totalPrice = moneyRound(value.agreedPrice - order.discountPrice + value.shippingPrice);
       if (totalPrice <= 0) throw new ApiError(400, 'The final order amount must be greater than zero');
-
-      if (order.stockReservationStatus === 'committed') {
-        const quantitiesByStockKey = (items) => {
-          const quantities = new Map();
-          for (const item of items) {
-            if (item.isCustom || !item.product) continue;
-            const productId = item.product._id?.toString() || item.product.toString();
-            const key = `${productId}:${item.variantSku || 'base'}`;
-            const entry = quantities.get(key) || { ...item, product: productId, quantity: 0 };
-            entry.quantity += item.quantity;
-            quantities.set(key, entry);
-          }
-          return quantities;
-        };
-        const oldQuantities = quantitiesByStockKey(order.orderItems);
-        const newQuantities = quantitiesByStockKey(finalOrderItems);
-        const releases = [];
-        const reservations = [];
-        for (const [key, oldItem] of oldQuantities) {
-          const difference = oldItem.quantity - (newQuantities.get(key)?.quantity || 0);
-          if (difference > 0) releases.push({ ...oldItem, quantity: difference });
-        }
-        for (const [key, newItem] of newQuantities) {
-          const difference = newItem.quantity - (oldQuantities.get(key)?.quantity || 0);
-          if (difference > 0) reservations.push({ ...newItem, quantity: difference });
-        }
-        if (releases.length) await restoreStock(releases, session);
-        if (reservations.length) await reserveStock(reservations, session);
-      }
 
       const accounts = await ensureDefaultAccounts(session);
       const accountByCode = new Map(accounts.map((account) => [account.systemCode, account]));
@@ -723,28 +718,33 @@ export const updateManualOrderDetails = asyncHandler(async (req, res) => {
   }
 
   const updatedOrder = await Order.findById(updatedOrderId)
-    .populate('orderItems.product', 'name images price discountPrice stock variants')
+    .populate('orderItems.product', 'name images price discountPrice variants')
     .select('+orderItems.costPrice');
   res.status(200).json(new ApiResponse(200, { order: updatedOrder }, 'Manual order updated'));
 });
 
 export const getAllOrders = asyncHandler(async (req, res) => {
-  const { status, page = 1, limit = 20 } = req.query;
-  const filter = status ? { orderStatus: status } : {};
-  const skip = (Number(page) - 1) * Number(limit);
+  const { status, user } = req.query;
+  const { page, limit, skip } = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
+  const filter = { isDeleted: { $ne: true } };
+  if (status) filter.orderStatus = status;
+  if (user) filter.user = user;
 
   const [orders, total] = await Promise.all([
-    Order.find(filter).populate('user', 'name email').sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
+    Order.find(filter).populate('user', 'name email').sort({ createdAt: -1 }).skip(skip).limit(limit),
     Order.countDocuments(filter),
   ]);
 
   res.status(200).json(
-    new ApiResponse(200, { orders, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) }, 'Orders fetched successfully')
+    new ApiResponse(200, { orders, total, page, totalPages: Math.ceil(total / limit) }, 'Orders fetched successfully')
   );
 });
 
 export const updateOrderStatus = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
+  const order = await Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  });
   if (!order) throw new ApiError(404, 'Order not found');
 
   const { orderStatus } = req.body;
@@ -763,9 +763,18 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { order }, 'Order status unchanged'));
   }
 
+  // A cancelled order has already reversed its ledger
+  // entries; it cannot be resurrected through a plain status update.
+  if (previousStatus === 'cancelled') {
+    throw new ApiError(400, 'Cancelled orders cannot be changed to another status');
+  }
+  if (previousStatus === 'returned' || previousStatus === 'refunded') {
+    throw new ApiError(400, 'Completed return/refund orders cannot be changed to another status');
+  }
+
   if (orderStatus === 'cancelled') {
     const { order: cancelledOrder, previousStatus: actualPreviousStatus } =
-      await cancelOrderAndReleaseInventory(order._id, {
+      await cancelOrder(order._id, {
         cancelReason: req.body.cancelReason || '',
         changedBy: req.user._id,
       });
@@ -842,7 +851,10 @@ export const updatePaymentStatus = asyncHandler(async (req, res) => {
 });
 
 export const updateOrderTracking = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
+  const order = await Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  });
   if (!order) throw new ApiError(404, 'Order not found');
 
   const { courierName, trackingId, trackingUrl, internalNotes } = req.body;
@@ -877,19 +889,18 @@ export const updateOrderTracking = asyncHandler(async (req, res) => {
 });
 
 export const deleteOrder = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
+  const order = await Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  });
   if (!order) throw new ApiError(404, 'Order not found');
-  const hasAccountingEntries = await JournalEntry.exists({ sourceId: order._id.toString() });
-  if (hasAccountingEntries) {
-    throw new ApiError(409, 'Orders with accounting entries cannot be deleted. Cancel or refund the order to preserve the audit trail.');
-  }
 
-  if (order.stockReservationStatus === 'reserved') {
-    await cancelOrderReservation(order._id, 'Order deleted by admin');
-  }
-  await order.deleteOne();
+  order.isDeleted = true;
+  order.deletedAt = new Date();
+  order.deletedBy = req.user._id;
+  await order.save();
 
-  res.status(200).json(new ApiResponse(200, null, 'Order deleted successfully'));
+  res.status(200).json(new ApiResponse(200, null, 'Order removed successfully'));
 });
 
 // Admin: Create Manual Order
@@ -929,9 +940,8 @@ export const createManualOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Order must contain at least one item');
   }
 
-  // Verify stock and validate customizations
+  // Validate catalogue items and customizations
   const finalOrderItems = [];
-  const stockRequirements = {};
 
   for (const item of orderItems) {
     if (item.isCustom === true) {
@@ -964,29 +974,17 @@ export const createManualOrder = asyncHandler(async (req, res) => {
       throw new ApiError(400, `Product ${item.name || item.product} is no longer available`);
     }
 
-    let availableStock = product.stock;
     if (item.variantSku) {
       const variant = product.variants.find(v => v.sku === item.variantSku && v.isActive);
       if (!variant) throw new ApiError(400, `Variant for ${product.name} is no longer available`);
-      availableStock = variant.stock;
     }
 
-    const key = `${item.product}_${item.variantSku || 'base'}`;
-    if (!stockRequirements[key]) {
-      stockRequirements[key] = { name: product.name, quantity: 0, availableStock };
-    }
-    stockRequirements[key].quantity += item.quantity;
-    
-    if (stockRequirements[key].quantity > stockRequirements[key].availableStock) {
-      throw new ApiError(400, `Insufficient Stock: ${product.name} does not have enough quantity.`);
-    }
-
-    const validatedCustomizations = [];
-    if (item.customizations && Array.isArray(item.customizations)) {
-      for (const custom of item.customizations) {
-        validatedCustomizations.push(validateCustomization(product, custom));
-      }
-    }
+    // Validate all selections (including required options) and resolve prices
+    // server-side rather than trusting the admin form / client payload.
+    const { customizations: validatedCustomizations } = validateCustomizationSelections(
+      product,
+      Array.isArray(item.customizations) ? item.customizations : []
+    );
 
     // Determine catalogue price from DB (used for itemsPrice record-keeping).
     // For variant products: use the matched variant's price.
@@ -1060,7 +1058,15 @@ export const createManualOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Coupon discount cannot exceed order total');
   }
 
+  let couponClaimed = false;
   try {
+    if (appliedCoupon) {
+      couponClaimed = await incrementCouponUsage(appliedCoupon.code, { enforceLimit: true });
+      if (!couponClaimed) {
+        throw new ApiError(400, 'This coupon has reached its usage limit');
+      }
+    }
+
     if (newCustomer) {
       const existingUser = await User.findOne({ email: newCustomer.email });
       if (existingUser) {
@@ -1078,7 +1084,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
       if (!finalUser) throw new ApiError(404, 'Selected customer not found');
     }
 
-    const order = await createOrderWithStock({
+    const order = await createOrderRecord({
       user: finalUser ? finalUser._id : null,
       orderItems: finalOrderItems,
       shippingAddress,
@@ -1114,6 +1120,9 @@ export const createManualOrder = asyncHandler(async (req, res) => {
         : 'Manual order created, but the confirmation email could not be sent'
     ));
   } catch (error) {
+    if (couponClaimed && appliedCoupon) {
+      await decrementCouponUsage(appliedCoupon.code);
+    }
     if (userCreated && finalUser) {
       await User.findByIdAndDelete(finalUser._id);
     }
@@ -1127,7 +1136,10 @@ export const createManualOrder = asyncHandler(async (req, res) => {
  * Admins can download any order
  */
 export const downloadOrderInvoice = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
+  const order = await Order.findOne({
+    _id: req.params.id,
+    isDeleted: { $ne: true },
+  });
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }

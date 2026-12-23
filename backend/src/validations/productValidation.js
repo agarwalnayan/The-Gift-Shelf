@@ -13,8 +13,6 @@ const scalarProductFields = {
   price: Joi.number().min(0),
   discountPrice: Joi.number().min(0),
   costPrice: Joi.number().min(0),
-  stock: Joi.number().integer().min(0),
-  lowStockThreshold: Joi.number().integer().min(0),
   material: Joi.string().trim().allow('', null),
   publishStatus: Joi.string().valid('draft', 'published'),
   isActive: Joi.boolean(),
@@ -43,7 +41,6 @@ export const createProductSchema = Joi.object({
     'string.length': 'Category must be a valid category id',
   }),
   price: scalarProductFields.price.required().messages({ 'any.required': 'Base price is required' }),
-  stock: scalarProductFields.stock.required().messages({ 'any.required': 'Stock quantity is required' }),
 }).unknown(false);
 
 export const updateProductSchema = Joi.object({ ...scalarProductFields }).unknown(false);
@@ -92,7 +89,6 @@ export const variantSchema = Joi.object({
   sku: Joi.string().trim().allow('', null),
   attributes: Joi.array().items(variantAttributeSchema).min(1).required(),
   price: Joi.number().min(0).allow(null),
-  stock: Joi.number().integer().min(0).default(0),
   isActive: Joi.boolean().default(true),
 });
 

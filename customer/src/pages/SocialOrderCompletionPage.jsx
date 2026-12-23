@@ -103,8 +103,8 @@ const SocialOrderCompletionPage = () => {
         toast.error('This order link is invalid or has expired. Please contact The Gift Shelf.');
       } else if (errorMessage.includes('customization') || errorMessage.includes('validation')) {
         toast.error('Please check your customization details.');
-      } else if (errorMessage.includes('stock') || errorMessage.includes('available')) {
-        toast.error('This item is currently out of stock. Please contact The Gift Shelf.');
+      } else if (errorMessage.includes('available')) {
+        toast.error('This item is currently unavailable. Please contact The Gift Shelf.');
       } else {
         toast.error('We couldn\'t complete your order right now. Please try again.');
       }

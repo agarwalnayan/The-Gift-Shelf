@@ -261,7 +261,10 @@ export const getFeaturedSectionBySlug = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Featured section not found');
   }
 
-  // Populate products for the featured section
+  // Populate products for the featured section. Use a pipeline lookup so we
+  // can restrict to live storefront products and strip internal fields
+  // (aggregation bypasses Mongoose's select:false, which would otherwise
+  // expose costPrice and draft/deleted products on a public endpoint).
   const populatedSection = await Festival.aggregate([
     { $match: { _id: festival._id } },
     { $unwind: '$featuredSections' },
@@ -269,8 +272,26 @@ export const getFeaturedSectionBySlug = asyncHandler(async (req, res) => {
     {
       $lookup: {
         from: 'products',
-        localField: 'featuredSections.products',
-        foreignField: '_id',
+        let: { productIds: '$featuredSections.products' },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $in: ['$_id', '$$productIds'] },
+              isActive: true,
+              isDeleted: { $ne: true },
+              publishStatus: 'published',
+            },
+          },
+          {
+            $project: {
+              costPrice: 0,
+              createdBy: 0,
+              updatedBy: 0,
+              isDeleted: 0,
+              deletedAt: 0,
+            },
+          },
+        ],
         as: 'featuredSections.products',
       },
     },

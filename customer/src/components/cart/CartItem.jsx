@@ -7,11 +7,12 @@ const CartItem = ({ item, compact = false, note = '', onNoteChange }) => {
   const { product, quantity, customizations, variantSku } = item;
   const unitPrice = item.priceAtAddition + (item.customizationPrice || 0);
   const lineTotal = unitPrice * quantity;
-  const variantLabel = variantSku
-    ? product.variants?.find((variant) => variant.sku === variantSku)?.attributes
-        ?.map((attribute) => attribute.value)
-        .join(' · ')
+  const selectedVariant = variantSku
+    ? product.variants?.find((variant) => variant.sku === variantSku)
     : null;
+  const variantLabel = selectedVariant?.attributes
+    ?.map((attribute) => attribute.value)
+    .join(' · ');
 
   return (
     <div className={`flex gap-4 py-4 first:pt-0 sm:gap-5 sm:py-5 md:gap-6 md:py-6 ${compact ? 'py-4' : 'border-b border-charcoal/10'}`}>
@@ -60,6 +61,7 @@ const CartItem = ({ item, compact = false, note = '', onNoteChange }) => {
           <div className="flex items-center gap-3 sm:gap-4 md:gap-5">
             <div className="flex items-center gap-2 rounded-full border border-charcoal/15 px-2 py-1 sm:gap-3">
               <button
+                type="button"
                 onClick={() => updateItem(item._id, quantity - 1)}
                 disabled={quantity <= 1}
                 aria-label="Decrease quantity"
@@ -69,15 +71,16 @@ const CartItem = ({ item, compact = false, note = '', onNoteChange }) => {
               </button>
               <span className="w-5 text-center text-sm font-medium text-charcoal">{quantity}</span>
               <button
+                type="button"
                 onClick={() => updateItem(item._id, quantity + 1)}
                 aria-label="Increase quantity"
-                className="flex h-5 w-5 items-center justify-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 sm:h-6 sm:w-6"
+                className="flex h-5 w-5 items-center justify-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 disabled:opacity-30 sm:h-6 sm:w-6"
               >
                 <HiOutlinePlus size={12} sm:size={13} />
               </button>
             </div>
-
             <button
+              type="button"
               onClick={() => removeItem(item._id)}
               className="flex items-center gap-1 text-xs font-medium text-charcoal/40 transition-colors hover:text-red-600 sm:hidden"
               aria-label="Remove item"
@@ -92,6 +95,7 @@ const CartItem = ({ item, compact = false, note = '', onNoteChange }) => {
         <div className="flex shrink-0 items-start justify-between gap-2 sm:flex-col sm:items-end sm:justify-start sm:gap-3 md:gap-4">
           <p className="text-sm font-semibold text-charcoal">₹{lineTotal.toFixed(2)}</p>
           <button
+            type="button"
             onClick={() => removeItem(item._id)}
             className="hidden text-charcoal/40 transition-colors hover:text-red-600 sm:block"
             aria-label="Remove item"

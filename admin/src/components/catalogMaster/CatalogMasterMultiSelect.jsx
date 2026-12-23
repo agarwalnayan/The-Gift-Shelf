@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Controller } from "react-hook-form";
+import toast from "react-hot-toast";
 import { getCatalogMastersApi } from "../../api/catalogMasterApi";
 
 const CatalogMasterMultiSelect = ({
@@ -11,11 +12,15 @@ const CatalogMasterMultiSelect = ({
   const [options, setOptions] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchMasters = async () => {
       try {
         setLoading(true);
+        setHasError(false);
 
         const { data } = await getCatalogMastersApi({
           type,
@@ -23,16 +28,24 @@ const CatalogMasterMultiSelect = ({
           limit: 500,
         });
 
-        setOptions(data.data.masters || []);
+        if (isMounted) setOptions(data.data.masters || []);
       } catch (err) {
         console.error(err);
+        if (isMounted) {
+          setHasError(true);
+          toast.error(`Failed to load ${label?.toLowerCase() || "options"}`);
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchMasters();
-  }, [type]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [type, label]);
 
   const filtered = useMemo(() => {
     if (!search) return options;
@@ -68,6 +81,10 @@ const CatalogMasterMultiSelect = ({
           <div className="max-h-52 overflow-y-auto space-y-2">
             {loading ? (
               <p className="text-sm text-gray-500">Loading...</p>
+            ) : hasError ? (
+              <p className="text-sm text-red-500">
+                Failed to load. Please refresh and try again.
+              </p>
             ) : filtered.length === 0 ? (
               <p className="text-sm text-gray-500">
                 No {label.toLowerCase()} found.

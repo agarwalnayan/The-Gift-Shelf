@@ -33,6 +33,14 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // The axios interceptor clears the token on 401; make sure the React auth
+  // state follows so ProtectedRoute redirects instead of staying "logged in".
+  useEffect(() => {
+    const onAuthExpired = () => setUser(null);
+    window.addEventListener('tgs:auth-expired', onAuthExpired);
+    return () => window.removeEventListener('tgs:auth-expired', onAuthExpired);
+  }, []);
+
   const login = async (credentials) => {
     const { data } = await loginApi(credentials);
     localStorage.setItem('tgs_token', data.data.token);

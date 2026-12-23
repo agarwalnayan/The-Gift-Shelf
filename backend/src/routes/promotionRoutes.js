@@ -1,5 +1,5 @@
 import express from 'express';
-import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
+import { protect, authorizeRoles, attachUserIfPresent } from '../middleware/authMiddleware.js';
 import {
   createPromotion,
   getPromotions,
@@ -20,8 +20,9 @@ import { upload } from '../middleware/uploadMiddleware.js';
 
 const router = express.Router();
 
-// Public evaluation endpoint (for cart/checkout)
-router.post('/evaluate', validate(evaluatePromotionsSchema), evaluatePromotions);
+// Public evaluation endpoint (for cart/checkout). Attach the user when signed
+// in so eligibility is derived from the real order history server-side.
+router.post('/evaluate', attachUserIfPresent, validate(evaluatePromotionsSchema), evaluatePromotions);
 
 // Public GET endpoint for active promotions (customer-facing) - no validation needed for GET
 router.get('/', getPromotions);

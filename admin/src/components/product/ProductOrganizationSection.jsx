@@ -1,14 +1,35 @@
+import { useEffect } from "react";
 import Input from "../common/Input.jsx";
 import CatalogMasterMultiSelect from "../catalogMaster/CatalogMasterMultiSelect";
 
 const ProductOrganizationSection = ({
   register,
   categories,
+  categoryTree = [],
   control,
   watch,
+  setValue,
 }) => {
 
   const selectedCategory = watch("category");
+  const selectedSubCategory = watch("subCategory");
+
+  // Subcategory options come from the category tree (the flat category
+  // list has no children).
+  const subcategories =
+    categoryTree.find((cat) => cat._id === selectedCategory)?.children || [];
+
+  // Clear a stale subcategory when the parent category changes and the
+  // previously selected subcategory no longer belongs to it.
+  useEffect(() => {
+    if (
+      selectedSubCategory &&
+      !subcategories.some((sub) => sub._id === selectedSubCategory)
+    ) {
+      setValue?.("subCategory", "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCategory]);
 
   return (
     <div className="space-y-6">
@@ -47,13 +68,11 @@ const ProductOrganizationSection = ({
             >
               <option value="">None</option>
 
-              {categories
-                .find((cat) => cat._id === selectedCategory)
-                ?.children?.map((sub) => (
-                  <option key={sub._id} value={sub._id}>
-                    {sub.name}
-                  </option>
-                ))}
+              {subcategories.map((sub) => (
+                <option key={sub._id} value={sub._id}>
+                  {sub.name}
+                </option>
+              ))}
             </select>
           </div>
 

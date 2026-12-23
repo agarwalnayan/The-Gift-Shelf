@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { HiOutlinePhoto, HiOutlineMegaphone, HiOutlineUsers, HiOutlineTag, HiOutlineCube, HiOutlineSparkles, HiOutlineCog6Tooth, HiOutlineTicket, HiOutlineTruck, HiOutlineGift, HiOutlineSquares2X2 } from 'react-icons/hi2';
-import { getSiteSettingsApi, updateSiteSettingsApi } from '../api/marketingApi.js';
-import { getActiveFestivalApi } from '../api/festivalApi.js';
+import { getSiteSettingsApi } from '../api/marketingApi.js';
 import HomepageBuilder from '../components/marketing/HomepageBuilder.jsx';
 import SiteSettingsForm from '../components/marketing/SiteSettingsForm.jsx';
 import StoreCheckoutSettingsForm from '../components/marketing/StoreCheckoutSettingsForm.jsx';
@@ -36,6 +36,7 @@ const HomepageManagementPage = () => {
       setSettings(data.data.settings || {});
     } catch (error) {
       console.error('Failed to load settings:', error);
+      toast.error('Failed to load settings');
     }
   };
 

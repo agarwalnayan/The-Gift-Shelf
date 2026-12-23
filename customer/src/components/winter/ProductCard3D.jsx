@@ -17,7 +17,7 @@ import PromotionRibbon from '../product/PromotionRibbon.jsx';
 import BadgeChip from '../product/BadgeChip.jsx';
 import QuickViewModal from '../product/QuickViewModal.jsx';
 
-const ProductCard3D = ({ product, compact = false }) => {
+const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alreadyInCart = false, onAddToCart }) => {
   const { user, setUser } = useAuth();
   const { addItem } = useCart();
   const { motionEnabled } = useWinterAmbience();
@@ -33,8 +33,6 @@ const ProductCard3D = ({ product, compact = false }) => {
     : 0;
 
   const isPersonalizable = (product.customizationOptions || []).some((opt) => opt.isEnabled);
-  const isLowStock = typeof product.stock === 'number' && product.stock > 0 && product.stock <= 5;
-  const isOutOfStock = product.stock === 0;
   const ratingValue = Number(product.ratingsAverage ?? product.averageRating ?? product.rating ?? 0);
   const reviewCount = Number(product.ratingsCount ?? product.numReviews ?? product.reviewCount ?? 0);
 
@@ -85,7 +83,7 @@ const ProductCard3D = ({ product, compact = false }) => {
   };
 
   const handleQuickAdd = async (targetProduct) => {
-    if (isAdding || targetProduct.stock === 0) return;
+    if (isAdding) return;
     setIsAdding(true);
     try {
       await addItem(targetProduct._id, 1, {
@@ -139,7 +137,7 @@ const ProductCard3D = ({ product, compact = false }) => {
             {showBadge && <BadgeChip badge={topBadge} compact={compact} />}
           </Link>
 
-          {/* Status badges stack (Personalizable / Limited Winter Stock) */}
+          {/* Status badges stack */}
           <div
             className={`pointer-events-none absolute left-2 z-10 flex flex-col gap-1 ${
               showPromotion || showBadge ? (compact ? 'top-10' : 'top-11') : compact ? 'top-4' : 'top-5'
@@ -149,16 +147,6 @@ const ProductCard3D = ({ product, compact = false }) => {
               <span className="inline-flex w-fit items-center gap-1 rounded-full border border-white/60 bg-[#fffaf4]/92 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#166534] shadow-sm backdrop-blur-sm sm:text-[10px]">
                 <HiOutlineSparkles size={10} />
                 Personalizable
-              </span>
-            )}
-            {isLowStock && (
-              <span className="inline-flex w-fit items-center rounded-full bg-[#8e1b32]/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fffaf4] shadow-sm sm:text-[10px]">
-                Only {product.stock} left
-              </span>
-            )}
-            {isOutOfStock && (
-              <span className="inline-flex w-fit items-center rounded-full bg-[#402820]/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fffaf4] shadow-sm sm:text-[10px]">
-                Sold out
               </span>
             )}
           </div>
@@ -201,16 +189,21 @@ const ProductCard3D = ({ product, compact = false }) => {
             ) : (
               <button
                 type="button"
-                disabled={isAdding || isOutOfStock}
-                onClick={() => handleQuickAdd(product)}
+                disabled={isAdding}
+                onClick={() => onAddToCart ? onAddToCart(product) : handleQuickAdd(product)}
                 className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#8e1b32] to-[#b91c3d] px-2.5 text-xs font-semibold text-white shadow-md backdrop-blur transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <HiOutlineShoppingBag size={13} />
-                {isOutOfStock ? 'Out of Stock' : isAdding ? 'Adding…' : 'Quick Add'}
+                {isAdding ? 'Adding…' : 'Quick Add'}
               </button>
             )}
           </div>
         </div>
+        {showBundleBadge && (
+          <span className="absolute top-1 right-1 rounded-full bg-primary-600 text-white text-xs font-bold px-2 py-1">
+            Bundle saved ₹{Math.round(10 * (product.discountPrice > 0 ? product.discountPrice : product.price) / 10)}
+          </span>
+        )}
 
         <div className={compact ? 'mt-2.5' : 'mt-3'}>
           <Link to={productUrl} className="block">

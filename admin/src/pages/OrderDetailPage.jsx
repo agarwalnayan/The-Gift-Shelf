@@ -138,6 +138,17 @@ const OrderDetailPage = () => {
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [orderEdit, setOrderEdit] = useState({ orderDate: '', agreedPrice: '', shippingPrice: '', orderItems: [] });
 
+  // Update endpoints return the order without the user populated, so merge
+  // updates over the loaded order and keep the customer details — otherwise
+  // the header renders "Placed ... by (undefined)".
+  const applyOrderUpdate = (next) => {
+    setOrder((prev) => ({
+      ...prev,
+      ...next,
+      user: next?.user && typeof next.user === 'object' ? next.user : prev?.user,
+    }));
+  };
+
   const loadOrder = () => {
     setIsLoading(true);
     return getOrderByIdApi(id)
@@ -263,7 +274,7 @@ const OrderDetailPage = () => {
           }),
       };
       const { data } = await updateManualOrderDetailsApi(order._id, payload);
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       setIsEditingOrder(false);
       toast.success('Manual order details updated');
     } catch (error) {
@@ -298,7 +309,7 @@ const OrderDetailPage = () => {
         vendorId,
         vendorCost: vendorId ? Number(vendorCost) : 0,
       });
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       toast.success('Vendor and order cost saved');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not save order vendor');
@@ -315,7 +326,7 @@ const OrderDetailPage = () => {
         entryDate: vendorPaymentDate,
         paymentAccount: vendorPaymentAccount,
       });
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       toast.success('Vendor payment recorded in the Accounts expense ledger');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not record vendor payment');
@@ -328,7 +339,7 @@ const OrderDetailPage = () => {
     setIsUpdatingStatus(true);
     try {
       const { data } = await updateOrderStatusApi(order._id, orderStatus);
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       if (data.data?.emailSent === false) {
         toast.error('Status updated, but the notification email could not be sent');
       } else {
@@ -345,7 +356,7 @@ const OrderDetailPage = () => {
     setIsUpdatingPayment(true);
     try {
       const { data } = await updatePaymentStatusApi(order._id, paymentStatus);
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       if (data.data?.emailSent === false) {
         toast.error('Payment status updated, but the notification email could not be sent');
       } else {
@@ -367,7 +378,7 @@ const OrderDetailPage = () => {
         trackingUrl,
         internalNotes,
       });
-      setOrder(data.data.order);
+      applyOrderUpdate(data.data.order);
       if (data.data?.emailSent === false) {
         toast.error('Tracking updated, but the notification email could not be sent');
       } else {
@@ -441,12 +452,6 @@ const OrderDetailPage = () => {
           {statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus}
         </span>
       </div>
-
-      {order.stockReservationStatus === 'unavailable' && (
-        <div role="alert" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          Payment was received after the stock hold expired. Confirm inventory and contact the customer before fulfillment.
-        </div>
-      )}
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-2 space-y-6">
@@ -837,7 +842,7 @@ const OrderDetailPage = () => {
       <ConfirmDialog
         isOpen={isDeleteConfirmOpen}
         title="Delete this order?"
-        description={`Order #${order._id.slice(-8).toUpperCase()} will be permanently removed. This cannot be undone.`}
+        description={`Order #${order._id.slice(-8).toUpperCase()} will be removed from order lists. Accounting records will remain for audit.`}
         confirmLabel="Delete Order"
         isLoading={isDeleting}
         onConfirm={handleDelete}

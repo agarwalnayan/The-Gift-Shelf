@@ -12,6 +12,11 @@ import catalogMasterRoutes from "./routes/catalogMasterRoutes.js";
 
 const app = express();
 
+// Behind Render/Vercel/nginx the client IP arrives in X-Forwarded-For.
+// Without this, express-rate-limit keys every visitor by the proxy IP
+// (one shared quota for the whole site) and logs validation errors.
+app.set('trust proxy', 1);
+
 const corsOrigins = [env.clientUrl, env.adminUrl, env.accountsUrl];
 if (env.nodeEnv === 'development') {
   corsOrigins.push(

@@ -21,10 +21,22 @@ export const verifyRazorpaySignature = ({
   razorpayPaymentId,
   razorpaySignature,
 }) => {
+  if (
+    typeof razorpayOrderId !== 'string' ||
+    typeof razorpayPaymentId !== 'string' ||
+    typeof razorpaySignature !== 'string'
+  ) {
+    return false;
+  }
+
   const generatedSignature = crypto
     .createHmac('sha256', env.razorpay.keySecret)
     .update(`${razorpayOrderId}|${razorpayPaymentId}`)
     .digest('hex');
 
-  return generatedSignature === razorpaySignature;
+  const expected = Buffer.from(generatedSignature, 'utf8');
+  const received = Buffer.from(razorpaySignature, 'utf8');
+  if (expected.length !== received.length) return false;
+
+  return crypto.timingSafeEqual(expected, received);
 };

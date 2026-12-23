@@ -88,7 +88,8 @@ const SavedAddressesPage = () => {
           isOpen={showModal}
           onClose={handleModalClose}
           address={editingAddress}
-          onSuccess={() => {
+          onSaved={(updatedAddresses) => {
+            setUser((prev) => ({ ...prev, addresses: updatedAddresses }));
             handleModalClose();
           }}
         />

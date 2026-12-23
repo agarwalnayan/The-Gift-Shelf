@@ -115,12 +115,6 @@ const orderSchema = new mongoose.Schema(
     vendorPaidAt: { type: Date, default: null, select: false },
     vendorPaymentAccount: { type: mongoose.Schema.Types.ObjectId, ref: 'AccountingAccount', default: null, select: false },
     manualOrderRevision: { type: Number, min: 0, default: 0, select: false },
-    stockReservationStatus: {
-      type: String,
-      enum: ['none', 'reserved', 'committed', 'released', 'unavailable'],
-      default: 'none',
-    },
-    stockReservedUntil: { type: Date, default: null },
     refundedAmount: { type: Number, min: 0, default: 0 },
     isPaid: { type: Boolean, default: false },
     paidAt: { type: Date },
@@ -145,6 +139,9 @@ const orderSchema = new mongoose.Schema(
     deliveredAt: { type: Date },
     cancelledAt: { type: Date },
     cancelReason: { type: String },
+    isDeleted: { type: Boolean, default: false, index: true },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     statusHistory: [{
       status: { type: String, required: true },
       changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -155,7 +152,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ user: 1 }, { sparse: true });
-orderSchema.index({ stockReservationStatus: 1, stockReservedUntil: 1, paymentStatus: 1 });
+orderSchema.index({ isDeleted: 1, createdAt: -1 });
 
 orderSchema.set('toJSON', {
   transform(_document, result) {

@@ -12,6 +12,7 @@ import PincodeInput from '../components/common/PincodeInput.jsx';
 import { searchUsersApi } from '../api/userApi.js';
 import { getProductsApi } from '../api/productApi.js';
 import { createManualOrderApi } from '../api/orderApi.js';
+import { validateCouponApi } from '../api/couponApi.js';
 import { HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi2';
 
 const getTodayDateInputValue = () => {
@@ -65,6 +66,7 @@ const CreateManualOrderPage = () => {
   const [manualSellingPrice, setManualSellingPrice] = useState(0);
   const [shippingPrice, setShippingPrice] = useState(0);
   const [selectedCoupon, setSelectedCoupon] = useState(null);
+  const [priceAuto, setPriceAuto] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('gpay');
   const [paymentStatus, setPaymentStatus] = useState('paid');
   const [orderNotes, setOrderNotes] = useState('');
@@ -131,18 +133,48 @@ const CreateManualOrderPage = () => {
     }, 0);
   }, [orderItems]);
 
-  // Calculate final agreed price
-  const agreedPrice = useMemo(() => {
-    const couponDiscount = selectedCoupon ? selectedCoupon.discount : 0;
-    return manualSellingPrice - couponDiscount + shippingPrice;
-  }, [manualSellingPrice, selectedCoupon, shippingPrice]);
+  // Calculate final agreed price (never display a negative total)
+  const rawAgreedPrice = manualSellingPrice - (selectedCoupon ? selectedCoupon.discount : 0) + shippingPrice;
+  const agreedPrice = Math.max(0, rawAgreedPrice);
 
-  // Auto-set manual selling price to catalogue value initially
+  // While the admin has not edited the selling price manually, keep it in
+  // sync with the catalogue value as items are added/removed/changed.
   useEffect(() => {
-    if (manualSellingPrice === 0 && catalogueValue > 0) {
+    if (priceAuto && catalogueValue > 0) {
       setManualSellingPrice(catalogueValue);
     }
-  }, [catalogueValue, manualSellingPrice]);
+  }, [catalogueValue, priceAuto]);
+
+  // If items change after a coupon was selected, re-validate the coupon
+  // against the new catalogue value so the previewed discount stays accurate.
+  useEffect(() => {
+    if (!selectedCoupon?.code) return;
+    if (catalogueValue <= 0) {
+      // Cart is empty — drop the coupon quietly instead of validating a
+      // zero subtotal (which would 400 and toast a confusing error).
+      setSelectedCoupon(null);
+      return;
+    }
+    let cancelled = false;
+    validateCouponApi(selectedCoupon.code, catalogueValue)
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSelectedCoupon((prev) =>
+          prev && prev.code === selectedCoupon.code
+            ? { ...prev, discount: data.data.discount }
+            : prev
+        );
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        toast.error(error.response?.data?.message || 'Coupon is no longer valid for this order');
+        setSelectedCoupon(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogueValue, selectedCoupon?.code]);
 
   const handleSelectExistingCustomer = (user) => {
     setSelectedUser(user);
@@ -169,7 +201,7 @@ const CreateManualOrderPage = () => {
   };
 
   const handleAddProduct = (product) => {
-    setOrderItems([...orderItems, {
+    setOrderItems((items) => [...items, {
       product: product._id,
       name: product.name,
       variantSku: '',
@@ -193,34 +225,39 @@ const CreateManualOrderPage = () => {
   };
 
   const handleRemoveProduct = (index) => {
-    const newItems = [...orderItems];
-    newItems.splice(index, 1);
-    setOrderItems(newItems);
+    setOrderItems((items) => items.filter((_, i) => i !== index));
   };
 
   const handleItemChange = (index, field, value) => {
-    const newItems = [...orderItems];
-    newItems[index][field] = value;
-    setOrderItems(newItems);
+    setOrderItems((items) =>
+      items.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
   };
 
   const handleCustomizationChange = (itemIndex, customKey, type, additionalPrice, value) => {
-    const newItems = [...orderItems];
-    const existingCustomization = newItems[itemIndex].customizations.find(c => c.key === customKey);
-    
-    if (existingCustomization) {
-      existingCustomization.value = value;
-    } else {
-      const optionDef = newItems[itemIndex]._productDetails.customizationOptions.find(o => o.key === customKey);
-      newItems[itemIndex].customizations.push({
-        key: customKey,
-        label: optionDef.label,
-        type,
-        additionalPrice: additionalPrice || 0,
-        value
-      });
-    }
-    setOrderItems(newItems);
+    setOrderItems((items) =>
+      items.map((item, index) => {
+        if (index !== itemIndex) return item;
+        const existing = item.customizations.find((c) => c.key === customKey);
+        const nextCustomizations = existing
+          ? item.customizations.map((c) =>
+              c.key === customKey ? { ...c, value } : c
+            )
+          : [
+              ...item.customizations,
+              {
+                key: customKey,
+                label:
+                  item._productDetails?.customizationOptions?.find((o) => o.key === customKey)?.label ||
+                  customKey,
+                type,
+                additionalPrice: additionalPrice || 0,
+                value,
+              },
+            ];
+        return { ...item, customizations: nextCustomizations };
+      })
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -231,6 +268,10 @@ const CreateManualOrderPage = () => {
     }
     if (customerMode === 'existing' && !selectedUser) {
       toast.error('Please select an existing customer');
+      return;
+    }
+    if (rawAgreedPrice < 0) {
+      toast.error('Coupon discount exceeds the order total. Reduce the discount or raise the selling price.');
       return;
     }
 
@@ -517,7 +558,7 @@ const CreateManualOrderPage = () => {
                             const variantPrice = v.price !== null && v.price !== undefined ? v.price : product.price;
                             return (
                               <option key={v.sku} value={v.sku}>
-                                {variantName} — ₹{variantPrice} — Stock: {v.stock}
+                                {variantName} — ₹{variantPrice}
                               </option>
                             );
                           })}
@@ -653,18 +694,40 @@ const CreateManualOrderPage = () => {
               </div>
               
               <div className="flex justify-between items-center">
-                <span className="text-ink/70 font-medium">Manual Selling Price</span>
+                <span className="text-ink/70 font-medium">
+                  Manual Selling Price
+                  {!priceAuto && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPriceAuto(true);
+                        setManualSellingPrice(catalogueValue);
+                      }}
+                      className="ml-2 text-xs font-medium text-primary-600 hover:underline"
+                    >
+                      Reset to catalogue
+                    </button>
+                  )}
+                </span>
                 <div className="flex items-center gap-2">
                   <span className="text-ink font-semibold">₹</span>
                   <input
                     type="number"
                     min="0"
                     value={manualSellingPrice}
-                    onChange={(e) => setManualSellingPrice(Number(e.target.value))}
+                    onChange={(e) => {
+                      setPriceAuto(false);
+                      setManualSellingPrice(Number(e.target.value));
+                    }}
                     className="w-32 rounded-lg border border-ink/20 px-3 py-1.5 text-right font-semibold text-ink focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                   />
                 </div>
               </div>
+              {rawAgreedPrice < 0 && (
+                <p className="text-sm font-medium text-red-600" role="alert">
+                  Coupon discount is larger than the selling price. Increase the selling price or remove the coupon.
+                </p>
+              )}
               
               {catalogueValue - manualSellingPrice > 0 && (
                 <div className="flex justify-between items-center pt-2 border-t border-ink/10">

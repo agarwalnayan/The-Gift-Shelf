@@ -7,6 +7,7 @@ import Loader from '../components/common/Loader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
+import Pagination from '../components/common/Pagination.jsx';
 import Input from '../components/common/Input.jsx';
 import TableCard from '../components/common/TableCard.jsx';
 
@@ -65,15 +66,24 @@ const OrdersPage = () => {
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [orderPendingDelete, setOrderPendingDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadOrders = async () => {
     setIsLoading(true);
     try {
-      const { data } = await getAllOrdersApi({ limit: 100 });
-      setOrders(data.data.orders);
-      setFilteredOrders(data.data.orders);
+      const { data } = await getAllOrdersApi({ page, limit: 100 });
+      setOrders(data.data.orders || []);
+      setFilteredOrders(data.data.orders || []);
+      const nextTotalPages = data.data.totalPages || 1;
+      setTotalPages(nextTotalPages);
+      setPage((prev) => Math.min(prev, nextTotalPages));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load orders');
+      setOrders([]);
+      setFilteredOrders([]);
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +91,7 @@ const OrdersPage = () => {
 
   useEffect(() => {
     loadOrders();
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     if (searchQuery.trim() === '') {
@@ -290,12 +300,18 @@ const OrdersPage = () => {
         </div>
       )}
 
+      {totalPages > 1 && (
+        <div className="card p-4">
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </div>
+      )}
+
       <ConfirmDialog
         isOpen={!!orderPendingDelete}
         title="Delete this order?"
         description={
           orderPendingDelete
-            ? `Order #${orderPendingDelete._id.slice(-8).toUpperCase()} will be permanently removed. This cannot be undone.`
+            ? `Order #${orderPendingDelete._id.slice(-8).toUpperCase()} will be removed from order lists. Accounting records will remain for audit.`
             : ''
         }
         confirmLabel="Delete Order"

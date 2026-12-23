@@ -1,7 +1,4 @@
-/**
- * Verification script — reads real product data and simulates the
- * createManualOrder item construction. No writes, no modifications.
- */
+
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 dotenv.config({ path: '.env' });

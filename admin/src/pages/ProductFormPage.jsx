@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { createProductApi, updateProductApi, getProductByIdApi } from '../api/productApi.js';
-import { getCategoriesApi } from '../api/categoryApi.js';
+import { getCategoriesApi, getCategoryTreeApi } from '../api/categoryApi.js';
 import { getBadgesApi } from '../api/badgeApi.js';
 import { getPromotionsApi } from '../api/promotionApi.js';
 import Input from '../components/common/Input.jsx';
@@ -30,7 +30,7 @@ const TABS = [
 // to the tab that contains them, so a validation failure can be surfaced with
 // a badge on the right tab instead of failing silently.
 const TAB_FIELD_MAP = {
-  basic: ['name', 'description', 'price', 'stock'],
+  basic: ['name', 'description', 'price'],
   organization: ['category'],
 };
 
@@ -44,13 +44,11 @@ const defaultValues = {
   price: '',
   discountPrice: '',
   costPrice: '',
-  stock: '',
-  lowStockThreshold: 5,
   material: '',
   publishStatus: 'draft',
   isActive: true,
   isFeatured: false,
-  tags: [],
+  tags: '',
   collections: [],
   occasion: [],
   recipient: [],
@@ -83,19 +81,29 @@ const buildProductFormData = (values) => {
     'price',
     'discountPrice',
     'costPrice',
-    'stock',
-    'lowStockThreshold',
     'material',
     'publishStatus',
     'isActive',
     'isFeatured',
   ];
-  scalarFields.forEach((field) => formData.append(field, values[field] ?? ''));
+  scalarFields.forEach((field) => {
+    const value = values[field];
+    // Optional numeric fields must be omitted when blank — an appended ''
+    // fails the backend's Joi number validation.
+    if ((field === 'discountPrice' || field === 'costPrice') && (value === '' || value == null)) {
+      return;
+    }
+    formData.append(field, value ?? '');
+  });
   formData.append('subCategory', values.subCategory || '');
 
   formData.append(
     "tags",
-    JSON.stringify(values.tags || [])
+    JSON.stringify(
+      splitCommaSeparated(
+        Array.isArray(values.tags) ? values.tags.join(', ') : values.tags || ''
+      )
+    )
   );
   formData.append('collections', JSON.stringify(values.collections || []));
 
@@ -125,7 +133,6 @@ const buildProductFormData = (values) => {
       sku: variant.sku || undefined,
       attributes: variant.attributes.filter((attr) => attr.name && attr.value),
       price: variant.price === '' || variant.price === undefined ? null : Number(variant.price),
-      stock: Number(variant.stock) || 0,
       isActive: variant.isActive ?? true,
     }));
   formData.append('variants', JSON.stringify(variants));
@@ -173,13 +180,11 @@ const buildResetValuesFromProduct = (p, { isDuplicate = false } = {}) => ({
   price: p.price,
   discountPrice: p.discountPrice || '',
   costPrice: p.costPrice || '',
-  stock: p.stock,
-  lowStockThreshold: p.lowStockThreshold ?? 5,
   material: p.material || '',
   publishStatus: isDuplicate ? 'draft' : p.publishStatus || 'draft',
   isActive: isDuplicate ? true : p.isActive,
   isFeatured: isDuplicate ? false : p.isFeatured,
-  tags: p.tags || [],
+  tags: (p.tags || []).join(', '),
   collections: (p.collections || []).map((collection) => collection._id || collection),
   occasion: p.occasion || [],
   recipient: p.recipient || [],
@@ -234,10 +239,18 @@ const ProductFormPage = () => {
     formState: { errors },
   } = useForm({ defaultValues });
 
+  const [categoryTree, setCategoryTree] = useState([]);
+
   useEffect(() => {
     getCategoriesApi()
       .then(({ data }) => setCategories(data.data.categories))
       .catch(() => setCategories([]));
+
+    // The tree endpoint is what builds parent->children, which the
+    // subcategory dropdown needs (flat GET /categories has no children).
+    getCategoryTreeApi()
+      .then(({ data }) => setCategoryTree(data.data.tree || []))
+      .catch(() => setCategoryTree([]));
     
     getBadgesApi({ active: 'true', limit: 100 })
       .then(({ data }) => setBadges(data.data.badges || []))
@@ -305,7 +318,7 @@ const ProductFormPage = () => {
     }
   };
 
-  // Previously required fields (name, description, category, price, stock)
+  // Previously required fields (name, description, category, and price)
   // had no error display wired up at all - the form would submit silently
   // and the admin only found out via a generic toast after a failed request.
   // This surfaces field-level messages, jumps to the first tab with an
@@ -384,7 +397,7 @@ const ProductFormPage = () => {
             {errors.description && <p className="mt-1 text-xs text-red-600">{errors.description.message}</p>}
           </div>
 
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <Input
               label="Base Price *"
               type="number"
@@ -394,16 +407,7 @@ const ProductFormPage = () => {
             />
             <Input label="Sale Price" type="number" min={0} {...register('discountPrice')} />
             <Input label="Cost Price" type="number" min={0} {...register('costPrice')} />
-            <Input label="Low Stock Alert" type="number" min={0} {...register('lowStockThreshold')} />
           </div>
-
-          <Input
-            label="Stock (Inventory) *"
-            type="number"
-            min={0}
-            error={errors.stock?.message}
-            {...register('stock', { required: 'Stock quantity is required', min: { value: 0, message: 'Cannot be negative' } })}
-          />
 
           <div className="grid grid-cols-2 gap-4 rounded-xl bg-surface p-4">
             <div>
@@ -425,7 +429,9 @@ const ProductFormPage = () => {
             register={register}
             control={control}
             watch={watch}
+            setValue={setValue}
             categories={categories}
+            categoryTree={categoryTree}
           />
           
           <div className="mt-6 space-y-6">

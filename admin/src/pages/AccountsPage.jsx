@@ -82,9 +82,11 @@ const Stat = ({ label, value, detail }) => (
 );
 
 const AccountsPage = () => {
-  const { section = 'overview' } = useParams();
+  const { section: rawSection = 'overview' } = useParams();
+  const section = rawSection === 'chart' ? 'accounts' : rawSection;
   const { user } = useAuth();
   const [accounts, setAccounts] = useState([]);
+  const [savingAction, setSavingAction] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [entries, setEntries] = useState([]);
   const [refundableOrders, setRefundableOrders] = useState([]);
@@ -211,24 +213,41 @@ const AccountsPage = () => {
   const creditTotal = journalForm.lines.reduce((total, line) => total + (Number(line.credit) || 0), 0);
   const balancedJournal = journalForm.lines.length >= 2 && debitTotal > 0 && Math.round(debitTotal * 100) === Math.round(creditTotal * 100);
 
+  const refreshAfterMutation = async (message) => {
+    try {
+      await refreshEntries();
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          `Saved successfully, but the list could not be refreshed. ${message}`
+      );
+    }
+  };
+
   const submitExpense = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
+    setSavingAction('expense');
     try {
       await createExpenseApi(expenseForm);
       toast.success('Expense posted to the ledger');
       setExpenseForm({ entryDate: today, description: '', amount: '', expenseAccount: '', paymentAccount: '', reference: '' });
-      await refreshEntries();
+      await refreshAfterMutation('Reload the page to see it — do not submit again.');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not record expense');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const submitMetaAdsExpense = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
     if (!metaAdsAccount) {
       toast.error('Meta advertising expense account is not available');
       return;
     }
+    setSavingAction('meta-ads');
     try {
       await createExpenseApi({
         entryDate: metaAdsForm.entryDate,
@@ -240,30 +259,42 @@ const AccountsPage = () => {
       });
       toast.success('Meta ad spend recorded in expenses');
       setMetaAdsForm({ entryDate: today, amount: '', paymentAccount: '', reference: '' });
-      await refreshEntries();
+      await refreshAfterMutation('Reload the page to see it — do not submit again.');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not record Meta ad spend');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const submitAccount = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
+    setSavingAction('account');
     try {
       await createAccountingAccountApi(accountForm);
       toast.success('Account added');
       setAccountForm({ code: '', name: '', type: 'expense' });
-      await refreshAccounts();
+      try {
+        await refreshAccounts();
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Account added, but the list could not be refreshed.');
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not add account');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const submitJournal = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
     if (!balancedJournal) {
       toast.error('Journal entry must balance before posting');
       return;
     }
+    setSavingAction('journal');
     try {
       await createManualJournalApi({
         ...journalForm,
@@ -279,31 +310,46 @@ const AccountsPage = () => {
         description: '',
         lines: [{ account: '', debit: '', credit: '' }, { account: '', debit: '', credit: '' }],
       });
-      await refreshEntries();
+      await refreshAfterMutation('Reload the page to see it — do not submit again.');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not post journal entry');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const submitRefund = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
+    setSavingAction('refund');
     try {
       await createRefundApi(refundForm);
       toast.success('Refund recorded and balanced in the ledger');
       setRefundForm({ orderId: '', entryDate: today, amount: '', paymentAccount: '' });
-      const [{ data: journalResponse }, { data: orderResponse }] = await Promise.all([
-        getJournalEntriesApi({ page: 1, limit: 50 }),
-        getRefundableOrdersApi(),
-      ]);
-      setEntries(journalResponse.data.entries || []);
-      setRefundableOrders(orderResponse.data.orders || []);
+      try {
+        const [{ data: journalResponse }, { data: orderResponse }] = await Promise.all([
+          getJournalEntriesApi({ page: 1, limit: 50 }),
+          getRefundableOrdersApi(),
+        ]);
+        setEntries(journalResponse.data.entries || []);
+        setRefundableOrders(orderResponse.data.orders || []);
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+            'Refund posted successfully, but the list could not be refreshed. Reload before refunding again.'
+        );
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not record refund');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const submitReconciliation = async (event) => {
     event.preventDefault();
+    if (savingAction) return;
+    setSavingAction('reconciliation');
     try {
       const { data } = await createReconciliationApi(reconcileForm);
       toast[data.data.reconciliation.status === 'reconciled' ? 'success' : 'error'](
@@ -312,27 +358,44 @@ const AccountsPage = () => {
           : `Variance of ${money(data.data.reconciliation.difference)} saved for review`
       );
       setReconcileForm((current) => ({ ...current, statementBalance: '', notes: '' }));
-      const { data: reconciliationResponse } = await getReconciliationsApi();
-      setReconciliations(reconciliationResponse.data.reconciliations || []);
+      try {
+        const { data: reconciliationResponse } = await getReconciliationsApi();
+        setReconciliations(reconciliationResponse.data.reconciliations || []);
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+            'Reconciliation saved, but the list could not be refreshed.'
+        );
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not reconcile account');
+    } finally {
+      setSavingAction(null);
     }
   };
 
   const backfillOrders = async () => {
+    if (isBackfilling) return;
     setIsBackfilling(true);
     try {
       let cursor = null;
       let result;
+      let guard = 0;
       do {
+        const previousCursor = cursor;
         const { data } = await backfillHistoricalOrdersApi(cursor);
         result = data.data;
         cursor = result.nextCursor;
-        setBackfillStatus((status) => status ? {
-          ...status,
-          postedSales: Math.min(status.totalOrders, status.postedSales + result.processed),
-          remaining: Math.max(0, status.remaining - result.processed),
-        } : status);
+        try {
+          const { data: statusData } = await getAccountingBackfillStatusApi();
+          setBackfillStatus(statusData.data);
+        } catch {
+          // progress display is best-effort; the final fetch below is authoritative
+        }
+        guard += 1;
+        if (!result.done && (cursor == null || String(cursor) === String(previousCursor) || guard > 500)) {
+          throw new Error('Backfill cursor did not advance');
+        }
       } while (!result.done);
       const { data } = await getAccountingBackfillStatusApi();
       setBackfillStatus(data.data);
@@ -340,7 +403,7 @@ const AccountsPage = () => {
       setDashboard(dashboardResponse.data);
       toast.success('Historical orders are now in the ledger');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Historical order backfill stopped; run it again to continue safely');
+      toast.error(error.response?.data?.message || error.message || 'Historical order backfill stopped; run it again to continue safely');
     } finally {
       setIsBackfilling(false);
     }
@@ -490,7 +553,7 @@ const AccountsPage = () => {
               <Field label="Paid from"><select required className={inputClass} value={metaAdsForm.paymentAccount} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, paymentAccount: e.target.value })}><option value="">Select cash or bank account</option>{assetAccounts.map((account) => <option key={account._id} value={account._id}>{account.code} · {account.name}</option>)}</select></Field>
               <Field label="Reference (optional)"><input maxLength="100" className={inputClass} value={metaAdsForm.reference} onChange={(e) => setMetaAdsForm({ ...metaAdsForm, reference: e.target.value })} placeholder="Statement or payment reference" /></Field>
             </div>
-            <Button type="submit" disabled={!metaAdsAccount}>Record Meta ad spend</Button>
+            <Button type="submit" isLoading={savingAction === 'meta-ads'} disabled={!metaAdsAccount}>Record Meta ad spend</Button>
           </form>
           <form onSubmit={submitExpense} className="card space-y-4">
             <div>
@@ -505,7 +568,7 @@ const AccountsPage = () => {
               <Field label="Paid from"><select required className={inputClass} value={expenseForm.paymentAccount} onChange={(e) => setExpenseForm({ ...expenseForm, paymentAccount: e.target.value })}><option value="">Select account</option>{assetAccounts.map((account) => <option key={account._id} value={account._id}>{account.code} · {account.name}</option>)}</select></Field>
               <Field label="Reference (optional)"><input className={inputClass} value={expenseForm.reference} onChange={(e) => setExpenseForm({ ...expenseForm, reference: e.target.value })} placeholder="Bill or receipt number" /></Field>
             </div>
-            <Button type="submit">Post expense</Button>
+            <Button type="submit" isLoading={savingAction === 'expense'}>Post expense</Button>
           </form>
           <section className="card overflow-hidden p-0">
             <div className="p-5"><h2 className="font-semibold text-ink">Recent ledger entries</h2></div>
@@ -539,7 +602,7 @@ const AccountsPage = () => {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button type="button" variant="secondary" onClick={addJournalLine}>Add line</Button>
-              <Button type="submit" disabled={!balancedJournal}>Post balanced entry</Button>
+              <Button type="submit" isLoading={savingAction === 'journal'} disabled={!balancedJournal}>Post balanced entry</Button>
             </div>
           </form>
 
@@ -554,7 +617,7 @@ const AccountsPage = () => {
               <Field label="Amount (₹)"><input required min="0.01" step="0.01" type="number" max={refundableOrders.find((order) => order._id === refundForm.orderId)?.refundableBalance} className={inputClass} value={refundForm.amount} onChange={(e) => setRefundForm({ ...refundForm, amount: e.target.value })} /></Field>
               <Field label="Refunded from"><select required className={inputClass} value={refundForm.paymentAccount} onChange={(e) => setRefundForm({ ...refundForm, paymentAccount: e.target.value })}><option value="">Select account</option>{assetAccounts.map((account) => <option key={account._id} value={account._id}>{account.code} · {account.name}</option>)}</select></Field>
             </div>
-            <Button type="submit">Post refund</Button>
+            <Button type="submit" isLoading={savingAction === 'refund'}>Post refund</Button>
           </form>
 
           <section className="card overflow-hidden p-0">
@@ -592,7 +655,7 @@ const AccountsPage = () => {
             <Field label="Code"><input required pattern="\d{3,10}" className={inputClass} value={accountForm.code} onChange={(e) => setAccountForm({ ...accountForm, code: e.target.value })} placeholder="e.g. 6100" /></Field>
             <Field label="Account name"><input required minLength="2" maxLength="100" className={inputClass} value={accountForm.name} onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })} placeholder="e.g. Advertising expense" /></Field>
             <Field label="Type"><select className={inputClass} value={accountForm.type} onChange={(e) => setAccountForm({ ...accountForm, type: e.target.value })}>{['asset', 'liability', 'equity', 'revenue', 'expense'].map((type) => <option key={type} value={type}>{type}</option>)}</select></Field>
-            <Button type="submit">Add account</Button>
+            <Button type="submit" isLoading={savingAction === 'account'}>Add account</Button>
           </form>
           <section className="card overflow-x-auto p-0">
             <table className="table-base min-w-[600px]">
@@ -636,10 +699,10 @@ const AccountsPage = () => {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Account"><select required className={inputClass} value={reconcileForm.accountId} onChange={(e) => setReconcileForm({ ...reconcileForm, accountId: e.target.value })}><option value="">Choose account</option>{assetAccounts.map((account) => <option key={account._id} value={account._id}>{account.code} · {account.name}</option>)}</select></Field>
               <Field label="Statement date"><input required type="date" className={inputClass} value={reconcileForm.statementDate} onChange={(e) => setReconcileForm({ ...reconcileForm, statementDate: e.target.value })} /></Field>
-              <Field label="Statement balance (₹)"><input required min="0" step="0.01" type="number" className={inputClass} value={reconcileForm.statementBalance} onChange={(e) => setReconcileForm({ ...reconcileForm, statementBalance: e.target.value })} /></Field>
+              <Field label="Statement balance (₹)"><input required step="0.01" type="number" className={inputClass} value={reconcileForm.statementBalance} onChange={(e) => setReconcileForm({ ...reconcileForm, statementBalance: e.target.value })} /></Field>
               <Field label="Notes (optional)"><input maxLength="500" className={inputClass} value={reconcileForm.notes} onChange={(e) => setReconcileForm({ ...reconcileForm, notes: e.target.value })} /></Field>
             </div>
-            <Button type="submit">Compare balances</Button>
+            <Button type="submit" isLoading={savingAction === 'reconciliation'}>Compare balances</Button>
           </form>
           <section className="card overflow-x-auto p-0">
             <table className="table-base min-w-[680px]">

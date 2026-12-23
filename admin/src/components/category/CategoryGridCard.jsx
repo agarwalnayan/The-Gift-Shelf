@@ -57,7 +57,7 @@ const CategoryGridCard = ({
           </button>
         )}
 
-        {category.isDeleted ? (
+        {category.isDeleted && onPermanentDelete ? (
           <button
             onClick={() => onPermanentDelete(category._id)}
             className="text-ink/50 hover:text-red-600"

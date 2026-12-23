@@ -92,13 +92,6 @@ const ProductSearch = ({ products, onProductSelect, isLoading }) => {
                             Customizable
                           </span>
                         )}
-                        <span className={`text-xs px-2 py-0.5 rounded ${
-                          product.stock > 0 
-                            ? 'bg-green-100 text-green-700' 
-                            : 'bg-red-100 text-red-700'
-                        }`}>
-                          Stock: {product.stock}
-                        </span>
                       </div>
                     </div>
                     <button className="shrink-0 text-primary-600 hover:text-primary-700">

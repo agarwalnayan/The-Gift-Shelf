@@ -24,29 +24,25 @@ export const CartProvider = ({ children }) => {
   const [appliedPromotion, setAppliedPromotion] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const hasMergedGuestCart = useRef(false);
-
-  useEffect(() => {
-    if (!user) {
-      hasMergedGuestCart.current = false;
-    }
-  }, [user]);
+  const guestCartRef = useRef({ items: [] });
+  const cartRequestSeq = useRef(0);
+  const promotionRequestSeq = useRef(0);
 
   const loadGuestCart = () => {
+    let next = { items: [] };
     try {
       const saved = localStorage.getItem(GUEST_CART_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
-          setCart(parsed);
-        } else {
-          setCart({ items: [] });
+          next = parsed;
         }
-      } else {
-        setCart({ items: [] });
       }
     } catch {
-      setCart({ items: [] });
+      next = { items: [] };
     }
+    guestCartRef.current = next;
+    setCart(next);
   };
 
   const saveGuestCart = (updatedCart) => {
@@ -57,8 +53,23 @@ export const CartProvider = ({ children }) => {
     }
   };
 
+  // Keep guest cart updates synchronous against the latest ref value so
+  // several awaited addItem() calls in a loop never overwrite each other.
+  const commitGuestCart = (updater) => {
+    const next =
+      typeof updater === 'function' ? updater(guestCartRef.current) : updater;
+    guestCartRef.current = next;
+    saveGuestCart(next);
+    setCart(next);
+  };
+
   const clearGuestCart = () => {
-    localStorage.removeItem(GUEST_CART_KEY);
+    try {
+      localStorage.removeItem(GUEST_CART_KEY);
+    } catch (e) {
+      console.warn('Failed to clear guest cart from localStorage.', e);
+    }
+    guestCartRef.current = { items: [] };
   };
 
   const openDrawer = () => setIsDrawerOpen(true);
@@ -66,13 +77,14 @@ export const CartProvider = ({ children }) => {
 
   const refreshCart = useCallback(async () => {
     if (!user) {
-      loadGuestCart();
-      setDiscount(0);
+      // Do not clobber an in-flight guest cart mutation.
       return;
     }
+    const seq = ++cartRequestSeq.current;
     setIsLoading(true);
     try {
       const { data } = await getCartApi();
+      if (seq !== cartRequestSeq.current) return;
       setCart(data.data.cart);
 
       // Re-validate a previously applied coupon so the discount amount is
@@ -81,9 +93,17 @@ export const CartProvider = ({ children }) => {
       if (data.data.cart.couponCode) {
         try {
           const applied = await applyCouponApi(data.data.cart.couponCode);
+          if (seq !== cartRequestSeq.current) return;
           setDiscount(applied.data.data.discount);
         } catch (error) {
+          if (seq !== cartRequestSeq.current) return;
           setDiscount(0);
+          // Clear the stale coupon server-side so the UI doesn't keep showing
+          // an "Applied" badge with no discount.
+          setCart((prev) =>
+            prev.couponCode ? { ...prev, couponCode: null } : prev
+          );
+          removeCouponApi().catch(() => {});
         }
       } else {
         setDiscount(0);
@@ -91,73 +111,89 @@ export const CartProvider = ({ children }) => {
     } catch (error) {
       console.error('Failed to refresh cart', error);
     } finally {
-      setIsLoading(false);
+      if (seq === cartRequestSeq.current) setIsLoading(false);
     }
   }, [user]);
 
+  // Initial load + guest cart merge, coordinated so the merge always finishes
+  // before the server cart is fetched and rendered.
   useEffect(() => {
-    refreshCart();
-  }, [refreshCart]);
+    let cancelled = false;
 
-  useEffect(() => {
-    const mergeGuestCart = async () => {
-      if (!user || hasMergedGuestCart.current) return;
+    if (!user) {
+      hasMergedGuestCart.current = false;
+      cartRequestSeq.current += 1; // invalidate any pending server fetch
+      setDiscount(0);
+      setPromotionDiscount(0);
+      setAppliedPromotion(null);
+      setIsLoading(false);
+      loadGuestCart();
+      return;
+    }
 
-      const saved = localStorage.getItem(GUEST_CART_KEY);
-
-      if (!saved) {
-        hasMergedGuestCart.current = true;
-        return;
-      }
-
-      hasMergedGuestCart.current = true;
-
-      let guestCart;
+    const initialize = async () => {
+      cartRequestSeq.current += 1; // invalidate any older cart fetch
+      setIsLoading(true);
       try {
-        guestCart = JSON.parse(saved);
-      } catch {
-        clearGuestCart();
-        return;
-      }
+        if (!hasMergedGuestCart.current) {
+          hasMergedGuestCart.current = true;
+          let guestCart = null;
+          try {
+            const saved = localStorage.getItem(GUEST_CART_KEY);
+            if (saved) guestCart = JSON.parse(saved);
+          } catch {
+            clearGuestCart();
+          }
 
-      if (!guestCart || !Array.isArray(guestCart.items) || guestCart.items.length === 0) {
-        clearGuestCart();
-        return;
-      }
+          if (
+            guestCart &&
+            Array.isArray(guestCart.items) &&
+            guestCart.items.length > 0
+          ) {
+            const failedItems = [];
+            for (const item of guestCart.items) {
+              try {
+                await addToCartApi({
+                  productId: item.product._id,
+                  quantity: item.quantity,
+                  variantSku: item.variantSku,
+                  customizations: item.customizations || [],
+                });
+              } catch (itemErr) {
+                console.error('Failed to merge guest cart item', item, itemErr);
+                failedItems.push(item);
+              }
+            }
 
-      const failedItems = [];
-
-      for (const item of guestCart.items) {
-        try {
-          await addToCartApi({
-            productId: item.product._id,
-            quantity: item.quantity,
-            variantSku: item.variantSku,
-            customizations: item.customizations || [],
-          });
-        } catch (itemErr) {
-          console.error('Failed to merge guest cart item', item, itemErr);
-          failedItems.push(item);
+            if (failedItems.length > 0) {
+              const residualCart = { ...guestCart, items: failedItems };
+              try {
+                localStorage.setItem(GUEST_CART_KEY, JSON.stringify(residualCart));
+              } catch (e) {
+                console.warn('Failed to persist unmerged guest cart items', e);
+              }
+              toast.error(
+                `Some items couldn't be restored (${failedItems.length} item${failedItems.length > 1 ? 's' : ''}). They may no longer be available.`
+              );
+            } else {
+              clearGuestCart();
+            }
+          } else if (guestCart) {
+            clearGuestCart();
+          }
         }
-      }
 
-      if (failedItems.length > 0) {
-        // Persist only the items that could NOT be merged so the customer
-        // doesn't permanently lose them. Show a single informative toast.
-        const residualCart = { ...guestCart, items: failedItems };
-        try {
-          localStorage.setItem(GUEST_CART_KEY, JSON.stringify(residualCart));
-        } catch (e) {
-          console.warn('Failed to persist unmerged guest cart items', e);
-        }
-        toast.error(`Some items couldn't be restored (${failedItems.length} item${failedItems.length > 1 ? 's' : ''}). They may no longer be available.`);
-      } else {
-        clearGuestCart();
+        if (!cancelled) await refreshCart();
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
-
-      await refreshCart();
     };
-    mergeGuestCart();
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, refreshCart]);
 
   // Normalise a customizations array to the same wire format the backend
@@ -192,42 +228,48 @@ export const CartProvider = ({ children }) => {
         (sum, c) => sum + (c.additionalPrice || 0),
         0
       );
+      const matchedVariant = variantSku
+        ? (product.variants || []).find((v) => v.sku === variantSku)
+        : null;
+      const unitPrice =
+        matchedVariant?.price ?? product.finalPrice ?? product.price ?? 0;
 
-      const existingItemIndex = (cart.items || []).findIndex((item) => {
-        if (item.product._id !== product._id) return false;
-        if ((item.variantSku || null) !== (variantSku || null)) return false;
-        // Use the same field-pick + sort as backend isSameLine so that
-        // guest-side deduplication matches what the server will do on merge.
-        const existingKey = JSON.stringify(normaliseCustomizations(item.customizations || []));
-        return existingKey === incomingKey;
-      });
+      commitGuestCart((prevCart) => {
+        const prevItems = prevCart.items || [];
+        const existingItemIndex = prevItems.findIndex((item) => {
+          if (item.product._id !== product._id) return false;
+          if ((item.variantSku || null) !== (variantSku || null)) return false;
+          // Use the same field-pick + sort as backend isSameLine so that
+          // guest-side deduplication matches what the server will do on merge.
+          const existingKey = JSON.stringify(normaliseCustomizations(item.customizations || []));
+          return existingKey === incomingKey;
+        });
 
-      let updatedCart;
-      if (existingItemIndex > -1) {
-        const updatedItems = cart.items.map((item, idx) =>
-          idx === existingItemIndex ? { ...item, quantity: item.quantity + quantity } : item
-        );
-        updatedCart = { ...cart, items: updatedItems };
-      } else {
-        updatedCart = {
-          ...cart,
+        if (existingItemIndex > -1) {
+          const updatedItems = prevItems.map((item, idx) =>
+            idx === existingItemIndex
+              ? { ...item, quantity: item.quantity + quantity, priceAtAddition: unitPrice }
+              : item
+          );
+          return { ...prevCart, items: updatedItems };
+        }
+
+        return {
+          ...prevCart,
           items: [
-            ...(cart.items || []),
+            ...prevItems,
             {
               _id: `guest-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
               product,
               quantity,
               variantSku,
               customizations,
-              priceAtAddition: product.finalPrice ?? product.price,
+              priceAtAddition: unitPrice,
               customizationPrice,
             },
           ],
         };
-      }
-
-      setCart(updatedCart);
-      saveGuestCart(updatedCart);
+      });
 
       toast.success('Added to cart');
       openDrawer();
@@ -251,17 +293,12 @@ export const CartProvider = ({ children }) => {
 
   const updateItem = async (itemId, quantity) => {
     if (!user) {
-      const updatedCart = {
-        ...cart,
-        items: cart.items.map((item) =>
-          item._id === itemId
-            ? { ...item, quantity }
-            : item
+      commitGuestCart((prevCart) => ({
+        ...prevCart,
+        items: (prevCart.items || []).map((item) =>
+          item._id === itemId ? { ...item, quantity } : item
         ),
-      };
-
-      setCart(updatedCart);
-      saveGuestCart(updatedCart);
+      }));
       return;
     }
 
@@ -272,13 +309,10 @@ export const CartProvider = ({ children }) => {
 
   const removeItem = async (itemId) => {
     if (!user) {
-      const updatedCart = {
-        ...cart,
-        items: cart.items.filter((item) => item._id !== itemId),
-      };
-
-      setCart(updatedCart);
-      saveGuestCart(updatedCart);
+      commitGuestCart((prevCart) => ({
+        ...prevCart,
+        items: (prevCart.items || []).filter((item) => item._id !== itemId),
+      }));
 
       toast.success('Removed from cart');
       return;
@@ -304,9 +338,10 @@ export const CartProvider = ({ children }) => {
 
   const clearCart = async () => {
     if (!user) {
-      setCart({ items: [] });
-      clearGuestCart();
+      commitGuestCart({ items: [] });
       setDiscount(0);
+      setPromotionDiscount(0);
+      setAppliedPromotion(null);
       return;
     }
 
@@ -333,6 +368,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const evaluatePromotions = useCallback(async () => {
+    const seq = ++promotionRequestSeq.current;
     if (!cart.items || cart.items.length === 0) {
       setPromotionDiscount(0);
       setAppliedPromotion(null);
@@ -348,33 +384,46 @@ export const CartProvider = ({ children }) => {
 
     try {
       const cartData = {
-        cartItems: cart.items.map((item) => ({
-          productId: item.product._id,
-          quantity: item.quantity,
-          price:
-            (item.priceAtAddition || item.product?.finalPrice || item.product?.price || 0) +
-            (item.customizationPrice || 0),
-          categoryId: item.product?.category?._id || null,
-          variantSku: item.variantSku || null,
-        })),
+        cartItems: cart.items.map((item) => {
+          const category = item.product?.category;
+          const categoryId =
+            typeof category === 'object'
+              ? category?._id || category?.id || null
+              : category || null;
+          return {
+            productId: item.product._id,
+            quantity: item.quantity,
+            price:
+              (item.priceAtAddition || item.product?.finalPrice || item.product?.price || 0) +
+              (item.customizationPrice || 0),
+            categoryId,
+            variantSku: item.variantSku || null,
+          };
+        }),
         subtotal,
         userId: user?._id || null,
         isNewCustomer: false, // This would need to be determined from user's order history
       };
 
       const { data } = await evaluatePromotionsApi(cartData);
-      const applicablePromotions = data.data.applicablePromotions;
+      if (seq !== promotionRequestSeq.current) return;
+      const applicablePromotions = data.data.applicablePromotions || [];
 
-      if (applicablePromotions && applicablePromotions.length > 0) {
-        // Apply the best promotion (highest discount)
-        const bestPromotion = applicablePromotions[0];
-        setPromotionDiscount(bestPromotion.discountAmount);
+      if (applicablePromotions.length > 0) {
+        // Pick the highest discount; free shipping wins ties.
+        const bestPromotion = [...applicablePromotions].sort((a, b) => {
+          const discountDiff = (b.discountAmount || 0) - (a.discountAmount || 0);
+          if (discountDiff !== 0) return discountDiff;
+          return Number(Boolean(b.freeShipping)) - Number(Boolean(a.freeShipping));
+        })[0];
+        setPromotionDiscount(bestPromotion.discountAmount || 0);
         setAppliedPromotion(bestPromotion);
       } else {
         setPromotionDiscount(0);
         setAppliedPromotion(null);
       }
     } catch (error) {
+      if (seq !== promotionRequestSeq.current) return;
       console.error('Failed to evaluate promotions:', error);
       setPromotionDiscount(0);
       setAppliedPromotion(null);

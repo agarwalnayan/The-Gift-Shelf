@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { HiOutlineBuildingOffice, HiOutlineCurrencyRupee, HiOutlineEnvelope, HiOutlinePhone, HiOutlineMapPin, HiOutlineTag } from 'react-icons/hi2';
+import { HiOutlineBuildingOffice, HiOutlineCurrencyRupee, HiOutlineTag } from 'react-icons/hi2';
 import Input from '../components/common/Input.jsx';
 import Button from '../components/common/Button.jsx';
-import Toggle from '../components/common/Toggle.jsx';
 import { getSiteSettingsApi, updateSiteSettingsApi } from '../api/marketingApi.js';
 import Loader from '../components/common/Loader.jsx';
 

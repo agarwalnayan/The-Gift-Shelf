@@ -4,6 +4,7 @@ import { getProductsApi, getCategoriesApi } from '../api/productApi.js';
 import ProductGrid from '../components/product/ProductGrid.jsx';
 import Loader from '../components/common/Loader.jsx';
 import FeaturedCategories from '../components/home/FeaturedCategories.jsx';
+import NotFoundPage from './NotFoundPage.jsx';
 
 const LANDING_PAGE_CONFIGS = {
   'gifts-for-brother': {
@@ -127,7 +128,8 @@ const LandingPage = () => {
   }, [slug, config]);
 
   useEffect(() => {
-    if (config?.metaTitle) {
+    if (!config) return;
+    if (config.metaTitle) {
       document.title = config.metaTitle;
     }
     if (config?.metaDescription) {
@@ -202,11 +204,7 @@ const LandingPage = () => {
   }, [config, slug]);
 
   if (!config) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <p className="text-ink/60">Page not found</p>
-      </div>
-    );
+    return <NotFoundPage />;
   }
 
   if (isLoading) return <Loader fullScreen />;

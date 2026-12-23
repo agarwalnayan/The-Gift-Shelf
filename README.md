@@ -84,11 +84,10 @@ Razorpay integration is wired end-to-end: order creation reserves stock for 15 m
 
 A full nested-category system lives on top of the original scaffold:
 
-- **Backend**: extended `Category` model (SEO fields, banner image, level, soft delete, audit fields), Joi-validated routes for CRUD, status/feature toggles, bulk reorder, tree retrieval, and soft delete/restore/permanent delete. See [`docs/CATEGORY_API.md`](./docs/CATEGORY_API.md) for the full endpoint reference.
+- **Backend**: extended `Category` model (SEO fields, banner image, level, soft delete, audit fields), Joi-validated routes for CRUD, status/feature toggles, bulk reorder, tree retrieval, and soft delete/restore/permanent delete.
 - **Admin panel**: a complete Category Management page (table + grid views, search/filter/sort, pagination, drag-and-drop reordering, React Hook Form–based create/edit modal with image + banner upload and an SEO section, active/featured toggles, and soft delete/restore with confirmation dialogs).
 - **New dependencies**: `joi` (backend validation) and `react-hook-form` (admin forms). Run `npm install` in both `backend/` and `admin/` after pulling these changes.
 - **No new environment variables** are required.
-- Step-by-step manual test plan: [`docs/CATEGORY_TESTING_GUIDE.md`](./docs/CATEGORY_TESTING_GUIDE.md).
 
 The customer-facing storefront is intentionally unchanged — the public `GET /categories` and category-by-slug behavior is preserved so the existing customer app keeps working without modification.
 
@@ -100,6 +99,6 @@ Extends the product catalog into a full management module plus a configurable pe
 - **Cart & Orders**: cart lines now carry a validated, server-priced `customizations` snapshot and an optional `variantSku`; the same product with different personalization creates distinct cart lines (addressed by their own item id, not product id); order totals include the personalization surcharge, and stock is decremented from the correct variant when applicable. Admin Order Details (`/orders/:id` in the admin panel) display each line's personalization inline.
 - **Admin panel**: a tabbed Product form (Basic Info / Organization / Images / Variants / Customization / SEO) built with React Hook Form, a drag-and-drop image gallery manager (reorder, primary, delete, append), and a Products list with search/filter/sort/pagination, bulk actions, and Active/Published/Featured toggles alongside soft delete/restore/permanent delete.
 - **No new environment variables or dependencies** — `joi` and `react-hook-form` were already added in the Category Management sprint.
-- Full endpoint reference: [`docs/PRODUCT_API.md`](./docs/PRODUCT_API.md). Step-by-step test plan: [`docs/PRODUCT_TESTING_GUIDE.md`](./docs/PRODUCT_TESTING_GUIDE.md).
+- Routes are self-documented under `backend/src/routes/` and validated with Joi schemas under `backend/src/validations/`.
 
 The customer-facing dynamic customization picker (rendering configured options as an interactive form on the product detail page) is intentionally left for a follow-up sprint — the schema, validation, pricing, and storage it needs are already fully built.

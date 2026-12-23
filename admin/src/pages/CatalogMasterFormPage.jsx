@@ -74,6 +74,7 @@ useEffect(() => {
     })
     .catch(() => {
       toast.error("Failed to load catalog master");
+      navigate("/catalog-masters");
     })
     .finally(() => {
       setIsLoading(false);

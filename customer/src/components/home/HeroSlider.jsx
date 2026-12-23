@@ -11,13 +11,40 @@ import SantaGiftHero from '../winter/SantaGiftHero.jsx';
  * - Pauses automatically on hover and respects the global Navbar pause toggle.
  * - Dot indicators + subtle desktop arrows for effortless manual browsing.
  */
-const HeroSlider = ({ isLoading }) => {
+const buildAdminSlides = (banners = []) =>
+  banners
+    .filter((banner) => banner && !banner.isDeleted && banner.isActive !== false)
+    .map((banner, index) => {
+      // Reuse the festive theme/pills of a static slide so admin banners keep
+      // the branded look without needing design fields for every decoration.
+      const theme = FESTIVE_CAMPAIGN.slides[index % FESTIVE_CAMPAIGN.slides.length];
+      const href = banner.destinationUrl || '/products';
+      return {
+        ...theme,
+        id: `admin-${banner._id || index}`,
+        title: banner.title || theme.title,
+        subtitle: banner.subtitle || banner.description || theme.subtitle,
+        primaryCta: { label: theme.primaryCta.label, to: href },
+        image: banner.image?.url || theme.image,
+        mobileImage: banner.mobileImage?.url || banner.image?.url || theme.image,
+        imageAlt: banner.title || theme.imageAlt,
+      };
+    });
+
+const HeroSlider = ({ isLoading, banners = [] }) => {
   const { motionEnabled } = useWinterAmbience();
   const { commerce } = useMarketing();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
-  const slides = FESTIVE_CAMPAIGN.slides;
+  const adminSlides = buildAdminSlides(banners);
+  const slides = adminSlides.length > 0 ? adminSlides : FESTIVE_CAMPAIGN.slides;
+
+  // Keep the active dot valid if the admin changes the banner list while the
+  // homepage is mounted.
+  useEffect(() => {
+    if (activeIndex >= slides.length) setActiveIndex(0);
+  }, [activeIndex, slides.length]);
 
   useEffect(() => {
     if (slides.length <= 1 || !motionEnabled || isHovered) return undefined;
@@ -36,7 +63,7 @@ const HeroSlider = ({ isLoading }) => {
   }
 
   const goTo = (index) => setActiveIndex((index + slides.length) % slides.length);
-  const activeSlide = slides[activeIndex];
+  const activeSlide = slides[activeIndex] || slides[0];
 
   // Use WhatsApp concierge link on Slide 4 secondary CTA if configured in Admin
   const cleanWa = String(commerce?.whatsappNumber || '').replace(/\D/g, '');
@@ -44,6 +71,12 @@ const HeroSlider = ({ isLoading }) => {
     activeSlide.id === 'b2b-homestays' && cleanWa
       ? `https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi The Gift Shelf! I would like a quote for bulk / homestay gifting.')}`
       : activeSlide.secondaryCta.to;
+  const primaryIsExternal = /^https?:\/\//.test(activeSlide.primaryCta.to || '');
+
+  // Extract countdown config from slide (falls back to hero.default.countdown)
+  const slideCountdown = activeSlide.countdown || FESTIVE_CAMPAIGN.hero.countdown || {};
+  const countdownEndTime = new Date(slideCountdown.endTime).getTime();
+  const countdownLabel = slideCountdown.label || slideCountdown.title || 'Offer';
 
   const sliderControls = (
     <>
@@ -93,18 +126,21 @@ const HeroSlider = ({ isLoading }) => {
       subtitle={activeSlide.subtitle}
       primaryCtaLabel={activeSlide.primaryCta.label}
       primaryCtaTo={activeSlide.primaryCta.to}
+      isExternalCta={primaryIsExternal}
       secondaryCtaLabel={activeSlide.secondaryCta.label}
       secondaryCtaTo={secondaryTo}
       secondaryScrollToId={activeSlide.secondaryCta.scrollToId || null}
       socialProof={activeSlide.socialProof}
       quickPills={activeSlide.quickPills}
       heroImageUrl={activeSlide.image}
-      mobileImageUrl={activeSlide.image}
+      mobileImageUrl={activeSlide.mobileImage || activeSlide.image}
       heroImageAlt={activeSlide.imageAlt}
       showcaseTopChip={activeSlide.topChip}
       showcaseBottomPrice={activeSlide.bottomChip.label}
       showcaseBottomAction={activeSlide.bottomChip.action}
       showcaseLinkTo={activeSlide.bottomChip.to}
+      countdownEndTime={countdownEndTime}
+      countdownLabel={countdownLabel}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       footerSlot={sliderControls}

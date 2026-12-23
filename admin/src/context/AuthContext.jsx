@@ -28,6 +28,14 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // The axios interceptor clears the token on 401; clear the user too so the
+  // ProtectedRoute redirects to /login instead of rendering a broken shell.
+  useEffect(() => {
+    const onAuthExpired = () => setUser(null);
+    window.addEventListener('tgs:admin-auth-expired', onAuthExpired);
+    return () => window.removeEventListener('tgs:admin-auth-expired', onAuthExpired);
+  }, []);
+
   const login = async (credentials) => {
     const { data } = await loginApi(credentials);
     const loggedInUser = data.data.user;

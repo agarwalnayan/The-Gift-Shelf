@@ -114,12 +114,12 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
   };
 
   return (
-    <div className="group relative block min-w-0">
-      <div className="relative w-full overflow-hidden bg-[#f4eee4]">
+    <div className="premium-card group min-w-0">
+      <div className="premium-card-image">
         <Link
           to={productUrl}
           aria-label={`View ${product.name}`}
-          className="relative block aspect-[6/5] w-full overflow-hidden"
+          className="relative block w-full overflow-hidden"
         >
           {primaryImage ? (
             <img
@@ -127,14 +127,14 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
               alt={product.name}
               loading="lazy"
               decoding="async"
-              className={`h-full w-full object-cover transition-all duration-700 ease-out ${
+              className={`h-full w-full object-cover object-center transition-transform duration-1000 ease-out ${
                 secondaryImage
-                  ? 'group-hover:scale-[1.025] group-hover:opacity-0'
-                  : 'group-hover:scale-[1.025]'
+                  ? 'group-hover:scale-[1.035] group-hover:opacity-0'
+                  : 'group-hover:scale-[1.035]'
               }`}
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center font-display text-2xl text-[#402820]/25">
+            <span className="flex h-full w-full items-center justify-center font-display text-3xl text-[#402820]/20">
               {product.name?.[0]}
             </span>
           )}
@@ -146,7 +146,7 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
               aria-hidden="true"
               loading="lazy"
               decoding="async"
-              className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.025] group-hover:opacity-100"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-all duration-1000 ease-out group-hover:scale-[1.035] group-hover:opacity-100"
             />
           )}
 
@@ -174,7 +174,7 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
           type="button"
           onClick={handleWishlist}
           disabled={isTogglingWishlist}
-          className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#fffaf4]/90 text-[#402820]/70 shadow-sm backdrop-blur transition-all duration-300 hover:scale-105 hover:bg-[#8e1b32] hover:text-white md:right-2.5 md:top-2.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          className="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#fffaf4]/90 text-[#402820]/70 shadow-sm backdrop-blur transition-all duration-300 hover:scale-105 hover:bg-[#8e1b32] hover:text-white md:right-2.5 md:top-2.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           {isWishlisted ? <HiHeart size={16} className="text-[#8e1b32]" /> : <HiOutlineHeart size={16} />}
@@ -216,7 +216,7 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
       {/* Caption block — clean, centred and editorial in the gifting-store style */}
       <div className="px-1.5 pt-3.5 text-center sm:px-2 sm:pt-4">
         <Link to={productUrl} className="block focus:outline-none focus-visible:underline">
-          <h3 className="line-clamp-3 font-display text-[15.5px] font-medium leading-[1.32] text-[#3b2b24] transition-colors group-hover:text-[#8e1b32] sm:text-[17px]">
+          <h3 className="line-clamp-2 editorial-heading text-[15px] font-medium leading-[1.35] sm:text-[16px]">
             {product.name}
           </h3>
         </Link>
@@ -227,17 +227,17 @@ const ProductCard3D = ({ product, compact = false, showBundleBadge = false, alre
           </div>
         )}
 
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           {hasDiscount && (
-            <span className="text-[13px] text-[#402820]/55 line-through">
+            <span className="text-[12px] text-[#402820]/55 line-through">
               ₹{formatINR(product.price)}
             </span>
           )}
-          <span className="font-display text-[17px] font-semibold text-[#2a1d17]">
+          <span className="font-display text-[16px] font-semibold text-[#2a1d17]">
             ₹{formatINR(finalPrice)}
           </span>
           {hasDiscount && savingsPct > 0 && (
-            <span className="rounded-[3px] bg-[#8e1b32] px-2 py-[3px] text-[9.5px] font-bold uppercase leading-none tracking-[0.04em] text-[#fffaf4]">
+            <span className="rounded-[3px] bg-[#8e1b32] px-2 py-[2.5px] text-[9px] font-bold uppercase leading-none tracking-[0.04em] text-[#fffaf4]">
               Save {savingsPct}%
             </span>
           )}

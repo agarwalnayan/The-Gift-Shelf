@@ -6,7 +6,7 @@ import HeroSkeleton from './skeletons/HeroSkeleton.jsx';
 import ProductGridSkeleton from './skeletons/ProductGridSkeleton.jsx';
 import CategoryGridSkeleton from './skeletons/CategoryGridSkeleton.jsx';
 
-import HeroSlider from '../HeroSlider.jsx';
+import EditorialHero from '../EditorialHero.jsx';
 import TrustStrip from '../TrustStrip.jsx';
 import FeaturedCategories from '../FeaturedCategories.jsx';
 import BudgetCollections from '../BudgetCollections.jsx';
@@ -90,7 +90,7 @@ const HomepageRenderer = () => {
 
   return (
     <div className="min-h-screen">
-      <HeroSlider banners={heroBanners} isLoading={isMarketingLoading} />
+      <EditorialHero banners={heroBanners} />
 
       {isSectionEnabled('trustStrip') && <TrustStrip />}
 

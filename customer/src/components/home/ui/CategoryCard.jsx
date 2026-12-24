@@ -13,13 +13,13 @@ const CategoryCard = ({ category, className = '' }) => {
       to={`/categories/${category.slug}`}
       className={`group flex flex-col ${className}`}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] border border-[#402820]/10 bg-[#f4ede2] shadow-[0_16px_40px_-30px_rgba(42,29,23,0.55)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-[#c9a35a]/45 group-hover:shadow-[0_26px_50px_-30px_rgba(42,29,23,0.5)]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-[#402820]/10 bg-[#f4ede2] shadow-[0_16px_40px_-30px_rgba(42,29,23,0.45)] transition-all duration-400 group-hover:-translate-y-1.5 group-hover:border-[#c9a35a]/40 group-hover:shadow-[0_28px_60px_-35px_rgba(42,29,23,0.5)]">
         {category.image?.url ? (
           <img
             src={category.image.url}
             alt={category.name}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+            className="h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.06]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center font-display text-4xl text-[#402820]/20">

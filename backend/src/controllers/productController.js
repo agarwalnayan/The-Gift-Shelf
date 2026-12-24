@@ -387,7 +387,15 @@ export const updateProduct = asyncHandler(async (req, res) => {
   ];
 
   fields.forEach((field) => {
-    if (req.body[field] !== undefined) product[field] = req.body[field];
+    if (req.body[field] !== undefined) {
+      // An empty string category cannot be cast to an ObjectId by Mongoose;
+      // normalise it to null so the existing category reference is preserved.
+      if (field === 'category' && req.body[field] === '') {
+        product.category = null;
+      } else {
+        product[field] = req.body[field];
+      }
+    }
   });
 
   if (req.body.subCategory !== undefined) {

@@ -387,7 +387,7 @@ const ProductDetailPage = () => {
                 key={activeImage}
                 src={product.images[activeImage]?.url}
                 alt={product.name}
-                className="aspect-[4/5] w-full object-cover sm:aspect-square lg:aspect-[4/5]"
+                className="aspect-[4/5] w-full object-cover object-center sm:aspect-square lg:aspect-[4/5]"
               />
             </div>
           </div>
@@ -406,7 +406,7 @@ const ProductDetailPage = () => {
                       : 'border-transparent opacity-75 hover:border-[#402820]/20 hover:opacity-100'
                   }`}
                 >
-                  <img src={img.url} alt={`${product.name} thumbnail ${index + 1}`} className="h-full w-full rounded-[0.85rem] object-cover" />
+                  <img src={img.url} alt={`${product.name} thumbnail ${index + 1}`} className="h-full w-full rounded-[0.85rem] object-cover object-center" />
                 </button>
               ))}
             </div>

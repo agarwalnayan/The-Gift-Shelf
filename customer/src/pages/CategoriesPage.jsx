@@ -43,7 +43,7 @@ const CategoriesPage = () => {
                   src={category.image.url}
                   alt={category.name}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center font-display text-4xl text-[#402820]/20">

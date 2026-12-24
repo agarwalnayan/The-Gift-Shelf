@@ -88,6 +88,55 @@
     @apply rounded-[1.75rem] border border-[#402820]/10 bg-white/90 shadow-[0_24px_60px_-42px_rgba(42,29,23,0.45)] backdrop-blur-sm;
   }
 
+  /* Premium editorial refinements */
+  .editorial-heading {
+    @apply font-display font-semibold leading-[1.15] tracking-[-0.02em] text-[#2a1d17];
+  }
+
+  .editorial-body {
+    @apply leading-relaxed text-[#402820]/65;
+  }
+
+  .premium-card {
+    @apply relative overflow-hidden rounded-[2rem] border border-[#402820]/10 bg-white/90 shadow-[0_20px_50px_-30px_rgba(42,29,23,0.35)] transition-all duration-500 hover:shadow-[0_32px_70px_-40px_rgba(42,29,23,0.5)] hover:border-[#c9a35a]/30;
+  }
+
+  .premium-card-image {
+    @apply relative block aspect-[6/5] overflow-hidden rounded-[1.75rem] bg-[#f4ede2];
+  }
+
+  .premium-card-image img {
+    @apply h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.04];
+  }
+
+  .premium-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#2a1d17] px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#fffaf4] shadow-[0_18px_38px_-18px_rgba(42,29,23,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#8e1b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a35a]/30;
+  }
+
+  .premium-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#402820]/15 bg-white/50 px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#402820] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#402820]/50 hover:bg-white;
+  }
+
+  .section-divider {
+    @apply my-16 border-t border-[#402820]/5;
+  }
+
+  .category-tile {
+    @apply relative overflow-hidden rounded-[1.75rem] border border-[#402820]/10 bg-[#f4ede2] shadow-[0_16px_40px_-30px_rgba(42,29,23,0.45)] transition-all duration-400 hover:-translate-y-1.5 hover:border-[#c9a35a]/40 hover:shadow-[0_28px_60px_-35px_rgba(42,29,23,0.5)];
+  }
+
+  .category-tile img {
+    @apply h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.06];
+  }
+
+  .section-header-title {
+    @apply font-display text-[1.65rem] font-semibold leading-tight tracking-[-0.015em] text-[#2a1d17] sm:text-3xl;
+  }
+
+  .section-header-subtitle {
+    @apply mt-1.5 max-w-xl text-sm leading-relaxed text-[#402820]/60 sm:text-base;
+  }
+
   @keyframes marquee {
     0% {
       transform: translateX(0);

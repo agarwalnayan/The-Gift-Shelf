@@ -86,11 +86,14 @@ const buildProductFormData = (values) => {
     'isActive',
     'isFeatured',
   ];
+  // Fields that must be omitted when blank: sending an empty string fails
+  // backend Joi validation (category needs a 24-char ObjectId, name needs
+  // min 2 chars, price needs a number). Omitting them preserves the existing
+  // DB value instead of clobbering it with invalid data.
+  const omitWhenBlank = new Set(['category', 'name', 'price', 'discountPrice', 'costPrice']);
   scalarFields.forEach((field) => {
     const value = values[field];
-    // Optional numeric fields must be omitted when blank — an appended ''
-    // fails the backend's Joi number validation.
-    if ((field === 'discountPrice' || field === 'costPrice') && (value === '' || value == null)) {
+    if (omitWhenBlank.has(field) && (value === '' || value == null)) {
       return;
     }
     formData.append(field, value ?? '');

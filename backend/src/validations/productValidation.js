@@ -8,7 +8,7 @@ const scalarProductFields = {
   brand: Joi.string().trim().max(100).allow('', null),
   description: Joi.string().trim(),
   shortDescription: Joi.string().trim().max(250).allow('', null),
-  category: objectId,
+  category: objectId.allow('', null),
   subCategory: objectId.allow('', null),
   price: Joi.number().min(0),
   discountPrice: Joi.number().min(0),

@@ -5,6 +5,12 @@ import Input from '../components/common/Input.jsx';
 import Button from '../components/common/Button.jsx';
 import { updateProfileApi, changePasswordApi } from '../api/authApi.js';
 
+const modalShell =
+  'fixed inset-0 z-[60] flex items-end justify-center bg-[#1a110d]/[0.55] p-0 sm:items-center sm:p-4';
+const modalCard =
+  'w-full max-w-md overflow-y-auto border border-[#402820]/[0.15] bg-[#fffdf8] p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-8';
+const modalLabel = 'text-[9.5px] font-semibold uppercase tracking-[0.22em] text-[#742029]';
+
 const EditProfileModal = ({ isOpen, onClose, user, onSaved }) => {
   const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [isSaving, setIsSaving] = useState(false);
@@ -27,9 +33,12 @@ const EditProfileModal = ({ isOpen, onClose, user, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-charcoal/40 p-0 sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-2xl bg-cream p-6 sm:rounded-2xl">
-        <h3 className="mb-5 font-display text-lg font-semibold text-charcoal">Edit Profile</h3>
+    <div className={modalShell}>
+      <div className={modalCard}>
+        <div className="mb-5 border-b border-[#402820]/[0.1] pb-4">
+          <p className={modalLabel}>Your details</p>
+          <h3 className="mt-1 font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Edit profile</h3>
+        </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="Name"
@@ -42,12 +51,12 @@ const EditProfileModal = ({ isOpen, onClose, user, onSaved }) => {
             value={form.phone}
             onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
           />
-          <div className="flex justify-end gap-3 border-t border-charcoal/10 pt-4">
+          <div className="flex justify-end gap-3 border-t border-[#402820]/[0.1] pt-4">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" isLoading={isSaving}>
-              Save Changes
+              Save changes
             </Button>
           </div>
         </form>
@@ -87,9 +96,12 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-charcoal/40 p-0 sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-2xl bg-cream p-6 sm:rounded-2xl">
-        <h3 className="mb-5 font-display text-lg font-semibold text-charcoal">Change Password</h3>
+    <div className={modalShell}>
+      <div className={modalCard}>
+        <div className="mb-5 border-b border-[#402820]/[0.1] pb-4">
+          <p className={modalLabel}>Account security</p>
+          <h3 className="mt-1 font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Change password</h3>
+        </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="Current Password"
@@ -112,12 +124,12 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
             onChange={(e) => setForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
             required
           />
-          <div className="flex justify-end gap-3 border-t border-charcoal/10 pt-4">
+          <div className="flex justify-end gap-3 border-t border-[#402820]/[0.1] pt-4">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" isLoading={isSaving}>
-              Update Password
+              Update password
             </Button>
           </div>
         </form>
@@ -137,82 +149,49 @@ const ProfilePage = () => {
     day: 'numeric'
   }) : 'Unknown';
 
+  const detailRows = [
+    { label: 'Email', value: user?.email },
+    ...(user?.phone ? [{ label: 'Phone', value: user.phone }] : []),
+    { label: 'Member since', value: joinedDate },
+  ];
+
   return (
     <div className="container-tgs page-shell">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl">Profile</h1>
-        <p className="mt-2 text-sm text-charcoal/60">Manage your account details</p>
-      </div>
+      <header className="page-banner">
+        <p className="page-eyebrow">Your details</p>
+        <h1 className="page-title">
+          Your <em className="font-normal italic text-[#742029]">profile.</em>
+        </h1>
+        <p className="page-lead">Manage your account details and password.</p>
+      </header>
 
       <div className="max-w-2xl">
-        <div className="rounded-2xl bg-white p-8 shadow-sm">
-          <div className="flex items-center gap-6 mb-8">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-              <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+        <div className="surface-card p-6 sm:p-8">
+          <div className="flex items-center gap-5 border-b border-[#402820]/[0.1] pb-6">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-[#c9a35a]/[0.45] bg-[#fbf5ea] font-display text-[26px] font-medium text-[#742029]">
+              {(user?.name || 'G').trim().charAt(0).toUpperCase()}
             </div>
             <div>
-              <h2 className="font-display text-2xl font-semibold text-charcoal">{user?.name}</h2>
-              <p className="text-sm text-charcoal/60">Member since {joinedDate}</p>
+              <h2 className="font-display text-[24px] font-medium tracking-[-0.01em] text-[#2a1d17]">{user?.name}</h2>
+              <p className="mt-1 text-[12.5px] text-[#402820]/[0.55]">Member since {joinedDate}</p>
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-charcoal/5 text-charcoal/60">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
+          <dl className="divide-y divide-[#402820]/[0.08]">
+            {detailRows.map((row) => (
+              <div key={row.label} className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-4">
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#402820]/[0.45]">{row.label}</dt>
+                <dd className="break-words text-[14px] text-[#2a1d17]">{row.value}</dd>
               </div>
-              <div className="flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Email</p>
-                <p className="mt-1 text-sm text-charcoal">{user?.email}</p>
-              </div>
-            </div>
+            ))}
+          </dl>
 
-            {user?.phone && (
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-charcoal/5 text-charcoal/60">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-                </div>
-                <div className="flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Phone</p>
-                  <p className="mt-1 text-sm text-charcoal">{user.phone}</p>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-charcoal/5 text-charcoal/60">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div className="flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Joined</p>
-                <p className="mt-1 text-sm text-charcoal">{joinedDate}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 flex gap-3">
-            <button
-              onClick={() => setIsEditOpen(true)}
-              className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              Edit Profile
+          <div className="mt-6 flex flex-col gap-3 border-t border-[#402820]/[0.1] pt-6 sm:flex-row">
+            <button type="button" onClick={() => setIsEditOpen(true)} className="btn-secondary flex-1">
+              Edit profile
             </button>
-            <button
-              onClick={() => setIsPasswordOpen(true)}
-              className="flex-1 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
-            >
-              Change Password
+            <button type="button" onClick={() => setIsPasswordOpen(true)} className="btn-secondary flex-1">
+              Change password
             </button>
           </div>
         </div>

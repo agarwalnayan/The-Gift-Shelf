@@ -34,6 +34,14 @@ export const protect = asyncHandler(async (req, res, next) => {
     throw new ApiError(403, 'Your account has been deactivated');
   }
 
+  // Invalidate tokens issued before a password change
+  if (user.passwordChangedAt) {
+    const passwordChangedTimestamp = parseInt(user.passwordChangedAt.getTime() / 1000, 10);
+    if (decoded.iat && decoded.iat < passwordChangedTimestamp) {
+      throw new ApiError(401, 'Token issued before password change. Please log in again.');
+    }
+  }
+
   req.user = user;
   next();
 });

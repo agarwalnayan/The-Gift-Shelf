@@ -8,8 +8,8 @@ const STEPS = [
 ];
 
 /**
- * Quiet, premium checkout progress indicator — espresso active step, pine
- * completed steps, and fine gold-free hairline connectors.
+ * Quiet, editorial checkout progress indicator — numbered/pine steps on a
+ * single hairline rule.
  */
 const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
   const activeIdx = Math.max(0, STEPS.findIndex((step) => step.key === activeStep));
@@ -26,9 +26,9 @@ const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
   return (
     <nav
       aria-label="Checkout progress"
-      className="relative mb-7 overflow-hidden rounded-[1.5rem] border border-[#402820]/10 bg-white/95 px-4 py-4 shadow-[0_20px_50px_-35px_rgba(42,29,23,0.45)] backdrop-blur sm:px-7"
+      className="mb-8 border-y border-[#402820]/[0.12] py-4"
     >
-      <ol className="relative flex items-center justify-between gap-2">
+      <ol className="flex items-center justify-between gap-2">
         {STEPS.map((step, index) => {
           const isCompleted = index < activeIdx;
           const isCurrent = index === activeIdx;
@@ -37,23 +37,23 @@ const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
           const content = (
             <span className="flex items-center gap-2 sm:gap-2.5">
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center border transition-colors ${
                   isCompleted
                     ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4]'
                     : isCurrent
-                      ? 'border-[#2a1d17] bg-[#2a1d17] text-[#fffaf4] shadow-[0_8px_18px_-10px_rgba(42,29,23,0.8)]'
-                      : 'border-[#402820]/15 bg-[#faf5ec] text-[#402820]/45'
+                      ? 'border-[#742029] bg-[#742029] text-[#fffaf4]'
+                      : 'border-[#402820]/[0.15] text-[#402820]/[0.4]'
                 }`}
               >
-                {isCompleted ? <HiOutlineCheck size={15} /> : <Icon size={15} />}
+                {isCompleted ? <HiOutlineCheck size={13} /> : <Icon size={13} />}
               </span>
               <span
-                className={`text-xs font-semibold sm:text-sm ${
+                className={`text-[10px] font-semibold uppercase tracking-[0.13em] ${
                   isCurrent
                     ? 'text-[#2a1d17]'
                     : isCompleted
-                      ? 'text-[#166534]'
-                      : 'text-[#402820]/50'
+                      ? 'text-[#12372a]'
+                      : 'text-[#402820]/[0.45]'
                 } ${index === 1 ? 'hidden sm:inline' : 'inline'}`}
               >
                 {step.label}
@@ -64,7 +64,7 @@ const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
           return (
             <li key={step.key} className="flex flex-1 items-center last:flex-none">
               {step.to ? (
-                <Link to={step.to} className="rounded-full transition-opacity hover:opacity-75">
+                <Link to={step.to} className="transition-opacity hover:opacity-75">
                   {content}
                 </Link>
               ) : (
@@ -72,7 +72,7 @@ const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
                   href={step.href}
                   onClick={(event) => scrollToSection(event, step.href)}
                   aria-current={isCurrent ? 'step' : undefined}
-                  className="rounded-full transition-opacity hover:opacity-75"
+                  className="transition-opacity hover:opacity-75"
                 >
                   {content}
                 </a>
@@ -80,8 +80,8 @@ const WinterCheckoutStepper = ({ activeStep = 'address' }) => {
               {index < STEPS.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className={`mx-2 h-px flex-1 rounded-full sm:mx-4 ${
-                    index < activeIdx ? 'bg-[#12372a]/60' : 'bg-[#402820]/10'
+                  className={`mx-2 h-px flex-1 sm:mx-4 ${
+                    index < activeIdx ? 'bg-[#12372a]/[0.5]' : 'bg-[#402820]/[0.12]'
                   }`}
                 />
               )}

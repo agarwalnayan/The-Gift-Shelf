@@ -57,7 +57,7 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#120b09]/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#120b09]/[0.6] p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose?.();
@@ -67,7 +67,7 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
         role="dialog"
         aria-modal="true"
         aria-labelledby="winter-auth-modal-title"
-        className="snow-dusted-border animate-scale-in relative w-full max-w-md overflow-hidden rounded-[2rem] border border-[#b78a3c]/30 bg-[#fffaf4] p-6 sm:p-8"
+        className="snow-dusted-border animate-scale-in relative w-full max-w-md overflow-hidden rounded-[2rem] border border-[#b78a3c]/[0.3] bg-[#fffaf4] p-6 sm:p-8"
       >
         <SnowCapCorner className="pointer-events-none absolute left-0 top-0 h-6 w-16 opacity-95" />
         <SnowCapCorner className="pointer-events-none absolute right-0 top-0 h-6 w-16 opacity-95" flip />
@@ -76,7 +76,7 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
           type="button"
           onClick={onClose}
           aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#402820]/65 shadow-sm hover:text-[#8e1b32]"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#402820]/[0.65] shadow-sm hover:text-[#8e1b32]"
         >
           <HiXMark size={18} />
         </button>
@@ -95,16 +95,16 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
           </div>
         </div>
 
-        {subtitle && <p className="mb-4 text-xs text-[#402820]/65">{subtitle}</p>}
+        {subtitle && <p className="mb-4 text-xs text-[#402820]/[0.65]">{subtitle}</p>}
 
-        <div className="mb-5 flex rounded-full border border-[#402820]/10 bg-white p-1">
+        <div className="mb-5 flex rounded-full border border-[#402820]/[0.1] bg-white p-1">
           <button
             type="button"
             onClick={() => setMode('login')}
             className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-all ${
               mode === 'login'
                 ? 'bg-[#8e1b32] text-white shadow-sm'
-                : 'text-[#402820]/65 hover:text-[#402820]'
+                : 'text-[#402820]/[0.65] hover:text-[#402820]'
             }`}
           >
             Sign In
@@ -115,7 +115,7 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
             className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-all ${
               mode === 'register'
                 ? 'bg-[#166534] text-white shadow-sm'
-                : 'text-[#402820]/65 hover:text-[#402820]'
+                : 'text-[#402820]/[0.65] hover:text-[#402820]'
             }`}
           >
             Create Account
@@ -162,7 +162,7 @@ const WinterAuthModal = ({ isOpen, onClose, initialMode = 'login', onAuthenticat
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-[38px] text-[#402820]/50 hover:text-[#402820]"
+              className="absolute right-3 top-[38px] text-[#402820]/[0.5] hover:text-[#402820]"
             >
               {showPassword ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
             </button>

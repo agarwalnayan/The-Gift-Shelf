@@ -21,6 +21,11 @@ const CategoryDetailPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState(null);
+  const [bannerFailed, setBannerFailed] = useState(false);
+
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [category?._id]);
 
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
@@ -30,6 +35,8 @@ const CategoryDetailPage = () => {
     maxPrice: searchParams.get('maxPrice') || '',
     sort: searchParams.get('sort') || 'newest',
   };
+
+  const hasBanner = Boolean(category?.banner?.url) && !bannerFailed;
 
   useEffect(() => {
     const fetchCategory = async () => {
@@ -131,81 +138,83 @@ const CategoryDetailPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      {category.banner?.url ? (
-        <div className="relative h-48 bg-neutral-100 lg:h-64">
-          <img src={category.banner.url} alt={category.name} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-6 lg:p-10">
-            <div className="container-tgs">
-              <h1 className="font-display text-3xl font-semibold text-white lg:text-4xl">{category.name}</h1>
-              {category.parentCategory && (
-                <p className="mt-2 text-sm text-white/80">{category.parentCategory.name}</p>
-              )}
-            </div>
-          </div>
+    <div className="container-tgs page-shell">
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/[0.45]">
+        <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/categories" className="transition-colors hover:text-[#8e1b32]">Categories</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#402820]/[0.7]">{category.name}</span>
+      </nav>
+
+      <header className={`page-banner ${hasBanner ? 'grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14' : ''}`}>
+        <div>
+          {category.parentCategory && (
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/[0.45]">
+              {category.parentCategory.name}
+            </p>
+          )}
+          <p className="page-eyebrow">The category edit</p>
+          <h1 className="page-title">{category.name}</h1>
+          {category.description && (
+            <p className="page-lead">{category.description}</p>
+          )}
+          {!isLoading && (
+            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#402820]/[0.45]">
+              {total} gift{total === 1 ? '' : 's'}
+              {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ''}
+            </p>
+          )}
         </div>
+
+        {category.banner?.url && (
+          <div className="relative hidden aspect-[16/10] overflow-hidden border border-[#402820]/[0.1] bg-[#efe6da] lg:block">
+            <img
+              src={category.banner.url}
+              alt={category.name}
+              className="h-full w-full object-cover object-center"
+              onError={() => setBannerFailed(true)}
+            />
+          </div>
+        )}
+      </header>
+
+      <ProductDiscoveryFilters
+        filters={filters}
+        categories={[]}
+        onChange={updateFilters}
+        onClear={clearFilters}
+        hasActiveFilters={hasActiveFilters}
+        showCategoryFilter={false}
+      />
+
+      {isLoading ? (
+        <Loader />
+      ) : products.length > 0 ? (
+        <>
+          <div className={isFetching ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}>
+            <ProductGrid products={products} />
+          </div>
+          <Pagination page={page} totalPages={totalPages} onPageChange={(nextPage) => updateFilters({ page: String(nextPage) })} />
+        </>
       ) : (
-        <div className="bg-gradient-to-b from-[#FAF7F2] to-white py-10 lg:py-14">
-          <div className="container-tgs">
-            {category.parentCategory && (
-              <p className="text-sm text-neutral-600">{category.parentCategory.name}</p>
-            )}
-            <h1 className="font-display text-3xl font-semibold text-charcoal lg:text-4xl">{category.name}</h1>
-            {category.description && (
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600 lg:text-base">
-                {category.description}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="container-tgs py-8 sm:py-12">
-        {!isLoading && (
-          <p className="mb-6 text-sm text-charcoal/50">
-            {total} gift{total === 1 ? '' : 's'}
-            {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ''}
-          </p>
-        )}
-
-        <ProductDiscoveryFilters
-          filters={filters}
-          categories={[]}
-          onChange={updateFilters}
-          onClear={clearFilters}
-          hasActiveFilters={hasActiveFilters}
-          showCategoryFilter={false}
-        />
-
-        {isLoading ? (
-          <Loader />
-        ) : products.length > 0 ? (
-          <>
-            <div className={isFetching ? 'opacity-50 pointer-events-none transition-opacity' : 'transition-opacity'}>
-              <ProductGrid products={products} />
+        <EmptyState
+          title="No gifts in this collection yet"
+          description={
+            hasActiveFilters
+              ? 'Try adjusting your filters within this collection.'
+              : 'We are curating new gifts for this collection. Explore other categories in the meantime.'
+          }
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              {hasActiveFilters && <Button onClick={clearFilters}>Clear filters</Button>}
+              <Link to="/categories" className="btn-primary inline-flex items-center px-5 py-2.5">
+                Browse all categories
+              </Link>
             </div>
-            <Pagination page={page} totalPages={totalPages} onPageChange={(nextPage) => updateFilters({ page: String(nextPage) })} />
-          </>
-        ) : (
-          <EmptyState
-            title="No gifts in this collection yet"
-            description={
-              hasActiveFilters
-                ? 'Try adjusting your filters within this collection.'
-                : 'We are curating new gifts for this collection. Explore other categories in the meantime.'
-            }
-            action={
-              <div className="flex flex-wrap justify-center gap-3">
-                {hasActiveFilters && <Button onClick={clearFilters}>Clear filters</Button>}
-                <Link to="/categories" className="btn-primary inline-flex items-center px-5 py-2.5">
-                  Browse all categories
-                </Link>
-              </div>
-            }
-          />
-        )}
-      </div>
+          }
+        />
+      )}
     </div>
   );
 };

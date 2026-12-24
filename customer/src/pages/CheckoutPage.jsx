@@ -14,6 +14,7 @@ import CouponInput from '../components/cart/CouponInput.jsx';
 import FreeShippingBar from '../components/cart/FreeShippingBar.jsx';
 import Button from '../components/common/Button.jsx';
 import Loader from '../components/common/Loader.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
 import CustomizationValue from '../components/common/CustomizationValue.jsx';
 import OrderReviewModal from '../components/checkout/OrderReviewModal.jsx';
 import WinterCheckoutStepper from '../components/winter/WinterCheckoutStepper.jsx';
@@ -49,6 +50,7 @@ const CheckoutPage = () => {
   const [editingAddress, setEditingAddress] = useState(null);
   const [giftMessage, setGiftMessage] = useState(() => localStorage.getItem('tgs_gift_order_note') || '');
   const [orderNotes, setOrderNotes] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('razorpay');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -306,6 +308,11 @@ const CheckoutPage = () => {
   const confirmAndPlaceOrder = async () => {
     if (paymentInFlightRef.current) return;
 
+    if (!termsAccepted) {
+      toast.error('Please accept the Terms & Conditions to place your order');
+      return;
+    }
+
     if (pendingVerification) {
       await retryVerification();
       return;
@@ -395,39 +402,30 @@ const CheckoutPage = () => {
 
   if (items.length === 0) {
     return (
-      <div className="relative overflow-hidden bg-[#fbf7f1] px-4 py-20 sm:py-28">
-        <div className="container-tgs relative text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#c9a35a]/25 bg-[#faf5ec] text-[#8e1b32]">
-            <HiOutlineGift size={32} />
-          </div>
-          <p className="mt-6 font-display text-2xl font-semibold text-[#2a1d17]">Your gift bag is empty</p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-[#402820]/60">
-            Add something thoughtful from the Christmas edit, then come back to finish checkout.
-          </p>
-          <Button className="mt-6" onClick={() => navigate('/products')}>
-            Continue Shopping
-          </Button>
-        </div>
+      <div className="container-tgs page-shell">
+        <EmptyState
+          illustration={
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#c9a35a]/[0.4] bg-[#fbf5ea] text-[#742029]">
+              <HiOutlineGift size={30} strokeWidth={1.4} />
+            </div>
+          }
+          title="Your gift bag is empty"
+          description="Add something thoughtful from the shelf, then come back to finish checkout."
+          action={<Button onClick={() => navigate('/products')}>Continue shopping</Button>}
+        />
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden bg-[#fbf7f1] pb-28 pt-8 sm:py-12 lg:pb-16">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 h-96 w-96 rounded-full bg-[#e8bd67]/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-1/4 h-96 w-96 rounded-full bg-[#12372a]/[0.07] blur-3xl" />
-      <div className="container-tgs relative">
-        <div className="mb-7">
-          <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="h-px w-6 bg-[#c9a35a]" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8e1b32]">
-              Secure Checkout · Winter 2026
-            </p>
-          </div>
-          <h1 className="mt-3 font-display text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.02em] text-[#2a1d17] sm:text-[2.75rem]">
-            Finish your <em className="font-medium italic text-[#8e1b32]">winter gift.</em>
+    <div className="bg-transparent pb-28 pt-6 sm:pb-14 sm:pt-10 lg:pb-16">
+      <div className="container-tgs">
+        <div className="mb-7 border-b border-[#402820]/[0.12] pb-7">
+          <p className="page-eyebrow">Secure checkout</p>
+          <h1 className="page-title">
+            Finish your <em className="font-normal italic text-[#742029]">gift.</em>
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#402820]/65">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#402820]/[0.65]">
             A few final details, and we&rsquo;ll wrap &amp; dispatch your order with care.
           </p>
         </div>
@@ -435,13 +433,13 @@ const CheckoutPage = () => {
         <WinterCheckoutStepper activeStep={selectedAddressId ? 'payment' : 'address'} />
 
         {commerce?.checkoutMessage && (
-          <div className="mb-6 rounded-2xl border border-[#c9a35a]/25 bg-[#faf5ec] px-4 py-3 text-sm text-[#402820]/80">
+          <div className="mb-6 border border-[#c9a35a]/[0.35] bg-[#fbf5ea] px-4 py-3 text-sm text-[#402820]/[0.8]">
             {commerce.checkoutMessage}
           </div>
         )}
 
         {(pendingVerification || pendingRazorpay) && (
-          <div role="status" className="mb-6 rounded-2xl border border-[#c9a35a]/40 bg-[#faf5ec] px-4 py-3.5 text-sm leading-relaxed text-[#6b4a1c]">
+          <div role="status" className="mb-6 border border-[#c9a35a]/[0.45] bg-[#fbf5ea] px-4 py-3.5 text-sm leading-relaxed text-[#6b4a1c]">
             {pendingVerification
               ? 'We could not confirm your payment automatically. If money was deducted, click “Review” then “Retry payment confirmation” — do not place a new order.'
               : 'A payment for your order was started but not completed. Click “Review” then “Complete payment” to finish paying for the same order.'}
@@ -452,8 +450,8 @@ const CheckoutPage = () => {
         {/* Left column */}
         <div className="min-w-0 space-y-6 sm:space-y-8 md:col-span-2">
           <section id="checkout-address" className="scroll-mt-24">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="flex min-w-0 items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#402820]/[0.1] pb-2">
+              <h2 className="flex min-w-0 items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
                 <span aria-hidden="true" className="h-px w-5 shrink-0 bg-[#c9a35a]" />
                 <span className="truncate">Delivery Address</span>
               </h2>
@@ -462,7 +460,7 @@ const CheckoutPage = () => {
                   setEditingAddress(null);
                   setIsAddressModalOpen(true);
                 }}
-                className="flex shrink-0 items-center gap-1 rounded-full border border-[#402820]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#2a1d17] transition-colors hover:border-[#12372a] hover:bg-[#12372a] hover:text-[#fffaf4]"
+                className="flex shrink-0 items-center gap-1 border border-[#402820]/[0.18] bg-transparent px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#2a1d17] transition-colors hover:border-[#12372a] hover:bg-[#12372a] hover:text-[#fffaf4]"
               >
                 <HiOutlinePlus size={14} />
                 Add New
@@ -470,7 +468,7 @@ const CheckoutPage = () => {
             </div>
 
             {addresses.length === 0 ? (
-              <div className="rounded-[1.75rem] border border-dashed border-[#c9a35a]/40 bg-[#faf5ec]/60 p-6 text-center text-sm text-[#402820]/60">
+              <div className="border border-dashed border-[#c9a35a]/[0.45] bg-[#fbf5ea]/[0.6] p-6 text-center text-sm text-[#402820]/[0.6]">
                 No saved addresses yet. Add one to continue.
               </div>
             ) : (
@@ -494,18 +492,18 @@ const CheckoutPage = () => {
 
           {personalizedItems.length > 0 && (
             <section>
-              <h2 className="mb-3 flex items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+              <h2 className="mb-3 flex items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
                 <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
                 Personalization Summary
               </h2>
-              <div className="space-y-4 rounded-[1.75rem] border border-[#402820]/10 bg-white/95 p-5 shadow-[0_25px_60px_-45px_rgba(42,29,23,0.45)]">
+              <div className="surface-card space-y-4 p-5">
                 {personalizedItems.map((item) => (
-                  <div key={item._id} className="border-b border-[#402820]/10 pb-4 last:border-0 last:pb-0">
+                  <div key={item._id} className="border-b border-[#402820]/[0.1] pb-4 last:border-0 last:pb-0">
                     <p className="text-sm font-medium text-[#2a1d17]">{item.product.name}</p>
                     <div className="mt-2 space-y-1.5">
                       {item.customizations.map((c) => (
-                        <div key={c.key} className="text-xs text-[#402820]/60">
-                          <span className="font-semibold text-[#402820]/80">{c.label}: </span>
+                        <div key={c.key} className="text-xs text-[#402820]/[0.6]">
+                          <span className="font-semibold text-[#402820]/[0.8]">{c.label}: </span>
                           <CustomizationValue customization={c} thumbSize="h-10 w-10" />
                         </div>
                       ))}
@@ -517,9 +515,9 @@ const CheckoutPage = () => {
           )}
 
           <section>
-            <h2 className="mb-3 flex items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+            <h2 className="mb-3 flex items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
               <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
-              Gift Message <span className="font-body text-xs font-normal normal-case tracking-normal text-[#402820]/45">(optional)</span>
+              Gift Message <span className="font-body text-xs font-normal normal-case tracking-normal text-[#402820]/[0.45]">(optional)</span>
             </h2>
             <textarea
               value={giftMessage}
@@ -532,9 +530,9 @@ const CheckoutPage = () => {
           </section>
 
           <section>
-            <h2 className="mb-3 flex items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+            <h2 className="mb-3 flex items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
               <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
-              Order Notes <span className="font-body text-xs font-normal normal-case tracking-normal text-[#402820]/45">(optional)</span>
+              Order Notes <span className="font-body text-xs font-normal normal-case tracking-normal text-[#402820]/[0.45]">(optional)</span>
             </h2>
             <textarea
               value={orderNotes}
@@ -547,30 +545,30 @@ const CheckoutPage = () => {
           </section>
 
           <section>
-            <h2 className="mb-3 flex items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+            <h2 className="mb-3 flex items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
               <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
               Shipping Method
             </h2>
-            <div className="rounded-[1.5rem] border border-[#c9a35a]/30 bg-[#faf5ec] p-4 text-sm">
+            <div className="border border-[#c9a35a]/[0.35] bg-[#fbf5ea] p-4 text-sm">
               <p className="font-semibold text-[#2a1d17]">
                 {shipping === 0 ? 'Free Standard Shipping' : `Standard Shipping — ₹${shipping}`}
               </p>
-              <p className="mt-1 text-[#402820]/60">Delivered in 4–7 business days, packed with care.</p>
+              <p className="mt-1 text-[#402820]/[0.6]">Delivered in 4–7 business days, packed with care.</p>
             </div>
           </section>
 
           <section id="checkout-payment" className="scroll-mt-24">
-            <h2 className="mb-3 flex items-center gap-3 font-display text-xl font-semibold text-[#2a1d17]">
+            <h2 className="mb-3 flex items-center gap-3 font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">
               <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
               Payment Method
             </h2>
             <div className="space-y-3">
               {paymentOptions.razorpay && (
                 <label
-                  className={`flex cursor-pointer items-center justify-between rounded-[1.5rem] border p-4 transition-colors ${
+                  className={`flex cursor-pointer items-center justify-between border p-4 transition-colors ${
                     paymentMethod === 'razorpay'
-                      ? 'border-[#12372a] bg-[#f2f7f3]'
-                      : 'border-[#402820]/10 bg-white hover:border-[#402820]/25'
+                      ? 'border-[#12372a] bg-[#f2f6f3]'
+                      : 'border-[#402820]/[0.12] bg-[#fffdf8] hover:border-[#402820]/[0.3]'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -586,7 +584,7 @@ const CheckoutPage = () => {
                         <HiOutlineShieldCheck className="shrink-0 text-[#166534]" size={17} />{' '}
                         <span className="truncate">Pay Online Securely</span>
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-[#402820]/55">
+                      <span className="mt-0.5 block truncate text-xs text-[#402820]/[0.55]">
                         Cards, UPI, Netbanking &amp; Wallets
                       </span>
                     </div>
@@ -596,10 +594,10 @@ const CheckoutPage = () => {
 
               {paymentOptions.whatsapp && (
                 <label
-                  className={`flex cursor-pointer items-center justify-between rounded-[1.5rem] border p-4 transition-colors ${
+                  className={`flex cursor-pointer items-center justify-between border p-4 transition-colors ${
                     paymentMethod === 'whatsapp'
-                      ? 'border-[#12372a] bg-[#f2f7f3]'
-                      : 'border-[#402820]/10 bg-white hover:border-[#402820]/25'
+                      ? 'border-[#12372a] bg-[#f2f6f3]'
+                      : 'border-[#402820]/[0.12] bg-[#fffdf8] hover:border-[#402820]/[0.3]'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -615,7 +613,7 @@ const CheckoutPage = () => {
                         <FaWhatsapp className="shrink-0 text-[#166534]" size={17} />{' '}
                         <span className="truncate">Order via WhatsApp</span>
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-[#402820]/55">
+                      <span className="mt-0.5 block truncate text-xs text-[#402820]/[0.55]">
                         Personal assistance via chat (+₹{whatsappCharge})
                       </span>
                     </div>
@@ -627,7 +625,7 @@ const CheckoutPage = () => {
         </div>
 
         {/* Right column — sticky order summary */}
-        <div className="min-w-0 rounded-[2rem] border border-[#402820]/10 bg-white/95 p-5 shadow-[0_30px_70px_-45px_rgba(42,29,23,0.5)] backdrop-blur sm:p-6 lg:sticky lg:top-28">
+        <div className="surface-card min-w-0 p-5 sm:p-6 lg:sticky lg:top-28">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
             <h3 className="font-display text-xl font-semibold text-[#2a1d17]">Order Summary</h3>
@@ -640,7 +638,7 @@ const CheckoutPage = () => {
                   <img
                     src={item.product.images?.[0]?.url}
                     alt={item.product.name}
-                    className="h-14 w-14 rounded-xl border border-[#402820]/5 bg-[#f7f1e8] object-cover"
+                    className="h-14 w-14 border border-[#402820]/[0.1] bg-[#f1e7da] object-cover"
                   />
                   <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#2a1d17] text-[10px] font-semibold text-[#fffaf4]">
                     {item.quantity}
@@ -659,7 +657,7 @@ const CheckoutPage = () => {
             ))}
           </div>
 
-          <div className="mt-5 border-t border-[#402820]/10 pt-4">
+          <div className="mt-5 border-t border-[#402820]/[0.1] pt-4">
             <FreeShippingBar subtotal={discountedSubtotal} />
           </div>
 
@@ -667,8 +665,8 @@ const CheckoutPage = () => {
             <CouponInput couponCode={cart.couponCode} />
           </div>
 
-          <div className="mt-5 space-y-2.5 border-t border-[#402820]/10 pt-4 text-sm">
-            <div className="flex justify-between text-[#402820]/65">
+          <div className="mt-5 space-y-2.5 border-t border-[#402820]/[0.1] pt-4 text-sm">
+            <div className="flex justify-between text-[#402820]/[0.65]">
               <span>Subtotal</span>
               <span className="tabular-nums">₹{itemsPrice.toFixed(2)}</span>
             </div>
@@ -684,25 +682,37 @@ const CheckoutPage = () => {
                 <span className="tabular-nums">-₹{promotionDiscount.toFixed(2)}</span>
               </div>
             )}
-            <div className="flex justify-between text-[#402820]/65">
+            <div className="flex justify-between text-[#402820]/[0.65]">
               <span>Shipping</span>
               <span className={shipping === 0 ? 'font-medium text-[#166534]' : undefined}>
                 {shipping === 0 ? 'Free' : `₹${shipping}`}
               </span>
             </div>
             {surcharge > 0 && (
-              <div className="flex justify-between text-[#402820]/65">
+              <div className="flex justify-between text-[#402820]/[0.65]">
                 <span>Concierge assistance</span>
                 <span className="tabular-nums">₹{surcharge}</span>
               </div>
             )}
-            <div className="flex items-baseline justify-between border-t border-[#402820]/10 pt-4 text-base font-semibold text-[#2a1d17]">
+            <div className="flex items-baseline justify-between border-t border-[#402820]/[0.1] pt-4 text-base font-semibold text-[#2a1d17]">
               <span>Total</span>
               <span className="font-display text-2xl tabular-nums">₹{total}</span>
             </div>
           </div>
 
-          <Button onClick={handleReviewClick} isLoading={isPlacingOrder} className="mt-6 w-full py-3.5">
+          <div className="mt-4 flex items-start gap-2 border border-[#c9a35a]/[0.35] bg-[#fbf5ea] p-3">
+            <input
+              id="checkout-terms"
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              className="mt-1 shrink-0 accent-[#12372a]"
+            />
+            <label htmlFor="checkout-terms" className="text-xs leading-relaxed text-[#402820]/[0.7] cursor-pointer">
+              I agree to the <a href="/terms-of-service" className="underline underline-offset-1 text-[#8e1b32] hover:text-[#12372a]">Terms & Conditions</a> and <a href="/returns" className="underline underline-offset-1 text-[#8e1b32] hover:text-[#12372a]">Exchange Policy</a>. No returns or cancellations once ordered — exchange only for manufacturing defects, missing or incorrect items, with a 360° uncut opening video within 24 hours of delivery.
+            </label>
+          </div>
+          <Button onClick={handleReviewClick} isLoading={isPlacingOrder} className="mt-3 w-full py-3.5" disabled={!termsAccepted}>
             {pendingVerification
               ? 'Retry payment confirmation'
               : paymentMethod === 'whatsapp'
@@ -713,7 +723,7 @@ const CheckoutPage = () => {
           </Button>
 
           {(commerce?.returnPolicy || commerce?.replacementPolicy) && (
-            <p className="mt-4 text-center text-xs text-[#402820]/45">
+            <p className="mt-4 text-center text-xs text-[#402820]/[0.45]">
               Read our{' '}
               <a href="/returns" className="underline underline-offset-2 hover:text-[#8e1b32]">
                 replacement policy
@@ -748,10 +758,10 @@ const CheckoutPage = () => {
       />
 
       {/* Sticky mobile checkout CTA bar (above MobileBottomNav) */}
-      <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-30 border-t border-[#402820]/10 bg-[#fffaf4]/95 px-4 py-3 shadow-[0_-14px_35px_-20px_rgba(42,29,23,0.4)] backdrop-blur-md md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-30 border-t border-[#402820]/[0.12] bg-[#fffdf8]/[0.97] px-4 py-3 backdrop-blur-sm md:hidden">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/50">Total</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.5]">Total</p>
             <p className="font-display text-xl font-semibold leading-tight tabular-nums text-[#2a1d17]">₹{total}</p>
           </div>
           <Button onClick={handleReviewClick} isLoading={isPlacingOrder} className="flex-1 py-3">

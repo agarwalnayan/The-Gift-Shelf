@@ -21,10 +21,12 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
 
   if (!hasActiveValues) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#402820]/20 bg-[#faf6f0] p-6 text-center">
-        <HiOutlineSparkles className="mx-auto text-[#b78a3c]" size={22} />
-        <p className="mt-2.5 text-sm font-medium text-[#402820]/75">Live personalization summary</p>
-        <p className="mt-1 text-xs text-[#402820]/50">Enter your customization details above to preview them here.</p>
+      <div className="surface-card p-6 text-center">
+        <HiOutlineSparkles className="mx-auto text-[#b78a3c]" size={20} />
+        <p className="mt-2.5 text-[12.5px] font-medium text-[#402820]/[0.75]">Live personalisation summary</p>
+        <p className="mt-1 text-[11.5px] text-[#402820]/[0.5]">
+          Enter your details above to see them gathered here before adding to your bag.
+        </p>
       </div>
     );
   }
@@ -57,7 +59,7 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
       return (
         <div className="mt-2 flex flex-wrap gap-2">
           {urls.filter(Boolean).map((url, index) => (
-            <img key={url} src={url} alt={`${option.label} preview ${index + 1}`} className="h-14 w-14 rounded-lg object-cover" />
+            <img key={url} src={url} alt={`${option.label} preview ${index + 1}`} className="h-14 w-14 border border-[#402820]/[0.1] object-cover" />
           ))}
         </div>
       );
@@ -66,8 +68,8 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
     if (option.type === 'text_color') {
       return (
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="h-4 w-4 rounded-full border border-[#402820]/20" style={{ backgroundColor: value }} />
-          <span className="text-xs text-[#402820]/70">{value}</span>
+          <span className="h-4 w-4 border border-[#402820]/[0.2]" style={{ backgroundColor: value }} />
+          <span className="text-xs text-[#402820]/[0.7]">{value}</span>
         </div>
       );
     }
@@ -75,7 +77,7 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
     if (option.type === 'date_input') {
       const parsed = new Date(value);
       return (
-        <p className="mt-1 text-sm text-[#402820]/80">
+        <p className="mt-1 text-sm text-[#402820]/[0.8]">
           {Number.isNaN(parsed.getTime())
             ? value
             : parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
@@ -85,28 +87,32 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
 
     if (Array.isArray(value)) {
       const display = value.filter(Boolean).join(', ');
-      return display ? <p className="mt-1 text-sm text-[#402820]/80">{display}</p> : null;
+      return display ? <p className="mt-1 text-sm text-[#402820]/[0.8]">{display}</p> : null;
     }
 
     return typeof value === 'string' && value.trim()
-      ? <p className="mt-1 text-sm text-[#402820]/80">{value}</p>
+      ? <p className="mt-1 text-sm text-[#402820]/[0.8]">{value}</p>
       : null;
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#b78a3c]/25 bg-white shadow-[0_18px_45px_-28px_rgba(64,40,32,0.4)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#402820]/10 px-5 py-3.5">
+    <div className="surface-card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#402820]/[0.1] px-5 py-3.5">
         <div>
-          <p className="text-sm font-semibold text-[#402820]">Live Personalization Preview</p>
-          <p className="text-xs text-[#402820]/55">Review your text, photo, and choices before adding to bag</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#742029]">
+            Live personalisation preview
+          </p>
+          <p className="mt-1 text-[11.5px] text-[#402820]/[0.55]">
+            Review your words, photo and choices before adding to your bag
+          </p>
         </div>
 
-        <div className="flex rounded-full bg-[#faf6f0] p-0.5 text-[11px] font-semibold">
+        <div className="flex border border-[#402820]/[0.15] text-[10px] font-semibold uppercase tracking-[0.12em]">
           <button
             type="button"
             onClick={() => setViewMode('product')}
-            className={`rounded-full px-3 py-1 transition-colors ${
-              viewMode === 'product' ? 'bg-[#402820] text-[#fffaf4]' : 'text-[#402820]/60'
+            className={`px-3 py-1.5 transition-colors ${
+              viewMode === 'product' ? 'bg-[#402820] text-[#fffaf4]' : 'text-[#402820]/[0.6]'
             }`}
           >
             Product
@@ -114,53 +120,57 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
           <button
             type="button"
             onClick={() => setViewMode('text')}
-            className={`rounded-full px-3 py-1 transition-colors ${
-              viewMode === 'text' ? 'bg-[#402820] text-[#fffaf4]' : 'text-[#402820]/60'
+            className={`px-3 py-1.5 transition-colors ${
+              viewMode === 'text' ? 'bg-[#402820] text-[#fffaf4]' : 'text-[#402820]/[0.6]'
             }`}
           >
-            Text Card
+            Text card
           </button>
         </div>
       </div>
 
       {viewMode === 'text' ? (
-        <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-[#12372a] to-[#0d2a20] p-6">
-          <div className="w-full max-w-sm rounded-xl border border-[#e8bd67]/45 bg-[#fffaf4] p-5 text-center shadow-xl">
-            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#8e1b32]">The Gift Shelf</p>
+        <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-[#12372a] p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full border border-[#f3d59b]/[0.15]"
+          />
+          <div className="relative w-full max-w-sm border border-[#e8bd67]/[0.45] bg-[#fffaf4] p-5 text-center">
+            <p className="text-[8.5px] font-semibold uppercase tracking-[0.24em] text-[#742029]">The Gift Shelf</p>
             <p
               className="mt-3 break-words font-display text-xl italic leading-snug"
               style={{ color: colorValue || '#402820' }}
             >
-              {textValues[0] || 'Your custom personalization'}
+              {textValues[0] || 'Your custom personalisation'}
             </p>
             {textValues.slice(1).map((line, i) => (
-              <p key={i} className="mt-1.5 text-xs text-[#402820]/70">{line}</p>
+              <p key={i} className="mt-1.5 text-xs text-[#402820]/[0.7]">{line}</p>
             ))}
           </div>
         </div>
       ) : (
-        <div className="relative aspect-[16/10] overflow-hidden bg-[#f2e8dc]">
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#f1e7da]">
           {productImage?.url && (
             <img src={productImage.url} alt={productName} className="h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1f130e]/60 via-transparent to-transparent" />
-          <div className="absolute inset-x-4 bottom-4 rounded-xl border border-white/40 bg-[#fffaf4]/92 p-3.5 shadow-lg backdrop-blur-md">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8e1b32]">Custom details</p>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1f130e]/[0.55] via-transparent to-transparent" />
+          <div className="absolute inset-x-4 bottom-4 border border-[#f3d59b]/[0.35] bg-[#fffaf4]/[0.95] p-3.5">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#742029]">Custom details</p>
             {textValues.length > 0 ? (
               <p
-                className="mt-1 break-words font-display text-lg font-semibold"
+                className="mt-1 break-words font-display text-lg font-medium"
                 style={{ color: colorValue || '#402820' }}
               >
                 {textValues[0]}
               </p>
             ) : (
-              <p className="mt-1 font-display text-base font-semibold text-[#402820]">Personalization added</p>
+              <p className="mt-1 font-display text-base font-medium text-[#402820]">Personalisation added</p>
             )}
             {imageValue && (
               <img
                 src={imageValue}
                 alt="Uploaded customization preview"
-                className="mt-2 h-14 w-14 rounded-lg border-2 border-white object-cover shadow"
+                className="mt-2 h-14 w-14 border-2 border-white object-cover shadow"
               />
             )}
           </div>
@@ -172,8 +182,8 @@ const PersonalizationPreview = ({ customizationOptions = [], customizationValues
           const value = customizationValues[option.key];
           if (!value && value !== false && value !== 0) return null;
           return (
-            <div key={option.key} className="border-b border-[#402820]/5 pb-2.5 last:border-0 last:pb-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#402820]/45">{option.label}</p>
+            <div key={option.key} className="border-b border-[#402820]/[0.08] pb-2.5 last:border-0 last:pb-0">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#402820]/[0.45]">{option.label}</p>
               {renderValue(option, value)}
             </div>
           );

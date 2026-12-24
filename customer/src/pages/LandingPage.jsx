@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { getProductsApi, getCategoriesApi } from '../api/productApi.js';
 import ProductGrid from '../components/product/ProductGrid.jsx';
 import Loader from '../components/common/Loader.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
+import Button from '../components/common/Button.jsx';
 import FeaturedCategories from '../components/home/FeaturedCategories.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 
@@ -210,36 +212,42 @@ const LandingPage = () => {
   if (isLoading) return <Loader fullScreen />;
 
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary-50 to-primary-100 py-12 sm:py-16">
-        <div className="container-tgs text-center">
-          <h1 className="font-display text-3xl font-semibold text-charcoal sm:text-4xl lg:text-5xl">
-            {config.title}
-          </h1>
-          <p className="mt-4 text-lg text-charcoal/70 sm:text-xl">
-            {config.description}
-          </p>
-        </div>
-      </section>
+    <div className="container-tgs page-shell">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/[0.45]">
+        <Link to="/" className="transition-colors hover:text-[#742029]">Home</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#402820]/[0.7]">{config.title}</span>
+      </nav>
 
-      {/* Categories */}
+      <header className="page-banner">
+        <p className="page-eyebrow">A curated edit</p>
+        <h1 className="page-title">{config.title}</h1>
+        <p className="page-lead">{config.description}</p>
+      </header>
+
       {config.showCategories && categories.length > 0 && (
-        <section className="container-tgs py-10 sm:py-12">
+        <section className="mb-14">
           <FeaturedCategories categories={categories} />
         </section>
       )}
 
-      {/* Products */}
-      <section className="container-tgs py-10 sm:py-12">
+      <section>
         {products.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-ink/60">No products found</p>
-          </div>
+          <EmptyState
+            title="No gifts found here yet"
+            description="We are always adding thoughtful new pieces — explore the full collection in the meantime."
+            action={
+              <Link to="/products">
+                <Button>Explore all gifts</Button>
+              </Link>
+            }
+          />
         ) : (
           <>
             <div className="mb-6 flex items-end justify-between sm:mb-8">
-              <p className="text-sm text-ink/60">{products.length} products</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#402820]/[0.5]">
+                {products.length} thoughtful {products.length === 1 ? 'gift' : 'gifts'}
+              </p>
             </div>
             <ProductGrid products={products} />
           </>

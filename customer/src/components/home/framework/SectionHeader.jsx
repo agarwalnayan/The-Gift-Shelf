@@ -21,12 +21,12 @@ const SectionHeader = memo(({ title, subtitle, ctaText, ctaLink, align = 'left',
             {title}
           </h2>
         )}
-        {subtitle && <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#402820]/60">{subtitle}</p>}
+        {subtitle && <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#402820]/[0.6]">{subtitle}</p>}
       </div>
       {ctaText && ctaLink && (
         <Link
           to={ctaLink}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#402820]/20 bg-white/60 px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2a1d17] transition-all duration-300 hover:border-[#2a1d17] hover:bg-[#2a1d17] hover:text-[#fffaf4]"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#402820]/[0.2] bg-white/[0.6] px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2a1d17] transition-all duration-300 hover:border-[#2a1d17] hover:bg-[#2a1d17] hover:text-[#fffaf4]"
         >
           {ctaText}
           <HiOutlineArrowRight size={13} />

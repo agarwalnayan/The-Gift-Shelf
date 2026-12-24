@@ -15,20 +15,20 @@ const Pagination = ({ page, totalPages, onPageChange }) => {
   addPage(totalPages);
 
   return (
-    <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-1">
+    <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-1.5">
       <button
         type="button"
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
         aria-label="Previous page"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-charcoal/10 text-charcoal/60 transition-colors hover:border-primary-300 hover:text-primary-600 disabled:pointer-events-none disabled:opacity-30"
+        className="flex h-10 w-10 items-center justify-center border border-[#402820]/[0.15] text-[#402820]/[0.6] transition-colors hover:border-[#742029] hover:text-[#742029] disabled:pointer-events-none disabled:opacity-30"
       >
-        <HiChevronLeft size={18} />
+        <HiChevronLeft size={17} />
       </button>
 
       {pages.map((p, index) =>
         p === '…' ? (
-          <span key={`ellipsis-${index}`} className="px-2 text-sm text-charcoal/40">
+          <span key={`ellipsis-${index}`} className="px-2 text-sm text-[#402820]/[0.4]">
             …
           </span>
         ) : (
@@ -38,10 +38,10 @@ const Pagination = ({ page, totalPages, onPageChange }) => {
             onClick={() => onPageChange(p)}
             aria-label={`Page ${p}`}
             aria-current={p === page ? 'page' : undefined}
-            className={`flex h-10 min-w-[2.5rem] items-center justify-center rounded-full px-3 text-sm font-medium transition-colors ${
+            className={`flex h-10 min-w-[2.5rem] items-center justify-center px-3 text-[12px] font-medium transition-colors ${
               p === page
-                ? 'bg-primary-600 text-cream'
-                : 'border border-charcoal/10 text-charcoal/70 hover:border-primary-300 hover:text-primary-600'
+                ? 'bg-[#742029] text-[#fffaf4]'
+                : 'border border-[#402820]/[0.15] text-[#402820]/[0.7] hover:border-[#742029] hover:text-[#742029]'
             }`}
           >
             {p}
@@ -54,9 +54,9 @@ const Pagination = ({ page, totalPages, onPageChange }) => {
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
         aria-label="Next page"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-charcoal/10 text-charcoal/60 transition-colors hover:border-primary-300 hover:text-primary-600 disabled:pointer-events-none disabled:opacity-30"
+        className="flex h-10 w-10 items-center justify-center border border-[#402820]/[0.15] text-[#402820]/[0.6] transition-colors hover:border-[#742029] hover:text-[#742029] disabled:pointer-events-none disabled:opacity-30"
       >
-        <HiChevronRight size={18} />
+        <HiChevronRight size={17} />
       </button>
     </nav>
   );

@@ -18,7 +18,7 @@ const RecipientCard = ({ item, className = '' }) => {
       }}
     >
       <div
-        className="h-20 w-20 overflow-hidden rounded-full bg-primary-100 ring-1 ring-charcoal/5"
+        className="h-20 w-20 overflow-hidden rounded-full bg-primary-100 ring-1 ring-charcoal/[0.05]"
         style={{
           borderRadius: borderRadius.card.full,
           boxShadow: shadows.card.default,

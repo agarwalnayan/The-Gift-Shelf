@@ -152,9 +152,9 @@ const SocialOrderCompletionPage = () => {
 
   if (error || !orderRequest) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="container-tgs flex min-h-[60vh] items-center justify-center px-4">
         <EmptyState
-          title="Order Request Not Found"
+          title="Order request not found"
           description={error || 'This order request link is invalid or has expired.'}
         />
       </div>
@@ -164,54 +164,52 @@ const SocialOrderCompletionPage = () => {
   const totalItems = orderRequest.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white py-8 px-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-[#fbf7f1] px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-5xl">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="mb-4">
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">The Gift Shelf</h1>
-            <p className="text-sm text-gray-500 mt-1">Personalized gifting, made easy.</p>
-          </div>
-          <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 max-w-2xl mx-auto">
-            <p className="text-sm text-blue-800">
-              Your order has already been arranged with our team. Please confirm your details below.
-            </p>
-          </div>
-        </div>
+        <header className="mb-9 border-b border-[#402820]/[0.12] pb-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#742029]">The Gift Shelf</p>
+          <h1 className="mt-3 font-display text-[2.2rem] font-medium leading-[1.05] tracking-[-0.025em] text-[#2a1d17] sm:text-[2.7rem]">
+            Confirm your <em className="font-normal italic text-[#742029]">thoughtful order.</em>
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#402820]/[0.65]">
+            Your order has already been arranged with our team. Please confirm your details below.
+          </p>
+        </header>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
             {/* Order Summary */}
-            <div className="bg-white rounded-xl shadow-sm p-6 lg:order-first">
+            <div className="border border-[#402820]/[0.12] bg-[#fffdf8] p-5 sm:p-6 lg:order-first">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <HiOutlineShoppingBag size={20} className="text-primary-600" />
-                  <h2 className="text-lg font-semibold text-gray-900">Order Summary</h2>
+                  <HiOutlineShoppingBag size={18} className="text-[#742029]" />
+                  <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Order summary</h2>
                 </div>
               </div>
 
               <div className="space-y-4">
                 {orderRequest.items.map((item, index) => (
-                  <div key={index} className="flex gap-3 sm:gap-4 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
+                  <div key={index} className="flex gap-3 border-b border-[#402820]/[0.1] pb-4 last:border-0 last:pb-0 sm:gap-4">
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg flex-shrink-0"
+                      className="h-16 w-14 shrink-0 border border-[#402820]/[0.1] bg-[#f1e7da] object-cover sm:h-20 sm:w-16"
                     />
                     <div className="flex-1">
-                      <h3 className="font-medium text-gray-900">{item.name}</h3>
+                      <h3 className="font-display text-[16px] font-medium leading-snug text-[#2a1d17]">{item.name}</h3>
                       {item.variantSku && (
-                        <p className="text-sm text-gray-500">Variant: {item.variantSku}</p>
+                        <p className="mt-0.5 text-[11.5px] text-[#402820]/[0.55]">Variant: {item.variantSku}</p>
                       )}
                       {item.customizations?.length > 0 && (
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="mt-1 text-[11.5px] text-[#402820]/[0.55]">
                           {item.customizations.map(c => `${c.label}: ${c.value}`).join(', ')}
                         </p>
                       )}
                       <div className="flex justify-between mt-2">
-                        <span className="text-sm text-gray-600">Qty: {item.quantity}</span>
+                        <span className="text-[12px] text-[#402820]/[0.6]">Qty: {item.quantity}</span>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-900">₹{item.price * item.quantity}</span>
+                          <span className="text-[13.5px] font-semibold tabular-nums text-[#2a1d17]">₹{item.price * item.quantity}</span>
                           {item.customizations?.length > 0 && (
                             <button
                               type="button"
@@ -219,7 +217,7 @@ const SocialOrderCompletionPage = () => {
                                 setEditingItemIndex(index);
                                 setIsCustomizationModalOpen(true);
                               }}
-                              className="flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700 font-medium"
+                              className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#742029] hover:text-[#12372a]"
                             >
                               <HiOutlinePencil size={14} />
                               Edit
@@ -232,40 +230,40 @@ const SocialOrderCompletionPage = () => {
                 ))}
               </div>
 
-              <div className="mt-6 pt-4 border-t border-gray-200 space-y-2">
-                <div className="flex justify-between text-gray-600">
+              <div className="mt-6 space-y-2 border-t border-[#402820]/[0.1] pt-4 text-[13px]">
+                <div className="flex justify-between text-[#402820]/[0.65]">
                   <span>Subtotal ({totalItems} item{totalItems !== 1 ? 's' : ''})</span>
                   <span>₹{orderRequest.agreedPrice - (orderRequest.discount || 0)}</span>
                 </div>
                 {orderRequest.discount > 0 && (
-                  <div className="flex justify-between text-green-600">
+                  <div className="flex justify-between text-[#166534]">
                     <span>Discount</span>
                     <span>-₹{orderRequest.discount}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-semibold text-gray-900 text-lg pt-2">
-                  <span>Total</span>
-                  <span>₹{orderRequest.agreedPrice}</span>
+                <div className="flex items-baseline justify-between border-t border-[#402820]/[0.1] pt-3 text-[#2a1d17]">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">Total</span>
+                  <span className="font-display text-[24px] font-semibold tabular-nums">₹{orderRequest.agreedPrice}</span>
                 </div>
               </div>
 
               {/* Payment Status */}
-              <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                <div className="flex items-center gap-2 text-green-700">
-                  <HiOutlineCheck size={20} />
-                  <span className="font-medium">Payment Already Received</span>
+              <div className="mt-6 border border-[#166534]/[0.25] bg-[#f2f6f3] p-4">
+                <div className="flex items-center gap-2 text-[#14552d]">
+                  <HiOutlineCheck size={18} />
+                  <span className="text-[13px] font-semibold">Payment already received</span>
                 </div>
-                <p className="text-sm text-green-600 mt-1">Paid via Google Pay</p>
+                <p className="mt-1 text-[12px] text-[#14552d]/[0.8]">Paid via Google Pay</p>
               </div>
             </div>
 
             {/* Customer Information Form */}
             <div className="space-y-6">
               {/* Personal Information */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <HiOutlineUser size={20} className="text-primary-600" />
-                  <h2 className="text-lg font-semibold text-gray-900">Personal Information</h2>
+              <div className="border border-[#402820]/[0.12] bg-[#fffdf8] p-5 sm:p-6">
+                <div className="mb-4 flex items-center gap-2 border-b border-[#402820]/[0.1] pb-3">
+                  <HiOutlineUser size={18} className="text-[#742029]" />
+                  <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Personal information</h2>
                 </div>
 
                 <div className="space-y-4">
@@ -297,18 +295,18 @@ const SocialOrderCompletionPage = () => {
                   />
 
                   {/* Account Creation Option */}
-                  <div className="pt-4 border-t border-gray-200">
-                    <label className="flex items-start gap-3 cursor-pointer">
+                  <div className="border-t border-[#402820]/[0.1] pt-4">
+                    <label className="flex cursor-pointer items-start gap-3">
                       <input
                         type="checkbox"
                         name="createAccount"
                         checked={formData.createAccount}
                         onChange={handleInputChange}
-                        className="w-5 h-5 text-primary-600 border-gray-300 rounded focus:ring-primary-500 mt-0.5"
+                        className="mt-0.5 h-4 w-4 accent-[#12372a]"
                       />
                       <div>
-                        <span className="text-sm font-medium text-gray-900">Create a TGS account</span>
-                        <p className="text-xs text-gray-500 mt-1">Save your details and track your future orders with TGS</p>
+                        <span className="text-[13.5px] font-medium text-[#2a1d17]">Create a TGS account</span>
+                        <p className="mt-1 text-[12px] text-[#402820]/[0.55]">Save your details and track your future orders with TGS</p>
                       </div>
                     </label>
 
@@ -339,10 +337,10 @@ const SocialOrderCompletionPage = () => {
               </div>
 
               {/* Shipping Address */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <HiOutlineMapPin size={20} className="text-primary-600" />
-                  <h2 className="text-lg font-semibold text-gray-900">Shipping Address</h2>
+              <div className="border border-[#402820]/[0.12] bg-[#fffdf8] p-5 sm:p-6">
+                <div className="mb-4 flex items-center gap-2 border-b border-[#402820]/[0.1] pb-3">
+                  <HiOutlineMapPin size={18} className="text-[#742029]" />
+                  <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Shipping address</h2>
                 </div>
 
                 <div className="space-y-4">
@@ -398,13 +396,15 @@ const SocialOrderCompletionPage = () => {
               </div>
 
               {/* Optional Messages */}
-              <div className="bg-white rounded-xl shadow-sm p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Additional Details</h2>
+              <div className="border border-[#402820]/[0.12] bg-[#fffdf8] p-5 sm:p-6">
+                <div className="mb-4 border-b border-[#402820]/[0.1] pb-3">
+                  <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Additional details</h2>
+                </div>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Gift Message (Optional)
+                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.6]">
+                      Gift message (optional)
                     </label>
                     <textarea
                       name="giftMessage"
@@ -413,12 +413,12 @@ const SocialOrderCompletionPage = () => {
                       placeholder="Add a gift message..."
                       rows={2}
                       maxLength={300}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      className="input-field w-full resize-none text-[13.5px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Order Notes (Optional)
+                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.6]">
+                      Order notes (optional)
                     </label>
                     <textarea
                       name="orderNotes"
@@ -427,7 +427,7 @@ const SocialOrderCompletionPage = () => {
                       placeholder="Any special instructions..."
                       rows={2}
                       maxLength={300}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      className="input-field w-full resize-none text-[13.5px]"
                     />
                   </div>
                 </div>
@@ -436,7 +436,7 @@ const SocialOrderCompletionPage = () => {
           </div>
 
           {/* Submit Button */}
-          <div className="flex justify-center sticky bottom-0 bg-white py-4 border-t border-gray-200 -mx-4 px-4 sm:static sm:bg-transparent sm:border-0 sm:py-0 sm:px-0 sm:mt-6">
+          <div className="sticky bottom-0 -mx-4 flex justify-center border-t border-[#402820]/[0.12] bg-[#fbf7f1]/[0.95] px-4 py-4 backdrop-blur-sm sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
             <Button
               type="submit"
               isLoading={isSubmitting}
@@ -444,7 +444,7 @@ const SocialOrderCompletionPage = () => {
               className="w-full max-w-md"
               size="lg"
             >
-              Confirm My Order
+              Confirm my order
             </Button>
           </div>
         </form>

@@ -3,43 +3,49 @@ import { HiOutlineArrowRight } from 'react-icons/hi2';
 import ProductCard from '../../product/ProductCard.jsx';
 
 /**
- * Product section — a clean, centred heading followed by a 3-column editorial
- * grid with large landscape product photography (matching the rhythm of
- * leading gifting storefronts while staying in The Gift Shelf's palette).
+ * Homepage product edit — split editorial heading, four-up product row.
  */
-const ProductCarousel = ({ products, title, viewAllLink, viewAllText = 'View all' }) => {
+const ProductCarousel = ({
+  products,
+  title,
+  eyebrow = 'Fresh from the studio',
+  description,
+  viewAllLink,
+  viewAllText = 'View all',
+  limit = 4,
+  className = '',
+}) => {
   if (!products || products.length === 0) return null;
 
-  const visibleProducts = products.slice(0, 6);
+  const visibleProducts = products.slice(0, limit);
 
   return (
-    <div>
-      <div className="mb-7 flex flex-col items-center text-center sm:mb-9">
-        {title && (
-          <h2 className="font-display text-[1.55rem] font-semibold uppercase tracking-[0.02em] text-[#402820] sm:text-[1.8rem]">
-            {title}
-          </h2>
+    <div className={className}>
+      <div className="mb-8 flex flex-col gap-5 sm:mb-11 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="tgs-kicker">{eyebrow}</p>
+          {title && (
+            <h2 className="mt-3 max-w-xl font-display text-[2rem] font-medium leading-[1.04] tracking-[-0.02em] text-[#2a1d17] sm:text-[2.75rem]">
+              {title}
+            </h2>
+          )}
+          {description && (
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#402820]/[0.6]">{description}</p>
+          )}
+        </div>
+        {viewAllLink && (
+          <Link to={viewAllLink} className="tgs-link shrink-0 self-start sm:self-auto">
+            {viewAllText}
+            <HiOutlineArrowRight size={13} />
+          </Link>
         )}
-        <span aria-hidden="true" className="mt-3 h-px w-12 bg-[#c9a35a]/80" />
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-11 md:grid-cols-3 lg:gap-x-8 lg:gap-y-12">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-12">
         {visibleProducts.map((product) => (
           <ProductCard key={product._id} product={product} />
         ))}
       </div>
-
-      {viewAllLink && (
-        <div className="mt-10 flex justify-center sm:mt-12">
-          <Link
-            to={viewAllLink}
-            className="group inline-flex items-center gap-2 border-b border-[#402820]/30 pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2a1d17] transition-colors duration-300 hover:border-[#8e1b32] hover:text-[#8e1b32]"
-          >
-            {viewAllText}
-            <HiOutlineArrowRight size={13} className="transition-transform duration-300 group-hover:translate-x-1" />
-          </Link>
-        </div>
-      )}
     </div>
   );
 };

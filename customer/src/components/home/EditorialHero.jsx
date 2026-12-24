@@ -1,175 +1,260 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HiOutlineChevronRight } from 'react-icons/hi2';
+import {
+  HiOutlineArrowRight,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+} from 'react-icons/hi2';
+
+const FALLBACK_SLIDE = {
+  _id: 'tgs-fallback',
+  title: 'More Than a Gift',
+  subtitle: 'Made for moments that matter.',
+  description:
+    'Thoughtfully curated keepsakes, personalised with names, photos and words that make every occasion feel truly theirs.',
+  destinationUrl: '/products',
+  image: '',
+};
+
+const quickLinks = [
+  { label: 'For Her', to: '/products?collection=her' },
+  { label: 'For Him', to: '/products?collection=him' },
+  { label: 'Birthdays', to: '/products?collection=birthday' },
+  { label: 'Anniversaries', to: '/products?collection=anniversary' },
+  { label: 'Under ₹999', to: '/products?maxPrice=999' },
+  { label: 'New Arrivals', to: '/products?sort=newest' },
+];
+
+const getImageUrl = (value) => {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value.url || '';
+};
+
+const isExternal = (value) => /^https?:\/\//i.test(value || '');
+
+const HeroLink = ({ href, className, children, ariaLabel }) => {
+  const to = href || '/products';
+  if (isExternal(to)) {
+    return (
+      <a href={to} target="_blank" rel="noreferrer" className={className} aria-label={ariaLabel}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={to} className={className} aria-label={ariaLabel}>
+      {children}
+    </Link>
+  );
+};
 
 /**
- * EditorialHero — premium carousel hero like The Messy Corner.
+ * EditorialHero — full-bleed campaign carousel.
  *
- * • Full-bleed carousel with category chips overlaid on each slide
- * • Text on the left, product/lifestyle image on the right (desktop)
- * • Stacked image → text → CTA on mobile
- * • Admin-managed banners via marketing API, with a tasteful static fallback
- * • All images use object-center so products stay centred, not top-cropped
+ * Desktop uses the art-directed campaign banner at its native 2078:757 ratio.
+ * Mobile uses the portrait crop when the admin supplies one; if not, the
+ * product side of the banner is paired with live brand copy so the slide is
+ * always legible and never renders a broken image.
  */
 const EditorialHero = ({ banners = [] }) => {
-  const activeBanner = useMemo(() => {
-    const valid = banners.find(
-      (b) => b && !b.isDeleted && b.isActive !== false && (b.image?.url || typeof b.image === 'string')
-    );
-    return valid || null;
+  const slides = useMemo(() => {
+    const valid = (banners || []).filter((banner) => {
+      if (!banner || banner.isDeleted || banner.isActive === false) return false;
+      return Boolean(getImageUrl(banner.image));
+    });
+    return valid.length > 0 ? valid : [FALLBACK_SLIDE];
   }, [banners]);
 
-  const desktopUrl =
-    activeBanner &&
-    (typeof activeBanner.image === 'string'
-      ? activeBanner.image
-      : activeBanner.image.url || '');
-  const mobileUrl =
-    activeBanner &&
-    (typeof activeBanner.mobileImage === 'string'
-      ? activeBanner.mobileImage
-      : activeBanner.mobileImage?.url || '');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const fallbackImage =
-    'https://images.unsplash.com/photo-1607082348823-07875778475d?q=80&w=2070&auto=format&fit=crop';
-  const fallbackMobileImage =
-    'https://images.unsplash.com/photo-1607082348823-07875778475d?q=80&w=900&auto=format&fit=crop';
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [slides.length]);
 
-  const imageUrl = desktopUrl || fallbackImage;
-  const mobileImageUrl = mobileUrl || fallbackMobileImage;
+  useEffect(() => {
+    if (slides.length < 2 || isPaused) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % slides.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [slides.length, isPaused]);
 
-  const title = activeBanner?.title || 'Personalised Gifts for the one you love';
-  const subtitle =
-    activeBanner?.subtitle ||
-    activeBanner?.description ||
-    'Custom-made just for you — names, photos, messages and more on every gift.';
-  const ctaLabel = activeBanner?.primaryCta?.label || 'Shop Personalised';
-  const ctaUrl = activeBanner?.primaryCta?.to || activeBanner?.destinationUrl || '/products?personalization=true';
-
-  // Category chips like The Messy Corner's hero carousel
-  const chips = [
-    { label: 'Christmas Gifting', to: '/products?occasion=Christmas' },
-    { label: 'Drinkware', to: '/products?search=bottle' },
-    { label: 'Passport Covers', to: '/products?search=passport' },
-    { label: 'Hampers', to: '/products?search=hamper' },
-    { label: 'Pens', to: '/products?search=pen' },
-    { label: 'Jewellery Box', to: '/products?search=jewellery' },
-    { label: 'Diaries', to: '/products?search=diary' },
-  ];
+  const goPrev = () => setActiveIndex((current) => (current - 1 + slides.length) % slides.length);
+  const goNext = () => setActiveIndex((current) => (current + 1) % slides.length);
 
   return (
-    <section className="relative overflow-hidden bg-[#fbf7f1]">
-      {/* Decorative ambient glow (desktop only) */}
-      <div className="hidden lg:block">
-        <div className="absolute -top-24 -right-24 h-[700px] w-[700px] rounded-full bg-[#c9a35a]/[0.08] blur-[120px]" />
-        <div className="absolute -bottom-24 -left-24 h-[600px] w-[600px] rounded-full bg-[#8e1b32]/[0.05] blur-[120px]" />
+    <section className="relative bg-[#fbf7f1]">
+      <h1 className="sr-only">Thoughtful personalised gifts for every occasion — The Gift Shelf</h1>
+
+      <div
+        className="relative mx-auto w-full max-w-[1800px]"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={() => setIsPaused(false)}
+        aria-roledescription="carousel"
+        aria-label="Campaign highlights"
+      >
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#12372a] sm:aspect-[3/4] md:aspect-[2078/757] lg:max-h-[620px]">
+          {slides.map((slide, index) => {
+            const isActive = index === activeIndex;
+            const desktopUrl = getImageUrl(slide.image);
+            const mobileUrl = getImageUrl(slide.mobileImage);
+            const hasPortraitArt = Boolean(mobileUrl);
+            const href = slide.destinationUrl || '/product' + 's';
+
+            return (
+              <div
+                key={slide._id || index}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 transition-opacity duration-700 ${
+                  isActive ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
+                }`}
+              >
+                {/* Desktop campaign artwork */}
+                <HeroLink
+                  href={href}
+                  ariaLabel={slide.title ? `${slide.title} — shop the edit` : 'Shop the edit'}
+                  className="hidden h-full w-full md:block"
+                >
+                  {desktopUrl ? (
+                    <img
+                      src={desktopUrl}
+                      alt={slide.title || 'The Gift Shelf campaign'}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchpriority={index === 0 ? 'high' : undefined}
+                      decoding="async"
+                      className={`h-full w-full object-cover object-center ${isActive ? 'animate-hero-in' : ''}`}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#12372a]">
+                      <span className="font-display text-4xl italic text-[#f3d59b]">Gifts made to be remembered.</span>
+                    </div>
+                  )}
+                </HeroLink>
+
+                {/* Mobile artwork: portrait crop if supplied, otherwise an editorial crop */}
+                {hasPortraitArt ? (
+                  <HeroLink
+                    href={href}
+                    ariaLabel={slide.title ? `${slide.title} — shop the edit` : 'Shop the edit'}
+                    className="block h-full w-full md:hidden"
+                  >
+                    <img
+                      src={mobileUrl}
+                      alt={slide.title || 'The Gift Shelf campaign'}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="h-full w-full object-cover object-center"
+                    />
+                  </HeroLink>
+                ) : (
+                  <HeroLink
+                    href={href}
+                    ariaLabel={slide.title ? `${slide.title} — shop the edit` : 'Shop the edit'}
+                    className="relative block h-full w-full overflow-hidden md:hidden"
+                  >
+                    {desktopUrl ? (
+                      <img
+                        src={desktopUrl}
+                        alt=""
+                        aria-hidden="true"
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-[75%_center]"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-[#12372a]" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1a110d]/[0.9] via-[#1a110d]/[0.35] to-[#1a110d]/[0.05]" />
+                    <div className="absolute inset-x-0 bottom-0 p-6 pb-14 text-[#fffaf4]">
+                      <p className="tgs-kicker-light">The Gift Shelf Edit</p>
+                      <p className="mt-3 max-w-[16rem] font-display text-[2.35rem] font-medium leading-[1.02] tracking-[-0.02em]">
+                        {slide.title || FALLBACK_SLIDE.title}
+                      </p>
+                      {slide.subtitle && (
+                        <p className="mt-2 font-display text-lg italic leading-snug text-[#f3d59b]">
+                          {slide.subtitle}
+                        </p>
+                      )}
+                      {slide.description && (
+                        <p className="mt-3 line-clamp-2 max-w-[17rem] text-[11.5px] leading-relaxed text-[#fffaf4]/[0.75]">
+                          {slide.description}
+                        </p>
+                      )}
+                      <span className="mt-5 inline-flex items-center gap-2 border-b border-[#f3d59b]/[0.6] pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
+                        Explore the collection
+                        <HiOutlineArrowRight size={13} />
+                      </span>
+                    </div>
+                  </HeroLink>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Carousel controls */}
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous slide"
+                className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center border border-[#fffaf4]/[0.35] bg-[#1a110d]/[0.35] text-[#fffaf4] backdrop-blur-sm transition-colors hover:bg-[#fffaf4] hover:text-[#2a1d17] md:flex lg:left-5 lg:h-11 lg:w-11"
+              >
+                <HiOutlineChevronLeft size={19} />
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next slide"
+                className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center border border-[#fffaf4]/[0.35] bg-[#1a110d]/[0.35] text-[#fffaf4] backdrop-blur-sm transition-colors hover:bg-[#fffaf4] hover:text-[#2a1d17] md:flex lg:right-5 lg:h-11 lg:w-11"
+              >
+                <HiOutlineChevronRight size={19} />
+              </button>
+
+              <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 md:bottom-5 md:left-auto md:right-6 md:translate-x-0">
+                {slides.map((slide, index) => (
+                  <button
+                    key={slide._id || index}
+                    type="button"
+                    onClick={() => setActiveIndex(index)}
+                    aria-label={`Go to slide ${index + 1} of ${slides.length}`}
+                    aria-current={index === activeIndex ? 'true' : undefined}
+                    className={`h-[3px] transition-all duration-300 ${
+                      index === activeIndex
+                        ? 'w-8 bg-[#f3d59b]'
+                        : 'w-4 bg-[#fffaf4]/[0.45] hover:bg-[#fffaf4]/[0.8]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
-      <div className="container-tgs px-0">
-        {/* Mobile: image → text → CTA stacked */}
-        <div className="lg:hidden">
-          {imageUrl && (
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-[#402820]/10 shadow-[0_24px_60px_-40px_rgba(42,29,23,0.35)] mb-6">
-              <picture>
-                <source media="(max-width: 767px)" srcSet={mobileImageUrl} />
-                <img
-                  src={imageUrl}
-                  alt={title}
-                  loading="eager"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center"
-                />
-              </picture>
-              <div className="absolute inset-x-0 bottom-0 h-[35%] bg-gradient-to-t from-[#1f1611]/55 via-[#1f1611]/10 to-transparent" />
-            </div>
-          )}
-
-          <div className="space-y-2 mb-8 flex flex-wrap gap-2">
-            {chips.slice(0, 5).map((chip) => (
-              <Link
-                key={chip.label}
-                to={chip.to}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#402820]/15 bg-white px-3 py-1.5 text-[11px] font-medium tracking-tight text-[#2a1d17] transition-colors hover:border-[#8e1b32] hover:bg-[#8e1b32]/10 hover:text-[#8e1b32]"
-              >
-                {chip.label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="text-center mb-10">
-            <span className="inline-flex items-center gap-2 mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#8e1b32]">
-              <span className="h-px w-6 bg-[#c9a35a]" />
-              Personalised just for you
-            </span>
-            <h1 className="font-display text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-[#2a1d17] sm:text-3xl">
-              {title}
-            </h1>
-            <p className="mt-4 max-w-xl mx-auto text-sm leading-relaxed text-[#402820]/65 sm:text-base">
-              {subtitle}
-            </p>
-            <div className="mt-6 flex justify-center">
-              <Link
-                to={ctaUrl}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2a1d17] px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#fffaf4] shadow-[0_18px_38px_-18px_rgba(42,29,23,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#8e1b32] lg:px-8 lg:py-3.5 lg:text-base"
-              >
-                {ctaLabel}
-                <HiOutlineChevronRight size={16} />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop: text-left, image-right editorial layout */}
-        <div className="hidden lg:flex lg:items-center lg:gap-12 lg:py-24">
-          <div className="flex-1 max-w-[520px]">
-            <div className="space-y-2 mb-8 flex flex-wrap gap-2">
-              {chips.map((chip) => (
-                <Link
-                  key={chip.label}
-                  to={chip.to}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#402820]/15 bg-white px-4 py-2 text-[12px] font-medium tracking-tight text-[#2a1d17] transition-colors hover:border-[#8e1b32] hover:bg-[#8e1b32]/10 hover:text-[#8e1b32]"
-                >
-                  {chip.label}
-                </Link>
-              ))}
-            </div>
-
-            <span className="inline-flex items-center gap-2 mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#8e1b32]">
-              <span className="h-px w-6 bg-[#c9a35a]" />
-              Personalised just for you
-            </span>
-            <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-[-0.02em] text-[#2a1d17] lg:text-4xl xl:text-[3.5rem]">
-              {title}
-            </h1>
-            <p className="mt-5 max-w-[480px] text-sm leading-relaxed text-[#402820]/65 lg:text-base xl:text-lg">
-              {subtitle}
-            </p>
-            <div className="mt-8 lg:mt-10">
-              <Link
-                to={ctaUrl}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2a1d17] px-6 py-3 text-sm font-semibold tracking-[0.01em] text-[#fffaf4] shadow-[0_18px_38px_-18px_rgba(42,29,23,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#8e1b32] lg:px-8 lg:py-3.5 lg:text-base"
-              >
-                {ctaLabel}
-                <HiOutlineChevronRight size={16} />
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex-1 relative">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-[#402820]/10 shadow-[0_32px_80px_-48px_rgba(42,29,23,0.45)]">
-              <picture>
-                <source media="(max-width: 767px)" srcSet={mobileImageUrl} />
-                <img
-                  src={imageUrl}
-                  alt={title}
-                  loading="eager"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center"
-                />
-              </picture>
-              <div className="absolute inset-x-0 bottom-0 h-[35%] bg-gradient-to-t from-[#1f1611]/60 via-[#1f1611]/10 to-transparent" />
-            </div>
-          </div>
+      {/* Shop-by-moment rail */}
+      <div className="border-y border-[#402820]/[0.1] bg-[#fffdf8]">
+        <div className="container-tgs flex items-center gap-5 overflow-x-auto py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8e1b32]">
+            Shop by moment
+          </span>
+          <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[#402820]/[0.15]" />
+          {quickLinks.map((link) => (
+            <Link
+              key={link.label}
+              to={link.to}
+              className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.17em] text-[#402820]/[0.65] transition-colors hover:text-[#742029]"
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
       </div>
     </section>

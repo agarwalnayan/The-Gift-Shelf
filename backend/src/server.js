@@ -11,7 +11,20 @@ const startServer = async () => {
     console.log(`TGS backend running in ${env.nodeEnv} mode on port ${env.port}`);
   });
 
+  process.on('uncaughtException', (err) => {
+    if (err.code === 'EPIPE') {
+      console.error(`EPIPE error (ignored): ${err.message}`);
+      return;
+    }
+    console.error(`Uncaught Exception: ${err.message}`);
+    server.close(() => process.exit(1));
+  });
+
   process.on('unhandledRejection', (err) => {
+    if (err && err.code === 'EPIPE') {
+      console.error(`EPIPE rejection (ignored): ${err.message}`);
+      return;
+    }
     console.error(`Unhandled Rejection: ${err.message}`);
     server.close(() => process.exit(1));
   });

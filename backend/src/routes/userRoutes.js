@@ -15,24 +15,25 @@ import {
   searchUsers,
 } from '../controllers/userController.js';
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
+import { csrfProtection } from '../middleware/csrfMiddleware.js';
 
 const router = express.Router();
 
 router.use(protect);
 
-router.patch('/profile', updateProfile);
-router.patch('/change-password', changePassword);
-router.post('/addresses', addAddress);
-router.put('/addresses/:addressId', updateAddress);
-router.delete('/addresses/:addressId', deleteAddress);
-router.patch('/wishlist/:productId', toggleWishlist);
+router.patch('/profile', csrfProtection, updateProfile);
+router.patch('/change-password', csrfProtection, changePassword);
+router.post('/addresses', csrfProtection, addAddress);
+router.put('/addresses/:addressId', csrfProtection, updateAddress);
+router.delete('/addresses/:addressId', csrfProtection, deleteAddress);
+router.patch('/wishlist/:productId', csrfProtection, toggleWishlist);
 
 router.get('/', authorizeRoles('admin', 'superadmin'), getAllUsers);
 router.get('/search', authorizeRoles('admin', 'superadmin'), searchUsers);
 router.get('/customers', authorizeRoles('admin', 'superadmin'), getCustomers);
 router.get('/:id', authorizeRoles('admin', 'superadmin'), getUserById);
-router.patch('/:id/status', authorizeRoles('admin', 'superadmin'), updateUserStatus);
-router.patch('/:id/role', authorizeRoles('superadmin'), updateUserRole);
-router.patch('/:id/reset-password', authorizeRoles('admin', 'superadmin'), resetUserPassword);
+router.patch('/:id/status', authorizeRoles('admin', 'superadmin'), csrfProtection, updateUserStatus);
+router.patch('/:id/role', authorizeRoles('superadmin'), csrfProtection, updateUserRole);
+router.patch('/:id/reset-password', authorizeRoles('admin', 'superadmin'), csrfProtection, resetUserPassword);
 
 export default router;

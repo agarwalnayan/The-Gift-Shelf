@@ -15,6 +15,17 @@ import { useAuth } from './AuthContext.jsx';
 const CartContext = createContext(null);
 const GUEST_CART_KEY = 'tgs_guest_cart';
 
+// A deleted/unpublished product can leave an orphaned line item in a saved
+// server cart (populate returns `product: null`). Never let that crash the UI:
+// drop unusable lines whenever a cart payload enters state.
+const isValidCartItem = (item) => Boolean(item && item.product && item.product._id);
+
+const sanitizeCart = (rawCart) => {
+  if (!rawCart || typeof rawCart !== 'object') return { items: [] };
+  const rawItems = Array.isArray(rawCart.items) ? rawCart.items : [];
+  return { ...rawCart, items: rawItems.filter(isValidCartItem) };
+};
+
 export const CartProvider = ({ children }) => {
   const { user } = useAuth();
   const [cart, setCart] = useState({ items: [] });
@@ -35,7 +46,7 @@ export const CartProvider = ({ children }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
-          next = parsed;
+          next = sanitizeCart(parsed);
         }
       }
     } catch {
@@ -56,8 +67,9 @@ export const CartProvider = ({ children }) => {
   // Keep guest cart updates synchronous against the latest ref value so
   // several awaited addItem() calls in a loop never overwrite each other.
   const commitGuestCart = (updater) => {
-    const next =
+    const raw =
       typeof updater === 'function' ? updater(guestCartRef.current) : updater;
+    const next = sanitizeCart(raw);
     guestCartRef.current = next;
     saveGuestCart(next);
     setCart(next);
@@ -85,7 +97,16 @@ export const CartProvider = ({ children }) => {
     try {
       const { data } = await getCartApi();
       if (seq !== cartRequestSeq.current) return;
-      setCart(data.data.cart);
+      const serverCart = data.data.cart;
+      const orphanedItems = (serverCart?.items || []).filter((item) => !isValidCartItem(item));
+      if (orphanedItems.length > 0) {
+        // Housekeeping: remove references to products that no longer exist
+        // so the server cart eventually cleans itself up.
+        orphanedItems.forEach((item) => {
+          if (item?._id) removeFromCartApi(item._id).catch(() => {});
+        });
+      }
+      setCart(sanitizeCart(serverCart));
 
       // Re-validate a previously applied coupon so the discount amount is
       // always fresh (e.g. after a page reload) — silently drop it if it's
@@ -152,6 +173,10 @@ export const CartProvider = ({ children }) => {
           ) {
             const failedItems = [];
             for (const item of guestCart.items) {
+              if (!isValidCartItem(item)) {
+                failedItems.push(item);
+                continue;
+              }
               try {
                 await addToCartApi({
                   productId: item.product._id,
@@ -284,7 +309,7 @@ export const CartProvider = ({ children }) => {
       customizations,
     });
 
-    setCart(data.data.cart);
+    setCart(sanitizeCart(data.data.cart));
 
     toast.success('Added to cart');
 
@@ -304,7 +329,7 @@ export const CartProvider = ({ children }) => {
 
     const { data } = await updateCartItemApi({ itemId, quantity });
 
-    setCart(data.data.cart);
+    setCart(sanitizeCart(data.data.cart));
   };
 
   const removeItem = async (itemId) => {
@@ -328,7 +353,7 @@ export const CartProvider = ({ children }) => {
 
     try {
       const { data } = await removeFromCartApi(itemId);
-      setCart(data.data.cart);
+      setCart(sanitizeCart(data.data.cart));
       toast.success('Removed from cart');
     } catch (error) {
       setCart(previousCart);
@@ -347,14 +372,14 @@ export const CartProvider = ({ children }) => {
 
     const { data } = await clearCartApi();
 
-    setCart(data.data.cart);
+    setCart(sanitizeCart(data.data.cart));
 
     setDiscount(0);
   };
 
   const applyCoupon = async (code) => {
     const { data } = await applyCouponApi(code);
-    setCart(data.data.cart);
+    setCart(sanitizeCart(data.data.cart));
     setDiscount(data.data.discount);
     toast.success(`Coupon ${data.data.couponCode} applied`);
     return data.data.discount;
@@ -362,7 +387,7 @@ export const CartProvider = ({ children }) => {
 
   const removeCoupon = async () => {
     const { data } = await removeCouponApi();
-    setCart(data.data.cart);
+    setCart(sanitizeCart(data.data.cart));
     setDiscount(0);
     toast.success('Coupon removed');
   };

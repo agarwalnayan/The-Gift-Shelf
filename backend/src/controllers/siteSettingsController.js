@@ -9,6 +9,7 @@ export const getSiteSettings = async (req, res) => {
             data: settings,
         });
     } catch (error) {
+        console.error('getSiteSettings error:', error.message);
         res.status(500).json({
             success: false,
             message: 'Failed to retrieve site settings.',

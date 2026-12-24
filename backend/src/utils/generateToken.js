@@ -13,7 +13,7 @@ export const setTokenCookie = (res, token) => {
   res.cookie('token', token, {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict',
     maxAge: expiresInMs,
   });
 };

@@ -45,7 +45,7 @@ const BudgetCard = ({ collection, className = '' }) => {
       </div>
       <p className="mt-2.5 truncate text-center text-sm font-medium text-charcoal">{collection.label}</p>
       {collection.productCount !== undefined && (
-        <p className="mt-1 text-center text-xs text-charcoal/60">{collection.productCount} products</p>
+        <p className="mt-1 text-center text-xs text-charcoal/[0.6]">{collection.productCount} products</p>
       )}
     </Link>
   );

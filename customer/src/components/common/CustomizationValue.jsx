@@ -29,7 +29,7 @@ const CustomizationValue = ({ customization, thumbSize = 'h-12 w-12' }) => {
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="block overflow-hidden rounded-lg border border-charcoal/10 transition-opacity hover:opacity-80"
+            className="block overflow-hidden rounded-lg border border-charcoal/[0.1] transition-opacity hover:opacity-80"
             title={label}
           >
             <img src={url} alt={label} className={`${thumbSize} object-cover`} />
@@ -42,7 +42,7 @@ const CustomizationValue = ({ customization, thumbSize = 'h-12 w-12' }) => {
   if (type === 'text_color') {
     return (
       <span className="mt-1 inline-flex items-center gap-1.5">
-        <span className="h-3.5 w-3.5 rounded-full border border-charcoal/20" style={{ backgroundColor: value }} />
+        <span className="h-3.5 w-3.5 rounded-full border border-charcoal/[0.2]" style={{ backgroundColor: value }} />
         <span>{value}</span>
       </span>
     );

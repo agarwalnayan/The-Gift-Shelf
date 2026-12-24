@@ -135,14 +135,14 @@ const HeroSlider = ({ isLoading, banners = [] }) => {
         {/* Accessible primary link covering the active slide (keyboard users
             can activate the banner; pointer users click anywhere on it). */}
         {isFallback ? (
-          <div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#1f1511]/65 via-transparent to-transparent md:items-center">
+          <div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-[#1f1511]/[0.65] via-transparent to-transparent md:items-center">
             <div className="container-tgs pb-8 md:pb-0">
-              <div className="pointer-events-auto max-w-lg rounded-2xl border border-white/15 bg-[#fffaf4]/92 p-6 shadow-[0_25px_60px_-30px_rgba(31,21,17,0.7)] backdrop-blur-sm sm:p-8">
+              <div className="pointer-events-auto max-w-lg rounded-2xl border border-white/[0.15] bg-[#fffaf4]/[0.92] p-6 shadow-[0_25px_60px_-30px_rgba(31,21,17,0.7)] backdrop-blur-sm sm:p-8">
                 <h2 className="font-display text-2xl font-semibold leading-tight text-[#2a1d17] sm:text-4xl">
                   {activeSlide.title}
                 </h2>
                 {activeSlide.subtitle && (
-                  <p className="mt-3 text-sm leading-relaxed text-[#402820]/70">{activeSlide.subtitle}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#402820]/[0.7]">{activeSlide.subtitle}</p>
                 )}
                 <Link
                   to={activeSlide.href || '/products'}
@@ -181,7 +181,7 @@ const HeroSlider = ({ isLoading, banners = [] }) => {
             type="button"
             onClick={() => goTo(currentIndex - 1)}
             aria-label="Previous banner"
-            className="absolute left-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/85 text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:left-5 sm:h-11 sm:w-11"
+            className="absolute left-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/[0.85] text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:left-5 sm:h-11 sm:w-11"
           >
             <HiOutlineChevronLeft size={18} />
           </button>
@@ -189,13 +189,13 @@ const HeroSlider = ({ isLoading, banners = [] }) => {
             type="button"
             onClick={() => goTo(currentIndex + 1)}
             aria-label="Next banner"
-            className="absolute right-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/85 text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:right-5 sm:h-11 sm:w-11"
+            className="absolute right-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#fffaf4]/[0.85] text-[#2a1d17] shadow-[0_8px_22px_-12px_rgba(31,21,17,0.7)] backdrop-blur-sm transition-all duration-200 hover:bg-[#fffaf4] sm:right-5 sm:h-11 sm:w-11"
           >
             <HiOutlineChevronRight size={18} />
           </button>
 
           <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center sm:bottom-4">
-            <div className="flex items-center gap-1.5 rounded-full bg-[#2a1d17]/35 px-2.5 py-1.5 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 rounded-full bg-[#2a1d17]/[0.35] px-2.5 py-1.5 backdrop-blur-sm">
               {slides.map((slide, index) => {
                 const isCurrent = index === currentIndex;
                 return (
@@ -209,7 +209,7 @@ const HeroSlider = ({ isLoading, banners = [] }) => {
                   >
                     <span
                       className={`block rounded-full transition-all duration-300 ${
-                        isCurrent ? 'h-1.5 w-5 bg-[#fffaf4]' : 'h-1.5 w-1.5 bg-[#fffaf4]/60 hover:bg-[#fffaf4]/90'
+                        isCurrent ? 'h-1.5 w-5 bg-[#fffaf4]' : 'h-1.5 w-1.5 bg-[#fffaf4]/[0.6] hover:bg-[#fffaf4]/[0.9]'
                       }`}
                     />
                   </button>

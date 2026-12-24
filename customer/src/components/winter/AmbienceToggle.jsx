@@ -9,8 +9,8 @@ const AmbienceToggle = ({ inline = false }) => {
   const { motionEnabled, prefersReducedMotion, soundEnabled, toggleMotion, toggleSound } = useWinterAmbience();
 
   const wrapperClass = inline
-    ? 'inline-flex items-center gap-1 rounded-full border border-[#b78a3c]/30 bg-[#fffaf4]/90 p-0.5 shadow-sm backdrop-blur-md'
-    : 'fixed right-3 top-20 z-[38] inline-flex items-center gap-1 rounded-full border border-[#b78a3c]/35 bg-[#fffaf4]/92 p-1 shadow-[0_8px_24px_-12px_rgba(64,40,32,0.35)] backdrop-blur-md sm:right-4 sm:top-24';
+    ? 'inline-flex items-center gap-1 rounded-full border border-[#b78a3c]/[0.3] bg-[#fffaf4]/[0.9] p-0.5 shadow-sm backdrop-blur-md'
+    : 'fixed right-3 top-20 z-[38] inline-flex items-center gap-1 rounded-full border border-[#b78a3c]/[0.35] bg-[#fffaf4]/[0.92] p-1 shadow-[0_8px_24px_-12px_rgba(64,40,32,0.35)] backdrop-blur-md sm:right-4 sm:top-24';
 
   return (
     <div className={wrapperClass} role="group" aria-label="Winter ambience controls">
@@ -35,8 +35,8 @@ const AmbienceToggle = ({ inline = false }) => {
         }
         className={`flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors ${
           motionEnabled
-            ? 'bg-[#166534]/12 text-[#166534] hover:bg-[#166534]/20'
-            : 'text-[#402820]/55 hover:bg-[#402820]/10'
+            ? 'bg-[#166534]/[0.12] text-[#166534] hover:bg-[#166534]/[0.2]'
+            : 'text-[#402820]/[0.55] hover:bg-[#402820]/[0.1]'
         } disabled:cursor-not-allowed disabled:opacity-40`}
       >
         {motionEnabled ? <HiOutlinePause size={14} /> : <HiOutlinePlay size={14} />}
@@ -49,8 +49,8 @@ const AmbienceToggle = ({ inline = false }) => {
         title={soundEnabled ? 'Mute festive chimes' : 'Enable gentle jingle chimes'}
         className={`flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors ${
           soundEnabled
-            ? 'bg-[#b91c3d]/15 text-[#b91c3d] hover:bg-[#b91c3d]/25'
-            : 'text-[#402820]/55 hover:bg-[#402820]/10'
+            ? 'bg-[#b91c3d]/[0.15] text-[#b91c3d] hover:bg-[#b91c3d]/[0.25]'
+            : 'text-[#402820]/[0.55] hover:bg-[#402820]/[0.1]'
         }`}
       >
         {soundEnabled ? <HiOutlineSpeakerWave size={14} /> : <HiOutlineSpeakerXMark size={14} />}

@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useMarketing } from '../context/MarketingContext.jsx';
 import Loader from '../components/common/Loader.jsx';
-import { HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentText, HiOutlineTruck, HiOutlineCube, HiOutlineHome, HiOutlineArrowPath, HiOutlineGift } from 'react-icons/hi2';
+import { HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentText, HiOutlineTruck, HiOutlineCube, HiOutlineHome, HiOutlineArrowPath, HiOutlineGift, HiOutlineArrowLeft, HiOutlineArrowDownTray } from 'react-icons/hi2';
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -140,235 +140,268 @@ const OrderDetailPage = () => {
   if (isLoading) return <Loader fullScreen />;
   if (!order) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-semibold text-charcoal">Order not available</h1>
-        <p className="mt-2 text-sm text-charcoal/60">We could not load this order. It may belong to a different account.</p>
-        <button
-          type="button"
-          onClick={() => navigate('/account/orders')}
-          className="btn-primary mt-6"
-        >
-          Back to My Orders
-        </button>
+      <div className="container-tgs page-shell">
+        <div className="surface-card mx-auto max-w-lg p-8 text-center">
+          <h1 className="font-display text-[26px] font-medium tracking-[-0.02em] text-[#2a1d17]">Order not available</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#402820]/[0.6]">We could not load this order. It may belong to a different account.</p>
+          <button
+            type="button"
+            onClick={() => navigate('/account/orders')}
+            className="btn-primary mt-6"
+          >
+            Back to my orders
+          </button>
+        </div>
       </div>
     );
   }
 
+  const orderNumber = order._id.slice(-8).toUpperCase();
+  const statusLabel = statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus;
+
   return (
-    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-12">
-      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
-      <div aria-hidden="true" className="absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
-      <div className="container-tgs relative">
-      <div className="rounded-[2rem] bg-gradient-to-r from-[#12372a] via-[#166534] to-[#b21f36] p-6 text-white shadow-[0_25px_70px_-35px_rgba(18,55,42,.7)] sm:p-8">
-        <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-            <HiOutlineGift size={24} />
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">Your special order</p>
-            <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
-              Order #{order._id.slice(-8).toUpperCase()}
-            </h1>
-            <p className="mt-2 text-sm text-white/70">Status: {statusOptions.find((o) => o.value === order.orderStatus)?.label || order.orderStatus}</p>
-          </div>
+    <div className="container-tgs page-shell">
+      <button
+        type="button"
+        onClick={() => navigate('/account/orders')}
+        className="mb-6 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#402820]/[0.55] transition-colors hover:text-[#742029]"
+      >
+        <HiOutlineArrowLeft size={14} />
+        All orders
+      </button>
+
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-6 border-b border-[#402820]/[0.12] pb-7">
+        <div>
+          <p className="page-eyebrow">Order #{orderNumber}</p>
+          <h1 className="page-title">
+            Your <em className="font-normal italic text-[#742029]">order.</em>
+          </h1>
+          <p className="mt-3 text-[12.5px] text-[#402820]/[0.55]">
+            Placed {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
         </div>
-      </div>
+        <span className="inline-flex items-center gap-2 border border-[#c9a35a]/[0.45] bg-[#fbf5ea] px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a5a1c]">
+          <HiOutlineGift size={15} />
+          {statusLabel}
+        </span>
+      </header>
 
       {order.orderStatus === 'ndr' && (
-        <div role="alert" className="mt-6 rounded-lg border border-amber-400 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-          <p className="font-semibold text-base mb-1">⚠️ Delivery Attempt Failed (NDR)</p>
-          <p className="mb-2">Our courier tried to deliver your order but couldn't complete it. This can happen if you were unavailable, the address was hard to find, or the courier couldn't reach you by phone.</p>
-          <p className="mb-3 font-medium">Please contact us right away so we can arrange a re-delivery:</p>
+        <div role="alert" className="mb-6 border border-[#c9a35a]/[0.55] bg-[#fbf5ea] px-5 py-4 text-sm leading-relaxed text-[#6b4a1c]">
+          <p className="font-display text-[18px] font-medium text-[#6b4a1c]">Delivery attempt failed</p>
+          <p className="mt-1">Our courier tried to deliver your order but couldn&rsquo;t complete it. This can happen if you were unavailable, the address was hard to find, or the courier couldn&rsquo;t reach you by phone.</p>
+          <p className="mt-2">Please contact us right away so we can arrange a re-delivery:</p>
           <a
-            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need help with order #${order._id.slice(-8).toUpperCase()}`)}`}
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need help with order #${orderNumber}`)}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 transition-colors"
+            className="btn-primary mt-3"
           >
-            💬 WhatsApp Us{commerce?.whatsappNumber ? ` — ${commerce.whatsappNumber}` : ''}
+            WhatsApp us{commerce?.whatsappNumber ? ` — ${commerce.whatsappNumber}` : ''}
           </a>
         </div>
       )}
 
-      <div className="mt-6 rounded-lg bg-primary-50 border border-primary-100 px-4 py-3">
-        <p className="text-sm font-medium text-primary-600">🎉 Thank you for your order!</p>
-      </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="space-y-8">
+          <section className="surface-card p-6 sm:p-7">
+            <div className="mb-6 flex items-center gap-3 border-b border-[#402820]/[0.1] pb-4">
+              <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
+              <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">Order tracking</h2>
+            </div>
+            <ol className="space-y-0">
+              {trackingSteps.map((step, index) => {
+                const isCompleted = currentStep >= 0 && index <= currentStep;
+                const isCurrent = index === currentStep;
+                const Icon = step.icon;
 
-      <div className="mt-8 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 p-6 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur">
-        <h2 className="mb-6 font-display text-lg font-semibold text-charcoal">Order Tracking</h2>
-        <div className="space-y-0">
-          {trackingSteps.map((step, index) => {
-            const isCompleted = index <= currentStep;
-            const isCurrent = index === currentStep;
-            const Icon = step.icon;
-            
-            return (
-              <div key={index} className="flex items-start gap-4 pb-6 last:pb-0">
-                <div className="relative flex shrink-0">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-300 ${
-                    isCompleted ? 'bg-primary-600 text-white' : 'bg-charcoal/10 text-charcoal/40'
-                  }`}>
-                    <Icon size={20} />
+                return (
+                  <li key={step.label} className="relative flex items-start gap-4 pb-6 last:pb-0">
+                    {index < trackingSteps.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-[19px] top-10 h-[calc(100%-2.5rem)] w-px ${index < currentStep ? 'bg-[#12372a]/[0.45]' : 'bg-[#402820]/[0.12]'}`}
+                      />
+                    )}
+                    <span
+                      className={`relative flex h-10 w-10 shrink-0 items-center justify-center border transition-colors ${
+                        isCompleted
+                          ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4]'
+                          : 'border-[#402820]/[0.15] bg-[#fffdf8] text-[#402820]/[0.35]'
+                      }`}
+                    >
+                      <Icon size={17} />
+                    </span>
+                    <div className="flex-1 pt-1.5">
+                      <p className={`text-[13.5px] font-medium ${isCompleted ? 'text-[#2a1d17]' : 'text-[#402820]/[0.4]'}`}>
+                        {step.label}
+                      </p>
+                      {isCurrent && (
+                        <p className="mt-0.5 text-[11.5px] text-[#742029]">In progress</p>
+                      )}
+                      {isCompleted && index < currentStep && (
+                        <p className="mt-0.5 text-[11.5px] text-[#166534]">Completed</p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">
+                Items <span className="text-[#402820]/[0.35]">({order.orderItems.length})</span>
+              </h2>
+            </div>
+            <div className="border-t border-[#402820]/[0.12]">
+              {order.orderItems.map((item, index) => (
+                <div
+                  key={`${item.product || 'custom'}-${item.variantSku || ''}-${index}`}
+                  className="flex items-center gap-4 border-b border-[#402820]/[0.12] py-4"
+                >
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} className="h-16 w-14 shrink-0 border border-[#402820]/[0.1] bg-[#f1e7da] object-cover" />
+                  ) : (
+                    <div aria-hidden="true" className="flex h-16 w-14 shrink-0 items-center justify-center border border-[#402820]/[0.1] bg-[#fbf5ea] text-[10px] uppercase tracking-[0.12em] text-[#742029]">
+                      Custom
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-[16px] font-medium leading-snug tracking-[-0.005em] text-[#2a1d17]">{item.name}</p>
+                    <p className="mt-0.5 text-[11.5px] text-[#402820]/[0.55]">Qty: {item.quantity}</p>
+                    {item.isCustom && <p className="mt-0.5 text-[11px] text-[#742029]">Custom item</p>}
+                    {item.customizations && item.customizations.length > 0 && (
+                      <p className="mt-0.5 text-[11px] text-[#12372a]">Personalised</p>
+                    )}
                   </div>
-                  {index < trackingSteps.length - 1 && (
-                    <div className={`absolute left-5 top-10 h-12 w-0.5 -translate-x-1/2 transition-colors duration-300 ${
-                      index < currentStep ? 'bg-primary-600' : 'bg-charcoal/10'
-                    }`} />
-                  )}
+                  <p className="shrink-0 font-display text-[16px] font-medium tabular-nums text-[#2a1d17]">₹{item.price}</p>
                 </div>
-                <div className="flex-1 pt-1">
-                  <p className={`font-medium transition-colors duration-300 ${
-                    isCompleted ? 'text-charcoal' : 'text-charcoal/40'
-                  }`}>
-                    {step.label}
-                  </p>
-                  {isCurrent && (
-                    <p className="mt-1 text-sm text-primary-600">In Progress</p>
-                  )}
-                  {isCompleted && index < currentStep && (
-                    <p className="mt-1 text-sm text-green-600">Completed</p>
-                  )}
-                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={handleDownloadInvoice}
+                className="btn-secondary flex-1"
+              >
+                <HiOutlineArrowDownTray size={16} />
+                Download invoice
+              </button>
+              <button
+                type="button"
+                onClick={handleReorder}
+                disabled={isReordering}
+                className="btn-secondary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <HiOutlineArrowPath size={16} />
+                {isReordering ? 'Adding to bag…' : 'Reorder'}
+              </button>
+            </div>
+          </section>
+
+          <section className="surface-card p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-[21px] font-medium tracking-[-0.01em] text-[#2a1d17]">Need help with this order?</h2>
+                <p className="mt-1 text-[13px] text-[#402820]/[0.6]">Our studio team is here to help with any question about your parcel.</p>
               </div>
-            );
-          })}
+              <a
+                href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need support with order #${orderNumber}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary shrink-0"
+              >
+                Contact support
+              </a>
+            </div>
+          </section>
         </div>
-      </div>
 
-      <div className="mt-8 grid gap-8 md:grid-cols-3">
-        <div className="md:col-span-2">
-          <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Items</h2>
-          <div className="space-y-4">
-            {order.orderItems.map((item, index) => (
-              <div key={`${item.product || 'custom'}-${item.variantSku || ''}-${index}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-                {item.image ? (
-                  <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
-                ) : (
-                  <div aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-xs font-medium text-primary-700">
-                    Custom
-                  </div>
-                )}
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-charcoal">{item.name}</p>
-                  <p className="text-xs text-charcoal/50">Qty: {item.quantity}</p>
-                  {item.isCustom && <p className="mt-1 text-xs text-primary-600">Custom item</p>}
-                  {item.customizations && item.customizations.length > 0 && (
-                    <p className="text-xs text-primary-600 mt-1">Personalised</p>
-                  )}
-                </div>
-                <p className="text-sm font-semibold text-charcoal">₹{item.price}</p>
-              </div>
-            ))}
+        <aside className="surface-card p-6 lg:sticky lg:top-28">
+          <div className="border-b border-[#402820]/[0.1] pb-4">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-[#b78a3c]">Delivering to</p>
+            <p className="mt-2 text-[13.5px] font-semibold text-[#2a1d17]">{order.shippingAddress.fullName}</p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-[#402820]/[0.65]">
+              {order.shippingAddress.line1}
+              {order.shippingAddress.line2 && <>, {order.shippingAddress.line2}</>}
+              <br />
+              {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
+              <br />
+              {order.shippingAddress.country}
+            </p>
           </div>
 
-          <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={handleDownloadInvoice}
-              className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Download Invoice
-            </button>
-            <button
-              type="button"
-              onClick={handleReorder}
-              disabled={isReordering}
-              className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-charcoal/20 px-4 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600 disabled:opacity-50"
-            >
-              <HiOutlineArrowPath size={18} />
-              {isReordering ? 'Adding to cart…' : 'Reorder'}
-            </button>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <h2 className="font-display text-lg font-semibold text-charcoal">Shipping Address</h2>
-          <p className="mt-3 text-sm text-charcoal/70">
-            {order.shippingAddress.fullName}
-            <br />
-            {order.shippingAddress.line1}
-            {order.shippingAddress.line2 && <>, {order.shippingAddress.line2}</>}
-            <br />
-            {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
-            <br />
-            {order.shippingAddress.country}
-          </p>
-
-          <div className="mt-6 border-t border-charcoal/10 pt-4 text-sm">
+          <div className="mt-4 space-y-2.5 text-[12.5px]">
             {order.orderSource === 'manual' && order.cataloguePrice > order.itemsPrice ? (
               <>
-                <div className="flex justify-between text-charcoal/70">
-                  <span>Catalogue Price</span>
-                  <span>₹{order.cataloguePrice}</span>
+                <div className="flex justify-between text-[#402820]/[0.65]">
+                  <span>Catalogue price</span>
+                  <span className="tabular-nums">₹{order.cataloguePrice}</span>
                 </div>
-                <div className="flex justify-between text-green-600">
-                  <span>Manual Price Discount</span>
-                  <span>-₹{order.cataloguePrice - order.itemsPrice}</span>
+                <div className="flex justify-between text-[#166534]">
+                  <span>Manual price discount</span>
+                  <span className="tabular-nums">-₹{order.cataloguePrice - order.itemsPrice}</span>
                 </div>
               </>
             ) : (
-              <div className="flex justify-between text-charcoal/70">
+              <div className="flex justify-between text-[#402820]/[0.65]">
                 <span>Subtotal</span>
-                <span>₹{order.itemsPrice}</span>
+                <span className="tabular-nums">₹{order.itemsPrice}</span>
               </div>
             )}
             {order.discountPrice > 0 && (
-              <div className="flex justify-between text-green-600">
+              <div className="flex justify-between text-[#166534]">
                 <span>Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>
-                <span>-₹{order.discountPrice}</span>
+                <span className="tabular-nums">-₹{order.discountPrice}</span>
               </div>
             )}
-            <div className="flex justify-between text-charcoal/70">
+            <div className="flex justify-between text-[#402820]/[0.65]">
               <span>Shipping</span>
-              <span>{order.shippingPrice === 0 ? 'Free' : `₹${order.shippingPrice}`}</span>
+              <span className={order.shippingPrice === 0 ? 'font-medium text-[#166534]' : 'tabular-nums'}>
+                {order.shippingPrice === 0 ? 'Free' : `₹${order.shippingPrice}`}
+              </span>
             </div>
             {order.whatsappCharge > 0 && (
-              <div className="flex justify-between text-charcoal/70">
-                <span>WhatsApp Order Charge</span>
-                <span>₹{order.whatsappCharge}</span>
+              <div className="flex justify-between text-[#402820]/[0.65]">
+                <span>WhatsApp order charge</span>
+                <span className="tabular-nums">₹{order.whatsappCharge}</span>
               </div>
             )}
-            <div className="mt-2 flex justify-between border-t border-charcoal/10 pt-2 font-semibold text-charcoal">
-              <span>Total</span>
-              <span>₹{order.totalPrice}</span>
+            <div className="flex items-baseline justify-between border-t border-[#402820]/[0.1] pt-3 text-[#2a1d17]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">Total</span>
+              <span className="font-display text-[24px] font-semibold tabular-nums">₹{order.totalPrice}</span>
             </div>
           </div>
 
           {(order.giftMessage || order.orderNotes) && (
-            <div className="mt-6 border-t border-charcoal/10 pt-4 text-sm">
+            <div className="mt-5 space-y-3 border-t border-[#402820]/[0.1] pt-4 text-[12.5px]">
               {order.giftMessage && (
-                <div className="mb-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Gift Message</p>
-                  <p className="mt-1 text-charcoal/70">{order.giftMessage}</p>
+                <div>
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#b78a3c]">Gift message</p>
+                  <p className="mt-1 leading-relaxed text-[#402820]/[0.75]">{order.giftMessage}</p>
                 </div>
               )}
               {order.orderNotes && (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Order Notes</p>
-                  <p className="mt-1 text-charcoal/70">{order.orderNotes}</p>
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#b78a3c]">Order notes</p>
+                  <p className="mt-1 leading-relaxed text-[#402820]/[0.75]">{order.orderNotes}</p>
                 </div>
               )}
             </div>
           )}
 
           {(order.courier?.name || order.courier?.trackingId || order.courier?.trackingUrl) && (
-            <div className="mt-6 border-t border-charcoal/10 pt-4 text-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/40">Shipment</p>
-              <div className="mt-2 space-y-1 text-charcoal/70">
+            <div className="mt-5 border-t border-[#402820]/[0.1] pt-4 text-[12.5px]">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#b78a3c]">Shipment</p>
+              <div className="mt-2 space-y-1 text-[#402820]/[0.7]">
                 {order.courier?.name && (
-                  <p>
-                    <span className="font-medium text-charcoal">Courier: </span>
-                    {order.courier.name}
-                  </p>
+                  <p><span className="font-semibold text-[#2a1d17]">Courier: </span>{order.courier.name}</p>
                 )}
                 {order.courier?.trackingId && (
-                  <p>
-                    <span className="font-medium text-charcoal">Tracking ID: </span>
-                    {order.courier.trackingId}
-                  </p>
+                  <p><span className="font-semibold text-[#2a1d17]">Tracking ID: </span>{order.courier.trackingId}</p>
                 )}
               </div>
               {order.courier?.trackingUrl && (
@@ -376,30 +409,14 @@ const OrderDetailPage = () => {
                   href={order.courier.trackingUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn-primary mt-4 inline-flex w-full items-center justify-center"
+                  className="btn-primary mt-4 w-full"
                 >
-                  Track Order
+                  Track order
                 </a>
               )}
             </div>
           )}
-        </div>
-      </div>
-
-      <div className="mt-8 rounded-[1.75rem] border border-[#b21f36]/10 bg-white/95 p-6 shadow-[0_20px_60px_-35px_rgba(178,31,54,.45)] backdrop-blur">
-        <h2 className="mb-4 font-display text-lg font-semibold text-charcoal">Need Help?</h2>
-        <p className="text-sm text-charcoal/60 mb-4">
-          If you have any questions about your order, please reach out to our support team.
-        </p>
-        <a
-          href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi The Gift Shelf, I need support with order #${order._id.slice(-8).toUpperCase()}`)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-2 rounded-xl border-2 border-charcoal/20 px-6 py-3 text-sm font-medium text-charcoal transition-colors duration-300 hover:border-primary-500 hover:text-primary-600"
-        >
-          Contact Support
-        </a>
-      </div>
+        </aside>
       </div>
     </div>
   );

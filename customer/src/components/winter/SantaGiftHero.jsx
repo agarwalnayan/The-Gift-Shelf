@@ -105,10 +105,10 @@ const SantaGiftHero = ({
       {/* Subtle dark left scrim so typography stays crisp on every slide palette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-0 w-full bg-gradient-to-r from-[#081510]/55 via-[#081510]/20 to-transparent lg:w-3/5"
+        className="pointer-events-none absolute inset-y-0 left-0 z-0 w-full bg-gradient-to-r from-[#081510]/[0.55] via-[#081510]/[0.2] to-transparent lg:w-3/5"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-0 z-0 h-80 w-80 rounded-full bg-[#166534]/20 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 z-0 h-64 w-64 rounded-full bg-[#e8bd67]/12 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-0 z-0 h-80 w-80 rounded-full bg-[#166534]/[0.2] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 z-0 h-64 w-64 rounded-full bg-[#e8bd67]/[0.12] blur-3xl" />
 
       {/* Background Layer 1: Cinematic champagne-gold Santa sleigh arc (z-1) */}
       <SleighSkyLayer />
@@ -138,7 +138,7 @@ const SantaGiftHero = ({
       <div className="container-tgs relative z-10 grid min-h-[440px] items-center gap-7 pb-8 pt-10 sm:min-h-[540px] sm:gap-8 sm:pb-10 sm:pt-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
         {/* Left: Animated per-slide narrative copy, CTAs, social proof & quick pills */}
         <div key={slideKey} className="animate-fade-in relative z-10 min-w-0 max-w-2xl">
-          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#e8bd67]/45 bg-[#0b2019]/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f9edcf] backdrop-blur-sm sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.16em]">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#e8bd67]/[0.45] bg-[#0b2019]/[0.65] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#f9edcf] backdrop-blur-sm sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.16em]">
             <HiOutlineSparkles size={13} className="shrink-0 text-[#e8bd67]" />
             <span className="truncate">{badge}</span>
           </span>
@@ -147,7 +147,7 @@ const SantaGiftHero = ({
             {title}
           </h1>
 
-          <p className="mt-3.5 max-w-lg text-sm leading-relaxed text-[#fffaf4]/85 sm:mt-4 sm:text-base">
+          <p className="mt-3.5 max-w-lg text-sm leading-relaxed text-[#fffaf4]/[0.85] sm:mt-4 sm:text-base">
             {subtitle}
           </p>
 
@@ -164,7 +164,7 @@ const SantaGiftHero = ({
               <a
                 href={secondaryCtaTo}
                 onClick={handleSecondaryClick}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/28 bg-[#0b2019]/50 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/60 hover:bg-white/15"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.28] bg-[#0b2019]/[0.5] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/[0.6] hover:bg-white/[0.15]"
               >
                 <HiOutlineCube size={17} />
                 {secondaryCtaLabel}
@@ -174,14 +174,14 @@ const SantaGiftHero = ({
                 href={secondaryCtaTo}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/28 bg-[#0b2019]/50 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/60 hover:bg-white/15"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.28] bg-[#0b2019]/[0.5] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/[0.6] hover:bg-white/[0.15]"
               >
                 {secondaryCtaLabel}
               </a>
             ) : (
               <Link
                 to={secondaryCtaTo}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/28 bg-[#0b2019]/50 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/60 hover:bg-white/15"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/[0.28] bg-[#0b2019]/[0.5] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/[0.6] hover:bg-white/[0.15]"
               >
                 {secondaryCtaLabel}
               </Link>
@@ -190,12 +190,12 @@ const SantaGiftHero = ({
 
           {/* Clean social-proof strip right below CTAs */}
           {socialProof?.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-[#f9edcf]/92">
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-[#f9edcf]/[0.92]">
               {socialProof.map((item, idx) => (
                 <span key={item} className="inline-flex items-center gap-3">
                   <span>{item}</span>
                   {idx < socialProof.length - 1 && (
-                    <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#e8bd67]/65" />
+                    <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#e8bd67]/[0.65]" />
                   )}
                 </span>
               ))}
@@ -214,7 +214,7 @@ const SantaGiftHero = ({
                 <Link
                   key={`${slideKey}-${pill.label}`}
                   to={pill.to}
-                  className="whitespace-nowrap rounded-full border border-white/20 bg-[#0b1f18]/55 px-3 py-1.5 text-[11px] font-medium text-[#fffaf4]/92 backdrop-blur-sm transition-colors duration-200 hover:border-[#e8bd67] hover:bg-[#e8bd67] hover:text-[#402820] sm:px-3.5 sm:text-xs"
+                  className="whitespace-nowrap rounded-full border border-white/[0.2] bg-[#0b1f18]/[0.55] px-3 py-1.5 text-[11px] font-medium text-[#fffaf4]/[0.92] backdrop-blur-sm transition-colors duration-200 hover:border-[#e8bd67] hover:bg-[#e8bd67] hover:text-[#402820] sm:px-3.5 sm:text-xs"
                 >
                   {pill.label}
                 </Link>
@@ -233,11 +233,11 @@ const SantaGiftHero = ({
 
             <div className="relative">
               {/* Top-left floating chip */}
-              <span className="pointer-events-none absolute -top-3 left-3 z-20 hidden items-center rounded-full border border-[#e8bd67]/50 bg-[#fffaf4]/95 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#402820] shadow-[0_10px_24px_-8px_rgba(4,12,9,0.55)] backdrop-blur-md sm:inline-flex">
+              <span className="pointer-events-none absolute -top-3 left-3 z-20 hidden items-center rounded-full border border-[#e8bd67]/[0.5] bg-[#fffaf4]/[0.95] px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#402820] shadow-[0_10px_24px_-8px_rgba(4,12,9,0.55)] backdrop-blur-md sm:inline-flex">
                 {showcaseTopChip}
               </span>
 
-              <div className="relative overflow-hidden rounded-2xl border border-[#e8bd67]/45 bg-[#123328] p-1.5 shadow-[0_30px_70px_-20px_rgba(4,12,9,0.88)] ring-1 ring-white/10">
+              <div className="relative overflow-hidden rounded-2xl border border-[#e8bd67]/[0.45] bg-[#123328] p-1.5 shadow-[0_30px_70px_-20px_rgba(4,12,9,0.88)] ring-1 ring-white/[0.1]">
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl lg:aspect-[5/4]">
                   <picture>
                     {resolvedMobileImage && <source media="(max-width: 767px)" srcSet={resolvedMobileImage} />}
@@ -256,7 +256,7 @@ const SantaGiftHero = ({
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#0b2019]/35 via-transparent to-[#e8bd67]/10"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#0b2019]/[0.35] via-transparent to-[#e8bd67]/[0.1]"
                   />
                 </div>
               </div>
@@ -264,21 +264,21 @@ const SantaGiftHero = ({
               {/* Bottom-right clickable offer chip */}
               <Link
                 to={resolvedShowcaseTo}
-                className="group absolute -bottom-3 right-3 z-20 hidden items-center gap-2 rounded-full border border-[#e8bd67]/60 bg-[#402820]/95 px-4 py-2 text-xs font-semibold text-[#fdf6e7] shadow-[0_12px_28px_-8px_rgba(4,12,9,0.65)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#5c1422] sm:inline-flex"
+                className="group absolute -bottom-3 right-3 z-20 hidden items-center gap-2 rounded-full border border-[#e8bd67]/[0.6] bg-[#402820]/[0.95] px-4 py-2 text-xs font-semibold text-[#fdf6e7] shadow-[0_12px_28px_-8px_rgba(4,12,9,0.65)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#5c1422] sm:inline-flex"
               >
                 <span className="text-[#f3d59b]">{showcaseBottomPrice}</span>
-                <span aria-hidden="true" className="text-white/35">→</span>
+                <span aria-hidden="true" className="text-white/[0.35]">→</span>
                 <span className="group-hover:text-white">{showcaseBottomAction}</span>
               </Link>
 
               {/* Stacked mobile chips below the image (zero subject overlap) */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:hidden">
-                <span className="inline-flex items-center rounded-full border border-[#e8bd67]/40 bg-[#fffaf4]/95 px-3 py-1 text-[11px] font-semibold text-[#402820]">
+                <span className="inline-flex items-center rounded-full border border-[#e8bd67]/[0.4] bg-[#fffaf4]/[0.95] px-3 py-1 text-[11px] font-semibold text-[#402820]">
                   {showcaseTopChip}
                 </span>
                 <Link
                   to={resolvedShowcaseTo}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e8bd67]/50 bg-[#402820]/90 px-3 py-1 text-[11px] font-semibold text-[#fdf6e7]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#e8bd67]/[0.5] bg-[#402820]/[0.9] px-3 py-1 text-[11px] font-semibold text-[#fdf6e7]"
                 >
                   <span className="text-[#f3d59b]">{showcaseBottomPrice}</span>
                   <span>→ {showcaseBottomAction}</span>

@@ -4,8 +4,8 @@
  */
 export const FESTIVE_CAMPAIGN = {
   announcement: {
-    message: 'The Christmas Edit is Live  •  Personalised Gifts from ₹399  •  Free Shipping over ₹999',
-    linkText: 'Shop Now →',
+    message: 'Thoughtful gifts, hand-personalised to order  •  Free shipping over ₹999',
+    linkText: 'Shop gifts →',
     linkUrl: '/products?sort=newest',
     backgroundColor: '#5c1422',
     textColor: '#fdf6e7',

@@ -21,12 +21,12 @@ const EditorialBanner = ({ title, subtitle, image, ctaText, ctaLink, className =
         alt={title || 'Editorial Banner'}
         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-charcoal/[0.8] via-charcoal/[0.4] to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
         {title && (
           <h3 className="font-display text-2xl font-semibold text-cream sm:text-3xl">{title}</h3>
         )}
-        {subtitle && <p className="mt-2 text-sm text-cream/80">{subtitle}</p>}
+        {subtitle && <p className="mt-2 text-sm text-cream/[0.8]">{subtitle}</p>}
         {ctaText && (
           <span className="mt-4 inline-block rounded-full bg-cream px-4 py-2 text-sm font-medium text-charcoal transition-colors group-hover:bg-primary-600 group-hover:text-cream">
             {ctaText}

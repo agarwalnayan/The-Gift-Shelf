@@ -16,27 +16,27 @@ const FreeShippingBar = ({ subtotal }) => {
   const shippingUnlocked = shippingThreshold <= 0 || remaining === 0;
 
   return (
-    <div className="rounded-2xl border border-[#c9a35a]/25 bg-[#faf5ec] p-4">
-      <div className="flex items-center gap-2.5 text-sm">
+    <div className="border border-[#c9a35a]/[0.3] bg-[#fbf5ea] p-4">
+      <div className="flex items-center gap-2.5 text-[12.5px]">
         {shippingUnlocked ? (
-          <HiOutlineCheckCircle size={18} className="shrink-0 text-[#166534]" />
+          <HiOutlineCheckCircle size={17} className="shrink-0 text-[#166534]" />
         ) : (
-          <HiOutlineTruck size={18} className="shrink-0 text-[#8e1b32]" />
+          <HiOutlineTruck size={17} className="shrink-0 text-[#742029]" />
         )}
-        <p className={shippingUnlocked ? 'font-semibold text-[#166534]' : 'font-medium text-[#402820]/80'}>
+        <p className={shippingUnlocked ? 'font-semibold text-[#166534]' : 'text-[#402820]/[0.8]'}>
           {shippingUnlocked ? (
             'Free shipping unlocked on this order'
           ) : (
             <>
-              Add <strong className="font-semibold text-[#8e1b32]">₹{remaining.toFixed(0)}</strong> more for free shipping
+              Add <strong className="font-semibold text-[#742029]">₹{remaining.toFixed(0)}</strong> more for free shipping
             </>
           )}
         </p>
       </div>
 
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#402820]/10">
+      <div className="mt-3 h-1 w-full overflow-hidden bg-[#402820]/[0.1]">
         <div
-          className="winter-progress-shimmer h-full rounded-full transition-all duration-500 ease-out"
+          className="winter-progress-shimmer h-full transition-all duration-500 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>

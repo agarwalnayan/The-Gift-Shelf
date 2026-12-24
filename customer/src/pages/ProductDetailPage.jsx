@@ -10,7 +10,6 @@ import Loader from '../components/common/Loader.jsx';
 import Button from '../components/common/Button.jsx';
 import Accordion from '../components/common/Accordion.jsx';
 import PromotionCard from '../components/product/PromotionCard.jsx';
-import BadgeChip from '../components/product/BadgeChip.jsx';
 import CrossSellProducts from '../components/cart/CrossSellProducts.jsx';
 import PersonalizationPreview from '../components/product/PersonalizationPreview.jsx';
 import DeliveryPincodeChecker from '../components/product/DeliveryPincodeChecker.jsx';
@@ -26,7 +25,7 @@ const hasValue = (value) => {
 
 const ProductDetailPage = () => {
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const { addItem, cart } = useCart();
   const [product, setProduct] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
@@ -38,14 +37,6 @@ const ProductDetailPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
-
-  const cartQuantity = useMemo(() => {
-    if (!cart?.items) return 0;
-    return cart.items.reduce((sum, item) => {
-      if (item.product?._id === product?._id) return sum + item.quantity;
-      return sum;
-    }, 0);
-  }, [cart, product]);
 
   const totalCartQuantity = useMemo(() => {
     if (!cart?.items) return 0;
@@ -77,8 +68,8 @@ const ProductDetailPage = () => {
             item_category: productData.category?.name,
             item_variant: firstActiveVariant?.sku,
             price: productData.finalPrice ?? productData.price ?? 0,
-            quantity: 1
-          }]
+            quantity: 1,
+          }],
         });
       })
       .finally(() => setIsLoading(false));
@@ -99,13 +90,8 @@ const ProductDetailPage = () => {
   const displayPrice = activeVariant?.price ?? basePrice;
   const hasDiscount = (product?.discountPrice > 0 && product?.discountPrice < (product?.price ?? Infinity) && !activeVariant?.price);
 
-  // Get highest priority promotion and badge
   const topPromotion = (product?.promotions || [])
-    .filter(p => p.isActive !== false)
-    .sort((a, b) => (b.priority || 0) - (a.priority || 0))[0];
-
-  const topBadge = (product?.badges || [])
-    .filter(b => b.active)
+    .filter((p) => p.isActive !== false)
     .sort((a, b) => (b.priority || 0) - (a.priority || 0))[0];
 
   const customizationSurcharge = useMemo(() => {
@@ -220,8 +206,8 @@ const ProductDetailPage = () => {
           item_category: product.category?.name,
           item_variant: selectedVariantSku || undefined,
           price: estimatedUnitPrice,
-          quantity: quantity
-        }]
+          quantity,
+        }],
       });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to add item to cart');
@@ -288,7 +274,6 @@ const ProductDetailPage = () => {
   const ratingValue = Number(product.ratingsAverage ?? product.averageRating ?? product.rating ?? 0);
   const reviewCount = Number(product.ratingsCount ?? product.numReviews ?? product.reviewCount ?? 0);
 
-  // Structured description sections built only from data already present on the product.
   const specRows = [
     product.category?.name && { label: 'Category', value: product.category.name },
     { label: 'Availability', value: 'Available to order' },
@@ -322,11 +307,11 @@ const ProductDetailPage = () => {
       key: 'specifications',
       title: 'Specifications',
       content: (
-        <dl className="divide-y divide-charcoal/10">
+        <dl className="divide-y divide-[#402820]/[0.1]">
           {[...specRows, ...variantAttributeRows].map((row) => (
             <div key={row.label} className="flex justify-between gap-4 py-2 first:pt-0">
-              <dt className="text-charcoal/50">{row.label}</dt>
-              <dd className="text-right font-medium text-charcoal">{row.value}</dd>
+              <dt className="text-[#402820]/[0.55]">{row.label}</dt>
+              <dd className="text-right font-medium text-[#2a1d17]">{row.value}</dd>
             </div>
           ))}
         </dl>
@@ -362,27 +347,27 @@ const ProductDetailPage = () => {
   return (
     <div className="container-tgs page-shell">
       {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 overflow-hidden text-[11px] font-medium uppercase tracking-[0.14em] text-[#402820]/45 sm:mb-8">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 overflow-hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.45] sm:mb-8">
         <Link to="/" className="shrink-0 transition-colors hover:text-[#8e1b32]">Home</Link>
-        <HiChevronRight size={12} className="shrink-0" />
+        <HiChevronRight size={11} className="shrink-0" />
         <Link to="/products" className="shrink-0 transition-colors hover:text-[#8e1b32]">Shop</Link>
         {product.category?.name && (
           <>
-            <HiChevronRight size={12} className="shrink-0" />
+            <HiChevronRight size={11} className="shrink-0" />
             <Link to={`/products?category=${product.category._id}`} className="shrink-0 transition-colors hover:text-[#8e1b32]">
               {product.category.name}
             </Link>
           </>
         )}
-        <HiChevronRight size={12} className="shrink-0" />
-        <span className="truncate text-[#402820]/70">{product.name}</span>
+        <HiChevronRight size={11} className="shrink-0" />
+        <span className="truncate text-[#402820]/[0.7]">{product.name}</span>
       </nav>
 
       <div className="grid grid-cols-1 gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 xl:gap-20">
         {/* Gallery */}
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="overflow-hidden rounded-[2rem] border border-[#402820]/10 bg-white p-2 shadow-[0_30px_70px_-40px_rgba(42,29,23,0.5)] sm:p-3">
-            <div className="overflow-hidden rounded-[1.55rem] bg-[#f4ede2]">
+          <div className="relative border border-[#402820]/[0.12] bg-[#f1e7da] p-2 sm:p-3">
+            <div className="relative overflow-hidden bg-[#f1e7da]">
               <img
                 key={activeImage}
                 src={product.images[activeImage]?.url}
@@ -390,9 +375,17 @@ const ProductDetailPage = () => {
                 className="aspect-[4/5] w-full object-cover object-center sm:aspect-square lg:aspect-[4/5]"
               />
             </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 h-14 w-14 border-r-2 border-t-2 border-[#c9a35a]/[0.7]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 h-14 w-14 border-b-2 border-l-2 border-[#c9a35a]/[0.45]"
+            />
           </div>
           {product.images.length > 1 && (
-            <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+            <div className="mt-4 flex gap-2.5 overflow-x-auto pb-2">
               {product.images.map((img, index) => (
                 <button
                   key={img.publicId || img.url}
@@ -400,13 +393,13 @@ const ProductDetailPage = () => {
                   onClick={() => setActiveImage(index)}
                   aria-label={`View image ${index + 1} of ${product.name}`}
                   aria-current={activeImage === index ? 'true' : undefined}
-                  className={`h-20 w-[4.25rem] shrink-0 overflow-hidden rounded-2xl border-2 bg-white p-0.5 transition-all duration-300 ${
+                  className={`h-20 w-[4.25rem] shrink-0 overflow-hidden border-2 bg-[#f1e7da] p-0.5 transition-all duration-300 ${
                     activeImage === index
-                      ? 'border-[#8e1b32] shadow-[0_10px_22px_-14px_rgba(142,27,50,0.7)]'
-                      : 'border-transparent opacity-75 hover:border-[#402820]/20 hover:opacity-100'
+                      ? 'border-[#742029]'
+                      : 'border-transparent opacity-70 hover:border-[#402820]/[0.25] hover:opacity-100'
                   }`}
                 >
-                  <img src={img.url} alt={`${product.name} thumbnail ${index + 1}`} className="h-full w-full rounded-[0.85rem] object-cover object-center" />
+                  <img src={img.url} alt={`${product.name} thumbnail ${index + 1}`} className="h-full w-full object-cover object-center" />
                 </button>
               ))}
             </div>
@@ -414,80 +407,74 @@ const ProductDetailPage = () => {
         </div>
 
         {/* Details */}
-        <div className="flex min-w-0 flex-col space-y-6">
-          <div className="space-y-3.5">
-            {product.category?.name && (
-              <p className="page-eyebrow">{product.category.name}</p>
-            )}
-            <h1 className="font-display text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.015em] text-[#2a1d17] sm:text-4xl lg:text-[2.6rem]">
+        <div className="flex min-w-0 flex-col space-y-7">
+          <div>
+            {product.category?.name && <p className="page-eyebrow">{product.category.name}</p>}
+            <h1 className="mt-3 font-display text-[1.95rem] font-medium leading-[1.08] tracking-[-0.02em] text-[#2a1d17] sm:text-[2.5rem] lg:text-[2.8rem]">
               {product.name}
             </h1>
 
             {ratingValue > 0 && (
-              <div className="flex items-center gap-2 text-sm text-[#d9a13b]">
+              <div className="mt-3 flex items-center gap-2 text-[#c9a35a]">
                 <span className="flex items-center gap-0.5" aria-hidden="true">
                   {Array.from({ length: 5 }, (_, index) => (
-                    <HiStar key={index} size={15} className={index < Math.round(ratingValue) ? '' : 'text-[#c9a35a]/35'} />
+                    <HiStar key={index} size={14} className={index < Math.round(ratingValue) ? '' : 'text-[#c9a35a]/[0.3]'} />
                   ))}
                 </span>
-                <span className="text-xs font-medium text-[#402820]/55">
+                <span className="text-[11px] font-medium tracking-[0.04em] text-[#402820]/[0.55]">
                   {ratingValue.toFixed(1)}{reviewCount > 0 ? ` · ${reviewCount} reviews` : ''}
                 </span>
               </div>
             )}
 
-            {product.shortDescription && !hasDiscount ? (
-              <p className="max-w-lg text-[15px] leading-relaxed text-[#402820]/70">{product.shortDescription}</p>
-            ) : null}
-
-            {/* Badge Chip - shown if no promotion */}
-            {topBadge && !topPromotion && <BadgeChip badge={topBadge} />}
-
-            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 shadow-[0_18px_45px_-36px_rgba(42,29,23,0.55)]">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="font-display text-[1.9rem] font-semibold leading-none text-[#2a1d17]">
-                  ₹{estimatedUnitPrice.toFixed(0)}
-                </span>
-                {hasDiscount && (
-                  <>
-                    <span className="text-base text-[#402820]/40 line-through">₹{product?.price ?? 0}</span>
-                    {Math.round(((product.price - product.discountPrice) / product.price) * 100) > 0 && (
-                      <span className="rounded-[4px] bg-[#8e1b32] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#fffaf4]">
-                        Save {Math.round(((product.price - product.discountPrice) / product.price) * 100)}%
-                      </span>
-                    )}
-                  </>
-                )}
-                {customizationSurcharge > 0 && (
-                  <span className="rounded-full bg-[#12372a]/10 px-2.5 py-1 text-xs font-medium text-[#12372a]">
-                    incl. ₹{customizationSurcharge} personalisation
-                  </span>
-                )}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#402820]/55">
-                <span>Inclusive of all taxes</span>
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#c9a35a]" />
-                <span>{customizationOptions.length > 0 ? 'Hand-personalised to order' : 'Ready to gift'}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleWishlist}
-                disabled={isTogglingWishlist}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#402820]/15 px-3.5 py-1.5 text-xs font-semibold text-[#402820]/70 transition-colors hover:border-[#8e1b32]/40 hover:text-[#8e1b32] disabled:opacity-50"
-              >
-                <HiOutlineHeart size={15} className={isWishlisted ? 'fill-[#8e1b32] text-[#8e1b32]' : ''} />
-                {isWishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
-              </button>
-            </div>
-
-            {/* Promotion Card */}
-            {topPromotion && <PromotionCard promotion={topPromotion} cartQuantity={totalCartQuantity} />}
+            {product.shortDescription && (
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[#402820]/[0.68]">{product.shortDescription}</p>
+            )}
           </div>
+
+          <div className="border-y border-[#402820]/[0.12] py-5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <span className="font-display text-[2rem] font-semibold leading-none text-[#2a1d17]">
+                ₹{estimatedUnitPrice.toFixed(0)}
+              </span>
+              {hasDiscount && (
+                <>
+                  <span className="text-[15px] text-[#402820]/[0.4] line-through">₹{product?.price ?? 0}</span>
+                  {Math.round(((product.price - product.discountPrice) / product.price) * 100) > 0 && (
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#742029]">
+                      Save {Math.round(((product.price - product.discountPrice) / product.price) * 100)}%
+                    </span>
+                  )}
+                </>
+              )}
+              {customizationSurcharge > 0 && (
+                <span className="text-[11px] font-medium text-[#12372a]">
+                  incl. ₹{customizationSurcharge} personalisation
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tracking-[0.02em] text-[#402820]/[0.55]">
+              <span>Inclusive of all taxes</span>
+              <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#c9a35a]" />
+              <span>{customizationOptions.length > 0 ? 'Hand-personalised to order' : 'Ready to gift'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleWishlist}
+              disabled={isTogglingWishlist}
+              className="mt-4 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.65] transition-colors hover:text-[#742029] disabled:opacity-50"
+            >
+              <HiOutlineHeart size={16} className={isWishlisted ? 'fill-[#742029] text-[#742029]' : ''} />
+              {isWishlisted ? 'Saved to wishlist' : 'Save to wishlist'}
+            </button>
+          </div>
+
+          {topPromotion && <PromotionCard promotion={topPromotion} cartQuantity={totalCartQuantity} />}
 
           {/* Variant selector */}
           {variants.length > 0 && (
-            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 sm:p-6">
-              <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/55">Select Variant</h3>
+            <div>
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/[0.55]">Select Variant</h3>
               <div className="mt-3.5 flex flex-wrap gap-2">
                 {variants.map((variant) => {
                   const variantLabel = variant.attributes?.map((attribute) => `${attribute.name}: ${attribute.value}`).join(' • ');
@@ -497,10 +484,11 @@ const ProductDetailPage = () => {
                       key={variant.sku}
                       type="button"
                       onClick={() => setSelectedVariantSku(variant.sku)}
-                      className={`rounded-full border px-4 py-2 text-[13px] font-medium transition-all duration-200 ${isSelected
-                        ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4] shadow-[0_10px_20px_-14px_rgba(18,55,42,0.8)]'
-                        : 'border-[#402820]/15 bg-[#fffaf4] text-[#2a1d17] hover:border-[#402820]/40'
-                        }`}
+                      className={`border px-4 py-2.5 text-[12px] font-medium transition-colors duration-200 ${
+                        isSelected
+                          ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4]'
+                          : 'border-[#402820]/[0.18] bg-transparent text-[#2a1d17] hover:border-[#402820]/[0.5]'
+                      }`}
                     >
                       {variantLabel || variant.sku}
                     </button>
@@ -512,10 +500,12 @@ const ProductDetailPage = () => {
 
           {/* Personalization */}
           {customizationOptions.length > 0 && (
-            <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/80 p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/55">Personalise Your Gift</h3>
-                <span className="rounded-full bg-[#12372a]/10 px-2.5 py-1 text-[11px] font-semibold text-[#12372a]">
+            <div className="surface-card p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-[#402820]/[0.1] pb-4">
+                <h3 className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#742029]">
+                  Personalise your gift
+                </h3>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.45]">
                   {customizationOptions.length} option{customizationOptions.length > 1 ? 's' : ''}
                 </span>
               </div>
@@ -528,9 +518,9 @@ const ProductDetailPage = () => {
                     if (option.type === 'image_upload' || option.type === 'multi_image_upload') {
                       return (
                         <div className="space-y-3">
-                          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-charcoal/20 px-4 py-6 text-center transition-colors hover:border-primary-400 hover:bg-primary-50/40">
-                            <HiOutlineCloudArrowUp size={24} className="text-charcoal/40" />
-                            <span className="text-sm text-charcoal/60">
+                          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#402820]/[0.25] bg-[#fbf7f1] px-4 py-6 text-center transition-colors hover:border-[#12372a] hover:bg-[#f5ede1]">
+                            <HiOutlineCloudArrowUp size={22} className="text-[#b78a3c]" />
+                            <span className="text-[12.5px] text-[#402820]/[0.6]">
                               {uploadingOptions[option.key] ? 'Uploading…' : 'Click to upload or drag an image here'}
                             </span>
                             <input
@@ -544,12 +534,12 @@ const ProductDetailPage = () => {
                           {option.type === 'multi_image_upload' && Array.isArray(currentValue) && currentValue.length > 0 && (
                             <div className="flex flex-wrap gap-2">
                               {currentValue.map((url, index) => (
-                                <img key={url} src={url} alt={`Uploaded reference ${index + 1}`} className="h-16 w-16 rounded-lg border border-charcoal/10 object-cover" />
+                                <img key={url} src={url} alt={`Uploaded reference ${index + 1}`} className="h-16 w-16 border border-[#402820]/[0.1] object-cover" />
                               ))}
                             </div>
                           )}
                           {option.type === 'image_upload' && typeof currentValue === 'string' && currentValue && (
-                            <img src={currentValue} alt="Uploaded reference" className="h-16 w-16 rounded-lg border border-charcoal/10 object-cover" />
+                            <img src={currentValue} alt="Uploaded reference" className="h-16 w-16 border border-[#402820]/[0.1] object-cover" />
                           )}
                         </div>
                       );
@@ -577,7 +567,7 @@ const ProductDetailPage = () => {
                                   const nextValues = values.filter((_, itemIndex) => itemIndex !== index);
                                   updateCustomizationValue(option.key, nextValues);
                                 }}
-                                className="text-sm text-charcoal/60 hover:text-red-600"
+                                className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#402820]/[0.5] hover:text-[#742029]"
                               >
                                 Remove
                               </button>
@@ -586,7 +576,7 @@ const ProductDetailPage = () => {
                           <button
                             type="button"
                             onClick={() => updateCustomizationValue(option.key, [...values, ''])}
-                            className="text-sm font-medium text-primary-600 hover:text-primary-700"
+                            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#742029] hover:text-[#12372a]"
                           >
                             + Add another
                           </button>
@@ -612,9 +602,9 @@ const ProductDetailPage = () => {
                             type="color"
                             value={currentValue || '#000000'}
                             onChange={(event) => updateCustomizationValue(option.key, event.target.value)}
-                            className="h-10 w-16 cursor-pointer rounded-lg border border-charcoal/15"
+                            className="h-10 w-16 cursor-pointer border border-[#402820]/[0.15] bg-transparent"
                           />
-                          <span className="text-sm text-charcoal/60">{currentValue || '#000000'}</span>
+                          <span className="text-sm text-[#402820]/[0.6]">{currentValue || '#000000'}</span>
                         </div>
                       );
                     }
@@ -662,22 +652,22 @@ const ProductDetailPage = () => {
                   };
 
                   return (
-                    <div key={option.key} className={error ? 'rounded-xl ring-1 ring-red-200' : ''}>
+                    <div key={option.key}>
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-sm font-medium text-charcoal">
+                        <label className="text-[12.5px] font-medium text-[#2a1d17]">
                           {option.label}
-                          {option.isRequired ? <span className="text-primary-600"> *</span> : null}
+                          {option.isRequired ? <span className="text-[#742029]"> *</span> : null}
                         </label>
                         {option.additionalPrice > 0 && (
-                          <span className="text-xs font-medium text-primary-600">+ ₹{option.additionalPrice}</span>
+                          <span className="text-[11px] font-medium text-[#742029]">+ ₹{option.additionalPrice}</span>
                         )}
                       </div>
-                      {option.helpText && <p className="mt-1 text-xs text-charcoal/60">{option.helpText}</p>}
+                      {option.helpText && <p className="mt-1 text-xs text-[#402820]/[0.55]">{option.helpText}</p>}
                       <div className="mt-2">{renderField()}</div>
                       {option.validation?.maxLength && (
-                        <p className="mt-1 text-xs text-charcoal/50">Max {option.validation.maxLength} characters</p>
+                        <p className="mt-1 text-[11px] text-[#402820]/[0.45]">Max {option.validation.maxLength} characters</p>
                       )}
-                      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+                      {error && <p className="mt-2 text-xs font-medium text-red-600">{error}</p>}
                     </div>
                   );
                 })}
@@ -694,75 +684,73 @@ const ProductDetailPage = () => {
             />
           )}
 
-          {/* Quantity + Add to cart */}
-          <div className="rounded-[1.5rem] border border-[#402820]/10 bg-white/85 p-4 shadow-[0_20px_50px_-40px_rgba(42,29,23,0.5)] sm:p-5">
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#402820]/60">
-              <span className="inline-flex items-center gap-1.5">
-                <HiOutlineTruck size={15} className="shrink-0 text-[#8e1b32]" />
+          {/* Service notes + Pincode */}
+          <div className="space-y-4">
+            <div className="grid gap-3 border-t border-[#402820]/[0.12] pt-5 text-[11.5px] text-[#402820]/[0.62] sm:grid-cols-3">
+              <span className="inline-flex items-start gap-2">
+                <HiOutlineTruck size={16} className="mt-px shrink-0 text-[#b78a3c]" />
                 {customizationOptions.length > 0 ? 'Personalised · 6–9 day estimate' : 'Delivers in 4–7 days'}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <HiOutlineGiftTop size={15} className="shrink-0 text-[#8e1b32]" />
+              <span className="inline-flex items-start gap-2">
+                <HiOutlineGiftTop size={16} className="mt-px shrink-0 text-[#b78a3c]" />
                 Premium gift packaging
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <HiOutlineArrowUturnLeft size={15} className="shrink-0 text-[#8e1b32]" />
+              <span className="inline-flex items-start gap-2">
+                <HiOutlineArrowUturnLeft size={16} className="mt-px shrink-0 text-[#b78a3c]" />
                 {customizationOptions.length > 0 ? 'Made to order · quality guaranteed' : 'Replacement support for eligible defects'}
               </span>
             </div>
 
-          <div className="mt-4">
             <DeliveryPincodeChecker personalized={customizationOptions.length > 0} />
           </div>
 
-          <div className="sticky bottom-0 left-0 right-0 z-20 -mx-4 mt-4 flex flex-row items-center gap-4 border-t border-charcoal/10 bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.15)] backdrop-blur-md sm:static sm:mx-0 sm:mt-4 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
-            <div className="flex h-12 items-center gap-2 rounded-full border border-charcoal/20 bg-white px-1 shadow-sm">
+          {/* Quantity + Add to cart */}
+          <div className="sticky bottom-0 left-0 right-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-[#402820]/[0.12] bg-[#fbf7f1]/[0.95] px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+            <div className="flex h-12 items-center border border-[#402820]/[0.2] bg-[#fffdf8]">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 hover:text-charcoal"
+                className="flex h-full w-10 items-center justify-center text-[#402820]/[0.65] transition-colors hover:bg-[#402820]/[0.05] hover:text-[#2a1d17]"
               >
-                <HiOutlineMinus size={18} />
+                <HiOutlineMinus size={16} />
               </button>
-              <span className="w-6 text-center text-sm font-semibold text-charcoal">{quantity}</span>
+              <span className="w-7 text-center text-sm font-semibold tabular-nums text-[#2a1d17]">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => q + 1)}
                 aria-label="Increase quantity"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-charcoal/70 transition-colors hover:bg-charcoal/5 hover:text-charcoal"
+                className="flex h-full w-10 items-center justify-center text-[#402820]/[0.65] transition-colors hover:bg-[#402820]/[0.05] hover:text-[#2a1d17]"
               >
-                <HiOutlinePlus size={18} />
+                <HiOutlinePlus size={16} />
               </button>
             </div>
 
-            <Button onClick={handleAddToCart} isLoading={isAdding} className="h-12 flex-1 rounded-full sm:min-w-[15rem] sm:flex-none">
-              {`Add to Cart · ₹${(estimatedUnitPrice * quantity).toFixed(2)}`}
+            <Button onClick={handleAddToCart} isLoading={isAdding} className="h-12 flex-1 px-6">
+              {`Add to Bag · ₹${(estimatedUnitPrice * quantity).toFixed(0)}`}
             </Button>
 
-            {/* Promotion text below Add to Cart */}
             {topPromotion && (
-              <p className="mt-2 text-xs text-charcoal/60 sm:mt-0 sm:ml-auto sm:w-auto">
+              <p className="w-full text-[11px] text-[#402820]/[0.55] sm:w-auto sm:basis-full">
                 {renderProductCardBenefit(topPromotion)}
               </p>
             )}
-          </div>
           </div>
         </div>
       </div>
 
       {/* Structured description */}
       <div className="mt-14 max-w-3xl sm:mt-20">
-        <p className="page-eyebrow">The Details</p>
-        <h2 className="mt-2.5 font-display text-2xl font-semibold tracking-[-0.01em] text-[#2a1d17] sm:text-3xl">
-          Product Details
+        <p className="page-eyebrow">The details</p>
+        <h2 className="mt-2.5 font-display text-2xl font-medium tracking-[-0.015em] text-[#2a1d17] sm:text-3xl">
+          Product details
         </h2>
-        <div className="mt-5 rounded-[1.5rem] border border-[#402820]/10 bg-white/80 px-5 py-1 sm:px-6">
+        <div className="mt-5 border border-[#402820]/[0.12] bg-[#fffdf8] px-5 sm:px-6">
           <Accordion items={accordionItems} />
         </div>
       </div>
 
-      <div className="mt-14 sm:mt-20">
+      <div className="mt-14 border-t border-[#402820]/[0.12] pt-12 sm:mt-20">
         <CrossSellProducts excludeProductIds={[product._id]} limit={4} />
       </div>
     </div>

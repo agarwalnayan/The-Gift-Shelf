@@ -54,7 +54,7 @@ const UpcomingOccasions = ({ festival }) => {
               {festival.name}
             </h2>
             {festival.startDate && festival.endDate && (
-              <p className="mt-1.5 text-sm text-charcoal/60">
+              <p className="mt-1.5 text-sm text-charcoal/[0.6]">
                 {formatDate(festival.startDate)} - {formatDate(festival.endDate)}
               </p>
             )}

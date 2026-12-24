@@ -65,12 +65,12 @@ const WishlistPage = () => {
                 <EmptyState
                     title="Sign in to view your wishlist"
                     description="Save your favourite gifts and pick up right where you left off."
+                    action={
+                        <Link to="/login">
+                            <Button>Sign in</Button>
+                        </Link>
+                    }
                 />
-                <div className="mt-6 flex justify-center">
-                    <Link to="/login">
-                        <Button>Sign In</Button>
-                    </Link>
-                </div>
             </div>
         );
     }
@@ -80,20 +80,28 @@ const WishlistPage = () => {
             <div className="container-tgs page-shell">
                 <EmptyState
                     title="Your wishlist is empty"
-                    description="Tap the heart on any product to save it here for later."
+                    description="Tap the heart on any gift to save it here for later."
+                    action={
+                        <Link to="/products">
+                            <Button>Explore gifts</Button>
+                        </Link>
+                    }
                 />
-                <div className="mt-6 flex justify-center">
-                    <Link to="/products">
-                        <Button>Explore Gifts</Button>
-                    </Link>
-                </div>
             </div>
         );
     }
 
     return (
-        <div className="container-tgs py-8 sm:py-12">
-            <h1 className="mb-8 font-display text-2xl font-semibold text-charcoal sm:text-3xl">My Wishlist</h1>
+        <div className="container-tgs page-shell">
+            <header className="page-banner">
+                <p className="page-eyebrow">Kept for later</p>
+                <h1 className="page-title">
+                    Your <em className="font-normal italic text-[#742029]">wishlist.</em>
+                </h1>
+                <p className="page-lead">
+                    {visibleProducts.length} {visibleProducts.length === 1 ? 'gift' : 'gifts'} saved for the right moment.
+                </p>
+            </header>
             <ProductGrid products={visibleProducts} />
         </div>
     );

@@ -52,23 +52,23 @@ const AddressFormModal = ({ isOpen, address, onClose, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#1d1410]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[2rem] border border-[#402820]/10 bg-[#fffaf4] p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:rounded-[2rem] sm:p-8">
-        <div className="mb-6 flex items-center justify-between gap-4">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#1a110d]/[0.55] p-0 sm:items-center sm:p-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto border border-[#402820]/[0.15] bg-[#fffdf8] p-6 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-8">
+        <div className="mb-6 flex items-center justify-between gap-4 border-b border-[#402820]/[0.1] pb-4">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8e1b32]">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-[#742029]">
               Delivery details
             </p>
-            <h3 className="mt-1 font-display text-xl font-semibold text-[#2a1d17]">
-              {address ? 'Edit Address' : 'Add New Address'}
+            <h3 className="mt-1 font-display text-[22px] font-medium tracking-[-0.01em] text-[#2a1d17]">
+              {address ? 'Edit address' : 'Add new address'}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#402820]/50 transition-colors hover:bg-[#402820]/5 hover:text-[#2a1d17]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#402820]/[0.15] text-[#402820]/[0.5] transition-colors hover:border-[#742029] hover:text-[#742029]"
             aria-label="Close"
           >
-            <HiXMark size={22} />
+            <HiXMark size={18} />
           </button>
         </div>
 
@@ -84,10 +84,12 @@ const AddressFormModal = ({ isOpen, address, onClose, onSaved }) => {
             <Input label="City" value={form.city} onChange={handleChange('city')} required />
             <Input label="State" value={form.state} onChange={handleChange('state')} required />
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#402820]/60">
+              <label htmlFor="address-pincode" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#402820]/[0.6]">
                 Postal Code
               </label>
               <PincodeInput
+                id="address-pincode"
+                placeholder="PIN code"
                 value={form.postalCode}
                 onChange={(value) => setForm((prev) => ({ ...prev, postalCode: value }))}
                 onCityStateFound={(locationData) => {
@@ -104,7 +106,7 @@ const AddressFormModal = ({ isOpen, address, onClose, onSaved }) => {
           </div>
           <Input label="Country" value={form.country} onChange={handleChange('country')} required />
 
-          <label className="flex items-center gap-2 text-sm text-[#402820]/70">
+          <label className="flex items-center gap-2 text-[13px] text-[#402820]/[0.7]">
             <input
               type="checkbox"
               checked={form.isDefault}
@@ -114,12 +116,12 @@ const AddressFormModal = ({ isOpen, address, onClose, onSaved }) => {
             Set as default address
           </label>
 
-          <div className="flex justify-end gap-3 border-t border-[#402820]/10 pt-5">
+          <div className="flex justify-end gap-3 border-t border-[#402820]/[0.1] pt-5">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" isLoading={isSaving}>
-              Save Address
+              Save address
             </Button>
           </div>
         </form>

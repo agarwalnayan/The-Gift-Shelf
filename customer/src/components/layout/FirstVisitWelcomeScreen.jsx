@@ -32,11 +32,11 @@ const FirstVisitWelcomeScreen = ({ onComplete }) => {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/40 backdrop-blur-sm px-6 animate-fade-in">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/[0.4] backdrop-blur-sm px-6 animate-fade-in">
       <div className="w-full max-w-[400px] rounded-3xl bg-white shadow-2xl p-8 text-center animate-scale-in">
         <button
           onClick={handleSkip}
-          className="absolute right-4 top-4 text-charcoal/40 hover:text-charcoal transition-colors"
+          className="absolute right-4 top-4 text-charcoal/[0.4] hover:text-charcoal transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -50,7 +50,7 @@ const FirstVisitWelcomeScreen = ({ onComplete }) => {
           The Gift Shelf
         </p>
         
-        <p className="mt-4 text-sm text-charcoal/60">
+        <p className="mt-4 text-sm text-charcoal/[0.6]">
           Let's personalise your experience.
         </p>
 
@@ -65,7 +65,7 @@ const FirstVisitWelcomeScreen = ({ onComplete }) => {
               if (error) setError('');
             }}
             placeholder="First Name"
-            className="w-full rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-center text-charcoal placeholder:text-charcoal/40 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+            className="w-full rounded-xl border border-charcoal/[0.15] bg-white px-4 py-3 text-center text-charcoal placeholder:text-charcoal/[0.4] focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
           />
           {error && <p className="text-xs text-red-500">{error}</p>}
           
@@ -76,7 +76,7 @@ const FirstVisitWelcomeScreen = ({ onComplete }) => {
           <button
             type="button"
             onClick={handleSkip}
-            className="w-full text-sm font-medium text-charcoal/60 hover:text-charcoal transition-colors"
+            className="w-full text-sm font-medium text-charcoal/[0.6] hover:text-charcoal transition-colors"
           >
             Skip for now
           </button>

@@ -59,7 +59,7 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', service: 'tgs-backend' });
+  res.status(200).json({ status: 'ok' });
 });
 
 app.use('/', sitemapRoutes);

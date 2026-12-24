@@ -10,7 +10,7 @@ const sortOptions = [
 ];
 
 const selectClass =
-  'h-11 w-full appearance-none rounded-full border border-[#402820]/12 bg-[#fffaf4] bg-[length:14px] bg-[right_1rem_center] bg-no-repeat px-4 pr-9 text-[13px] font-medium text-[#2a1d17] outline-none transition-colors focus:border-[#c9a35a] focus:ring-4 focus:ring-[#c9a35a]/15';
+  'tgs-select bg-[right_0.85rem_center]';
 
 const selectArrow =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23402820' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E\")";
@@ -85,12 +85,12 @@ const ProductDiscoveryFilters = ({
   };
 
   return (
-    <div className="mb-9 space-y-4 sm:mb-11">
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+    <div className="mb-9 space-y-5 sm:mb-11">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form onSubmit={submitSearch} className="relative min-w-0 flex-1">
           <HiOutlineMagnifyingGlass
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#402820]/40"
-            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#402820]/[0.4]"
+            size={16}
           />
           <input
             type="search"
@@ -98,7 +98,7 @@ const ProductDiscoveryFilters = ({
             onChange={(event) => setSearchDraft(event.target.value)}
             placeholder="Search for the perfect gift…"
             aria-label="Search for gifts"
-            className="h-11 w-full rounded-full border border-[#402820]/12 bg-white pl-11 pr-4 text-sm text-[#2a1d17] placeholder:text-[#402820]/40 outline-none transition-colors focus:border-[#c9a35a] focus:ring-4 focus:ring-[#c9a35a]/15"
+            className="input-field h-11 pl-10 pr-4"
           />
         </form>
 
@@ -122,13 +122,13 @@ const ProductDiscoveryFilters = ({
             onClick={() => setIsPriceOpen((open) => !open)}
             aria-expanded={isPriceOpen}
             aria-controls="price-filter-fields"
-            className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+            className={`inline-flex h-11 shrink-0 items-center gap-1.5 border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
               filters.minPrice || filters.maxPrice
                 ? 'border-[#12372a] bg-[#12372a] text-[#fffaf4]'
-                : 'border-[#402820]/12 bg-[#fffaf4] text-[#402820]/75 hover:border-[#402820]/35 hover:text-[#2a1d17]'
+                : 'border-[#402820]/[0.2] bg-transparent text-[#402820]/[0.7] hover:border-[#402820]/[0.5] hover:text-[#2a1d17]'
             }`}
           >
-            <HiOutlineAdjustmentsHorizontal size={16} />
+            <HiOutlineAdjustmentsHorizontal size={15} />
             Price
           </button>
 
@@ -136,9 +136,9 @@ const ProductDiscoveryFilters = ({
             <button
               type="button"
               onClick={onClear}
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-[#402820]/55 transition-colors hover:text-[#8e1b32]"
+              className="inline-flex h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#402820]/[0.55] transition-colors hover:text-[#8e1b32]"
             >
-              <HiOutlineXMark size={15} />
+              <HiOutlineXMark size={14} />
               Clear all
             </button>
           )}
@@ -146,7 +146,7 @@ const ProductDiscoveryFilters = ({
       </div>
 
       {(showCategoryFilter || featuredOccasions.length > 0 || featuredRecipients.length > 0 || collectionOptions.length > 0) && (
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 border-y border-[#402820]/[0.1] py-4 lg:grid-cols-4">
           {showCategoryFilter && (
             <select
               value={filters.category}
@@ -224,7 +224,7 @@ const ProductDiscoveryFilters = ({
               key={chip.key}
               type="button"
               onClick={() => onChange(chip.clear)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#8e1b32]/15 bg-[#8e1b32]/[0.06] px-3 py-1.5 text-xs font-medium text-[#8e1b32] transition-colors hover:bg-[#8e1b32]/10"
+              className="inline-flex items-center gap-1.5 border border-[#742029]/[0.2] bg-[#742029]/[0.05] px-3 py-1.5 text-[11px] font-medium text-[#742029] transition-colors hover:bg-[#742029]/[0.1]"
             >
               {chip.label}
               <HiOutlineXMark size={12} />
@@ -237,10 +237,10 @@ const ProductDiscoveryFilters = ({
         <form
           id="price-filter-fields"
           onSubmit={submitPriceFilters}
-          className="flex flex-wrap items-end gap-3 rounded-[1.5rem] border border-[#402820]/10 bg-[#fffaf4] p-4 sm:p-5"
+          className="flex flex-wrap items-end gap-3 border border-[#402820]/[0.12] bg-[#fffdf8] p-4 sm:p-5"
         >
           <div>
-            <label htmlFor="min-price-filter" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/50">
+            <label htmlFor="min-price-filter" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.5]">
               Min (₹)
             </label>
             <input
@@ -249,11 +249,11 @@ const ProductDiscoveryFilters = ({
               min={0}
               value={minPriceDraft}
               onChange={(event) => setMinPriceDraft(event.target.value)}
-              className="input-field h-11 w-28 rounded-full py-0"
+              className="input-field h-11 w-28"
             />
           </div>
           <div>
-            <label htmlFor="max-price-filter" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/50">
+            <label htmlFor="max-price-filter" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.5]">
               Max (₹)
             </label>
             <input
@@ -262,10 +262,10 @@ const ProductDiscoveryFilters = ({
               min={0}
               value={maxPriceDraft}
               onChange={(event) => setMaxPriceDraft(event.target.value)}
-              className="input-field h-11 w-28 rounded-full py-0"
+              className="input-field h-11 w-28"
             />
           </div>
-          <button type="submit" className="btn-primary h-11 px-5 py-0 text-[13px]">
+          <button type="submit" className="btn-primary h-11 px-5 py-0 text-[14px]">
             Apply price
           </button>
         </form>

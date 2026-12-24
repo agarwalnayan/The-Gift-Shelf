@@ -61,14 +61,16 @@ const DeliveryPincodeChecker = ({ personalized = false }) => {
   };
 
   return (
-    <div className="rounded-2xl border border-charcoal/10 bg-charcoal/[0.025] p-4 sm:p-5">
+    <div className="border border-[#402820]/[0.12] bg-[#fffdf8] p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-          <HiOutlineTruck size={21} />
-        </div>
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[#c9a35a]/[0.5] text-[#742029]">
+          <HiOutlineTruck size={16} />
+        </span>
         <div>
-          <p className="font-semibold text-charcoal">Check delivery to your PIN code</p>
-          <p className="mt-1 text-xs leading-5 text-charcoal/55">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#2a1d17]">
+            Check delivery to your PIN code
+          </p>
+          <p className="mt-1 text-[11.5px] leading-5 text-[#402820]/[0.55]">
             See the estimated delivery range before placing your order.
           </p>
         </div>
@@ -96,9 +98,9 @@ const DeliveryPincodeChecker = ({ personalized = false }) => {
             type="submit"
             disabled={pincode.length !== 6 || status === 'loading'}
             aria-label={status === 'loading' ? 'Checking delivery' : 'Check delivery'}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[46px] shrink-0 items-center justify-center gap-2 border border-[#12372a] bg-[#12372a] px-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fffaf4] transition-colors hover:border-[#742029] hover:bg-[#742029] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <HiOutlineMagnifyingGlass size={17} />
+            <HiOutlineMagnifyingGlass size={15} />
             <span className="hidden sm:inline">{status === 'loading' ? 'Checking…' : 'Check'}</span>
           </button>
         </div>
@@ -106,25 +108,25 @@ const DeliveryPincodeChecker = ({ personalized = false }) => {
 
       <div id="delivery-pincode-status" aria-live="polite" className="mt-3">
         {status === 'error' && (
-          <p className="flex items-start gap-2 text-sm text-red-600">
-            <HiOutlineExclamationTriangle size={18} className="mt-0.5 shrink-0" />
+          <p className="flex items-start gap-2 text-[12.5px] text-red-600">
+            <HiOutlineExclamationTriangle size={16} className="mt-0.5 shrink-0" />
             {errorMessage}
           </p>
         )}
 
         {status === 'success' && result && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+          <div className="border border-[#12372a]/[0.2] bg-[#f2f6f3] p-3 text-[12.5px] text-[#12372a]">
             <p className="flex items-center gap-2 font-semibold">
-              <HiOutlineCheckCircle size={18} className="shrink-0" />
+              <HiOutlineCheckCircle size={16} className="shrink-0" />
               Delivery available to {result.city}, {result.state}
             </p>
-            <p className="mt-1.5 text-emerald-900/75">
+            <p className="mt-1.5 text-[#12372a]/[0.75]">
               Estimated delivery: {formatDate(result.delivery.estimatedFrom)} –{' '}
               {formatDate(result.delivery.estimatedTo)}
               {' '}({result.delivery.minDays}–{result.delivery.maxDays} business days)
             </p>
             {personalized && (
-              <p className="mt-1 text-xs text-emerald-900/65">
+              <p className="mt-1 text-[11px] text-[#12372a]/[0.65]">
                 Estimate includes extra production time for the personalized item.
               </p>
             )}

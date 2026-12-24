@@ -63,47 +63,45 @@ const AccountPage = () => {
   ];
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-br from-[#fffaf4] via-white to-[#fff3f5] py-12">
-      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#166534]/10 blur-3xl" />
-      <div aria-hidden="true" className="absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#ec4899]/10 blur-3xl" />
-      <div className="container-tgs relative">
-      <div className="mb-8 rounded-[2rem] bg-gradient-to-r from-[#12372a] via-[#166534] to-[#b21f36] p-6 text-white shadow-[0_25px_70px_-35px_rgba(18,55,42,.7)] sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">Your special space</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Welcome back, {user?.name?.split(' ')[0]}</h1>
-        <p className="mt-2 text-sm text-white/70">Everything you love, thoughtfully kept in one place.</p>
-      </div>
+    <div className="container-tgs page-shell">
+      <header className="page-banner">
+        <p className="page-eyebrow">Your personal shelf</p>
+        <h1 className="page-title">
+          Welcome back, <em className="font-normal italic text-[#742029]">{user?.name?.split(' ')[0] || 'friend'}.</em>
+        </h1>
+        <p className="page-lead">Everything you love, thoughtfully kept in one place.</p>
+      </header>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-px border border-[#402820]/[0.12] bg-[#402820]/[0.12] sm:grid-cols-2 lg:grid-cols-3">
         {menuItems.map((item, index) => (
           <button
             key={index}
             onClick={item.action}
-            className="group flex items-start gap-4 rounded-2xl border border-[#b21f36]/10 bg-white/95 p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#b21f36]/25 hover:shadow-lg"
+            className="group flex items-start gap-4 bg-[#fffdf8] p-6 text-left transition-colors duration-300 hover:bg-[#fbf5ea] sm:p-7"
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white">
-              <item.icon size={24} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-charcoal">{item.label}</p>
-              <p className="mt-1 text-sm text-charcoal/60">{item.description}</p>
-            </div>
-            <HiOutlineArrowRight size={20} className="shrink-0 text-charcoal/30 transition-colors duration-300 group-hover:text-primary-600" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#c9a35a]/[0.45] bg-[#fbf5ea] text-[#742029] transition-colors duration-300 group-hover:border-[#12372a] group-hover:bg-[#12372a] group-hover:text-[#fffaf4]">
+              <item.icon size={19} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-[18px] font-medium tracking-[-0.01em] text-[#2a1d17]">{item.label}</span>
+              <span className="mt-1 block text-[12.5px] leading-relaxed text-[#402820]/[0.6]">{item.description}</span>
+            </span>
+            <HiOutlineArrowRight size={17} className="mt-1 shrink-0 text-[#402820]/[0.3] transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-[#742029]" />
           </button>
         ))}
 
         <button
           onClick={handleLogout}
-          className="group flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 text-left transition-all duration-300 hover:border-red-500 hover:shadow-lg"
+          className="group flex items-start gap-4 bg-[#fffdf8] p-6 text-left transition-colors duration-300 hover:bg-[#fbf5ea] sm:p-7"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 transition-colors duration-300 group-hover:bg-red-600 group-hover:text-white">
-            <HiOutlineArrowRight size={24} className="rotate-180" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-medium text-red-600">Logout</p>
-            <p className="mt-1 text-sm text-red-400">Sign out of your account</p>
-          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#8e1b32]/[0.25] bg-[#fbf5ea] text-[#8e1b32]">
+            <HiOutlineArrowRight size={19} className="rotate-180" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-[18px] font-medium tracking-[-0.01em] text-[#8e1b32]">Log out</span>
+            <span className="mt-1 block text-[12.5px] leading-relaxed text-[#402820]/[0.6]">Sign out of your account</span>
+          </span>
         </button>
-      </div>
       </div>
     </div>
   );

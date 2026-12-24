@@ -4,13 +4,13 @@ import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
 import MobileBottomNav from './MobileBottomNav.jsx';
 import CartDrawer from '../cart/CartDrawer.jsx';
-import SeasonalAmbience from './SeasonalAmbience.jsx';
 import WhatsAppFab from './WhatsAppFab.jsx';
+import CookieConsent from '../common/CookieConsent.jsx';
 
 /**
- * Storefront shell: sticky header, page content, footer, mobile nav and the
- * floating WhatsApp helper. No blocking welcome modal on first visit — premium
- * storefronts let shoppers browse immediately.
+ * Storefront shell: announcement strip, sticky header, page content, footer,
+ * mobile navigation, bag drawer and a quiet WhatsApp helper. No snowfall or
+ * blocking welcome modal — the shop itself is the theatre.
  */
 const MainLayout = () => {
   return (
@@ -24,7 +24,7 @@ const MainLayout = () => {
       <MobileBottomNav />
       <WhatsAppFab />
       <CartDrawer />
-      <SeasonalAmbience />
+      <CookieConsent />
     </div>
   );
 };

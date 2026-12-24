@@ -19,6 +19,7 @@ import {
 } from '../controllers/productController.js';
 import { createReview, getProductReviews, deleteReview } from '../controllers/reviewController.js';
 import { protect, authorizeRoles, attachUserIfPresent } from '../middleware/authMiddleware.js';
+import { csrfProtection } from '../middleware/csrfMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 import { validate } from '../middleware/validateMiddleware.js';
 import {
@@ -28,6 +29,7 @@ import {
   productPublishSchema,
   productFeatureSchema,
   bulkActionSchema,
+  bulkUpdateSchema,
 } from '../validations/productValidation.js';
 
 const router = express.Router();
@@ -62,19 +64,19 @@ router.use(authorizeRoles('admin', 'superadmin'));
 
 router.post('/', productImages, validate(createProductSchema), createProduct);
 
-router.post('/bulk-update', bulkUpdateProducts);
-router.post('/import', importProducts);
-router.patch('/bulk', validate(bulkActionSchema), bulkProductAction);
-router.patch('/:id/images', productImages, updateProductImages);
-router.patch('/:id/status', validate(productStatusSchema), updateProductStatus);
-router.patch('/:id/publish', validate(productPublishSchema), updateProductPublishStatus);
-router.patch('/:id/feature', validate(productFeatureSchema), updateProductFeature);
-router.patch('/:id/restore', restoreProduct);
-router.put('/:id', productImages, validate(updateProductSchema), updateProduct);
-router.patch('/:id', productImages, validate(updateProductSchema), updateProduct);
+router.post('/bulk-update', validate(bulkUpdateSchema), csrfProtection, bulkUpdateProducts);
+router.post('/import', csrfProtection, importProducts);
+router.patch('/bulk', validate(bulkActionSchema), csrfProtection, bulkProductAction);
+router.patch('/:id/images', productImages, csrfProtection, updateProductImages);
+router.patch('/:id/status', validate(productStatusSchema), csrfProtection, updateProductStatus);
+router.patch('/:id/publish', validate(productPublishSchema), csrfProtection, updateProductPublishStatus);
+router.patch('/:id/feature', validate(productFeatureSchema), csrfProtection, updateProductFeature);
+router.patch('/:id/restore', csrfProtection, restoreProduct);
+router.put('/:id', productImages, validate(updateProductSchema), csrfProtection, updateProduct);
+router.patch('/:id', productImages, validate(updateProductSchema), csrfProtection, updateProduct);
 
-router.delete('/:id/permanent', authorizeRoles('superadmin'), permanentlyDeleteProduct);
-router.delete('/:id', softDeleteProduct);
+router.delete('/:id/permanent', authorizeRoles('superadmin'), csrfProtection, permanentlyDeleteProduct);
+router.delete('/:id', csrfProtection, softDeleteProduct);
 router.delete('/:productId/reviews/:reviewId', deleteReview);
 
 export default router;

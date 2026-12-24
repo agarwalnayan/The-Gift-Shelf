@@ -30,7 +30,7 @@ const CampaignSection = ({ festival }) => {
     <section className="relative overflow-hidden bg-[#f8efe5] px-4 py-10 sm:px-6 sm:py-14">
       <div aria-hidden="true" className="absolute inset-0 winter-linen opacity-50" />
       <div className="container-tgs relative">
-        <div className="overflow-hidden rounded-[2rem] border border-[#8e1b32]/10 bg-white shadow-[0_30px_80px_-45px_rgba(70,35,30,.55)]">
+        <div className="overflow-hidden rounded-[2rem] border border-[#8e1b32]/[0.1] bg-white shadow-[0_30px_80px_-45px_rgba(70,35,30,.55)]">
           <div className="grid lg:grid-cols-2">
             <div className="relative min-h-[300px] overflow-hidden bg-[#12372a] sm:min-h-[420px]">
               {banner && (
@@ -40,16 +40,16 @@ const CampaignSection = ({ festival }) => {
                   className="h-full w-full object-cover"
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-r from-[#12372a]/70 via-[#12372a]/25 to-[#8e1b32]/20" />
-              <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#26130e]/65 to-transparent" />
-              <div className="absolute bottom-5 left-5 flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#12372a]/[0.7] via-[#12372a]/[0.25] to-[#8e1b32]/[0.2]" />
+              <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#26130e]/[0.65] to-transparent" />
+              <div className="absolute bottom-5 left-5 flex items-center gap-2 rounded-full border border-white/[0.2] bg-white/[0.1] px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
                 <HiOutlineSparkles size={14} className="text-[#f3d59b]" />
                 The seasonal edit
               </div>
             </div>
 
             <div className="relative overflow-hidden bg-gradient-to-br from-[#12372a] via-[#166534] to-[#8e1b32] p-6 text-white sm:p-8 lg:p-10">
-              <div aria-hidden="true" className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#f3d59b]/20 blur-3xl" />
+              <div aria-hidden="true" className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#f3d59b]/[0.2] blur-3xl" />
               <div className="relative flex h-full flex-col justify-center">
                 <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#f3d59b]">
                   <HiOutlineGift size={15} />
@@ -59,7 +59,7 @@ const CampaignSection = ({ festival }) => {
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-4 max-w-lg text-sm leading-6 text-white/75 sm:text-base">
+                  <p className="mt-4 max-w-lg text-sm leading-6 text-white/[0.75] sm:text-base">
                     {subtitle}
                   </p>
                 )}
@@ -77,7 +77,7 @@ const CampaignSection = ({ festival }) => {
           </div>
 
           {products.length > 0 && (
-            <div className="border-t border-[#8e1b32]/10 bg-[#fffaf4] p-5 sm:p-7">
+            <div className="border-t border-[#8e1b32]/[0.1] bg-[#fffaf4] p-5 sm:p-7">
               <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#8e1b32]">Selected winter gifts</p>
               <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
                 {products.map((product) => (

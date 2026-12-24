@@ -91,8 +91,8 @@ const WinterHamperBuilder = ({ products = [] }) => {
       id="winter-hamper-builder"
       className="relative scroll-mt-24 overflow-hidden bg-[#12372a] py-12 text-[#fffaf4] sm:py-16"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#e8bd67]/12 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-[#8e1b32]/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#e8bd67]/[0.12] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-[#8e1b32]/[0.2] blur-3xl" />
 
       <div className="container-tgs relative">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -103,13 +103,13 @@ const WinterHamperBuilder = ({ products = [] }) => {
             </span>
             <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Build a Custom Gift Selection</h2>
           </div>
-          <p className="max-w-md text-sm leading-6 text-white/70">
+          <p className="max-w-md text-sm leading-6 text-white/[0.7]">
             Select 2–4 ready-to-ship favorites, include an optional order message, and add them to your bag in one click.
           </p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-3xl border border-white/12 bg-white/[0.06] p-4 backdrop-blur-sm sm:p-6">
+          <div className="rounded-3xl border border-white/[0.12] bg-white/[0.06] p-4 backdrop-blur-sm sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f3d59b]">
               Choose 2–4 gifts ({selectedProducts.length} selected)
             </p>
@@ -125,11 +125,11 @@ const WinterHamperBuilder = ({ products = [] }) => {
                     onClick={() => toggleProduct(product._id)}
                     className={`group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all ${
                       selected
-                        ? 'border-[#f3d59b] bg-white/15 shadow-lg ring-1 ring-[#f3d59b]/60'
-                        : 'border-white/12 bg-black/15 hover:-translate-y-0.5 hover:border-white/30'
+                        ? 'border-[#f3d59b] bg-white/[0.15] shadow-lg ring-1 ring-[#f3d59b]/[0.6]'
+                        : 'border-white/[0.12] bg-black/[0.15] hover:-translate-y-0.5 hover:border-white/[0.3]'
                     }`}
                   >
-                    <div className="aspect-square w-full overflow-hidden bg-black/20">
+                    <div className="aspect-square w-full overflow-hidden bg-black/[0.2]">
                       <img
                         src={product.images?.[0]?.url}
                         alt={product.name}
@@ -152,20 +152,20 @@ const WinterHamperBuilder = ({ products = [] }) => {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[#b78a3c]/25 bg-[#fffaf4] p-6 text-[#402820] shadow-[0_24px_60px_-32px_rgba(0,0,0,0.65)]">
+          <div className="rounded-3xl border border-[#b78a3c]/[0.25] bg-[#fffaf4] p-6 text-[#402820] shadow-[0_24px_60px_-32px_rgba(0,0,0,0.65)]">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8e1b32] text-white">
                 <HiOutlineGift size={20} />
               </div>
               <div>
                 <p className="text-sm font-semibold">Your Selection</p>
-                <p className="text-xs text-[#402820]/55">{selectedProducts.length} of 4 gifts chosen</p>
+                <p className="text-xs text-[#402820]/[0.55]">{selectedProducts.length} of 4 gifts chosen</p>
               </div>
             </div>
 
-            <div className="mt-4 min-h-[104px] rounded-2xl border border-dashed border-[#402820]/15 bg-white p-4">
+            <div className="mt-4 min-h-[104px] rounded-2xl border border-dashed border-[#402820]/[0.15] bg-white p-4">
               {selectedProducts.length === 0 ? (
-                <p className="py-5 text-center text-xs text-[#402820]/45">Select items on the left to build your set.</p>
+                <p className="py-5 text-center text-xs text-[#402820]/[0.45]">Select items on the left to build your set.</p>
               ) : (
                 <div className="space-y-2">
                   {selectedProducts.map((product) => {
@@ -192,13 +192,13 @@ const WinterHamperBuilder = ({ products = [] }) => {
                 maxLength={300}
                 rows={2}
                 placeholder="Write a warm note to attach at checkout…"
-                className="mt-1.5 w-full resize-none rounded-xl border border-[#402820]/15 bg-white px-3 py-2 text-sm outline-none focus:border-[#8e1b32]/50 focus:ring-2 focus:ring-[#8e1b32]/15"
+                className="mt-1.5 w-full resize-none rounded-xl border border-[#402820]/[0.15] bg-white px-3 py-2 text-sm outline-none focus:border-[#8e1b32]/[0.5] focus:ring-2 focus:ring-[#8e1b32]/[0.15]"
               />
             </label>
 
-            <div className="mt-4 flex items-end justify-between border-t border-[#402820]/10 pt-4">
+            <div className="mt-4 flex items-end justify-between border-t border-[#402820]/[0.1] pt-4">
               <div>
-                <p className="text-xs text-[#402820]/55">Selection subtotal</p>
+                <p className="text-xs text-[#402820]/[0.55]">Selection subtotal</p>
                 <p className="mt-0.5 text-2xl font-semibold">₹{bundleTotal.toFixed(0)}</p>
               </div>
               <p className="text-right text-[11px] text-[#166534]">

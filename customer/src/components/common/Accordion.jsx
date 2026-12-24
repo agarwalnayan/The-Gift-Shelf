@@ -9,7 +9,7 @@ const Accordion = ({ items, defaultOpenKey }) => {
   const [openKey, setOpenKey] = useState(defaultOpenKey ?? items?.[0]?.key ?? null);
 
   return (
-    <div className="divide-y divide-charcoal/10 rounded-2xl border border-charcoal/10 bg-white">
+    <div className="divide-y divide-[#402820]/[0.1]">
       {items.map((item) => {
         const isOpen = openKey === item.key;
         return (
@@ -17,13 +17,15 @@ const Accordion = ({ items, defaultOpenKey }) => {
             <button
               type="button"
               onClick={() => setOpenKey(isOpen ? null : item.key)}
-              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+              className="flex w-full items-center justify-between gap-4 py-4 text-left"
               aria-expanded={isOpen}
             >
-              <span className="text-sm font-semibold text-charcoal">{item.title}</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2a1d17]">
+                {item.title}
+              </span>
               <HiChevronDown
-                size={18}
-                className={`shrink-0 text-charcoal/50 transition-transform duration-200 ${
+                size={17}
+                className={`shrink-0 text-[#742029] transition-transform duration-200 ${
                   isOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -34,7 +36,7 @@ const Accordion = ({ items, defaultOpenKey }) => {
               }`}
             >
               <div className="min-h-0">
-                <div className="px-5 pb-5 text-sm leading-relaxed text-charcoal/70">{item.content}</div>
+                <div className="pb-5 text-[13.5px] leading-relaxed text-[#402820]/[0.7]">{item.content}</div>
               </div>
             </div>
           </div>

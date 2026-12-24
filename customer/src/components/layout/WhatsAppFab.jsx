@@ -14,9 +14,8 @@ const HIDDEN_PATHS = [
 ];
 
 /**
- * Floating WhatsApp concierge button — a familiar gifting-storefront cue for
- * quick order help and bulk gifting queries. Hidden during checkout/auth flows
- * so it never competes with the primary action.
+ * Quiet gifting concierge button. Styled in the house pine rather than a
+ * bright floating badge so it sits naturally beside the storefront.
  */
 const WhatsAppFab = () => {
   const { commerce } = useMarketing();
@@ -36,11 +35,10 @@ const WhatsAppFab = () => {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with The Gift Shelf on WhatsApp"
-      className="group fixed bottom-24 right-4 z-30 inline-flex h-13 w-13 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_-10px_rgba(18,140,126,0.75)] ring-4 ring-[#25D366]/15 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1fb959] hover:shadow-[0_18px_36px_-10px_rgba(18,140,126,0.85)] md:bottom-7 md:right-6"
-      style={{ height: '3.25rem', width: '3.25rem' }}
+      className="group fixed bottom-[5.4rem] right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#f3d59b]/[0.5] bg-[#12372a] text-[#f3d59b] shadow-[0_10px_24px_-12px_rgba(18,55,42,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#742029] hover:text-[#fffaf4] md:bottom-6 md:right-6 md:h-12 md:w-12"
     >
-      <FaWhatsapp size={28} aria-hidden="true" />
-      <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-full bg-[#2a1d17] px-3.5 py-2 text-[11px] font-semibold tracking-wide text-[#fffaf4] opacity-0 shadow-lg transition-all duration-200 group-hover:opacity-100 lg:block">
+      <FaWhatsapp size={22} aria-hidden="true" />
+      <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap border border-[#402820]/[0.15] bg-[#fffdf8] px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#2a1d17] opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 lg:block">
         Gifting help on WhatsApp
       </span>
     </a>

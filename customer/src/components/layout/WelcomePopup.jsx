@@ -84,7 +84,7 @@ const WelcomePopup = ({ firstName }) => {
   const isExternal = /^https?:\/\//.test(welcomePopup.ctaLink || '');
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/50 px-4" onKeyDown={handleDialogKeyDown}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-charcoal/[0.5] px-4" onKeyDown={handleDialogKeyDown}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -99,7 +99,7 @@ const WelcomePopup = ({ firstName }) => {
           type="button"
           onClick={handleClose}
           aria-label="Close"
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-charcoal/70 hover:text-charcoal"
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.9] text-charcoal/[0.7] hover:text-charcoal"
         >
           <HiXMark size={18} />
         </button>
@@ -112,10 +112,10 @@ const WelcomePopup = ({ firstName }) => {
 
         <div className="relative p-6 text-center">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#ec4899]/10 blur-3xl" />
-            <div className="absolute -bottom-20 left-0 h-40 w-40 rounded-full bg-[#166534]/10 blur-3xl" />
-            <HiOutlineHeart className="absolute right-8 top-5 h-5 w-5 animate-pulse text-[#b21f36]/25" />
-            <HiOutlineSparkles className="absolute left-8 top-8 h-5 w-5 animate-pulse text-[#166534]/25" />
+            <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#ec4899]/[0.1] blur-3xl" />
+            <div className="absolute -bottom-20 left-0 h-40 w-40 rounded-full bg-[#166534]/[0.1] blur-3xl" />
+            <HiOutlineHeart className="absolute right-8 top-5 h-5 w-5 animate-pulse text-[#b21f36]/[0.25]" />
+            <HiOutlineSparkles className="absolute left-8 top-8 h-5 w-5 animate-pulse text-[#166534]/[0.25]" />
           </div>
           <div className="relative">
           {firstName && (
@@ -125,7 +125,7 @@ const WelcomePopup = ({ firstName }) => {
           {welcomePopup.title && (
             <h2 id={titleId} className="font-display text-xl font-semibold text-charcoal">{welcomePopup.title}</h2>
           )}
-          {welcomePopup.description && <p className="mt-2 text-sm text-charcoal/70">{welcomePopup.description}</p>}
+          {welcomePopup.description && <p className="mt-2 text-sm text-charcoal/[0.7]">{welcomePopup.description}</p>}
 
           {welcomePopup.ctaText && welcomePopup.ctaLink && (
             <div className="mt-5">

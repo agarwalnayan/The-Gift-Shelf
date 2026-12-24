@@ -44,7 +44,7 @@ const QuickViewModal = ({ product, isOpen, onClose, onAddToBag }) => {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#26130e]/55 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1a110d]/[0.55] p-0 sm:items-center sm:p-6"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -54,76 +54,76 @@ const QuickViewModal = ({ product, isOpen, onClose, onAddToBag }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-view-title"
-        className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-[2rem] bg-[#fffaf4] shadow-[0_30px_90px_-30px_rgba(38,19,14,.7)] sm:rounded-[2rem]"
+        className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-[#402820]/[0.15] bg-[#fffdf8] shadow-[0_30px_90px_-30px_rgba(26,17,13,.7)]"
       >
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label="Close quick view"
-          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#402820]/70 shadow-md backdrop-blur transition-all hover:rotate-90 hover:text-[#8e1b32]"
+          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center border border-[#402820]/[0.15] bg-[#fffdf8] text-[#402820]/[0.7] transition-colors hover:border-[#742029] hover:text-[#742029]"
         >
-          <HiXMark size={20} />
+          <HiXMark size={18} />
         </button>
 
         <div className="grid md:grid-cols-2">
-          <div className="relative min-h-[300px] overflow-hidden bg-[#f4e4d5] md:min-h-[560px]">
+          <div className="relative min-h-[280px] overflow-hidden bg-[#f1e7da] md:min-h-[540px]">
             <img
               src={product.images?.[0]?.url}
               alt={product.name}
               className="h-full w-full object-cover"
             />
-            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#26130e]/55 to-transparent" />
-            <div className="absolute bottom-5 left-5 flex flex-wrap gap-2">
+            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#1a110d]/[0.5] to-transparent" />
+            <div className="absolute bottom-4 left-4 flex flex-wrap gap-2">
               {isPersonalizable && (
-                <span className="rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#166534] shadow-sm backdrop-blur">
-                  Personalizable
+                <span className="bg-[#fffdf8]/[0.95] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#14552d]">
+                  Personalisable
                 </span>
               )}
-              <span className="rounded-full bg-[#8e1b32]/90 px-3 py-1.5 text-xs font-semibold text-white shadow-sm backdrop-blur">
-                Premium gift wrap
+              <span className="bg-[#742029] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#fffaf4]">
+                Gift-ready wrap
               </span>
             </div>
           </div>
 
-          <div className="p-6 sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8e1b32]">A thoughtful find</p>
-            <h2 id="quick-view-title" className="mt-2 font-display text-3xl font-semibold text-[#402820]">
+          <div className="flex flex-col justify-center p-6 sm:p-8">
+            <p className="tgs-kicker">A thoughtful find</p>
+            <h2 id="quick-view-title" className="mt-3 font-display text-[1.75rem] font-medium leading-[1.1] tracking-[-0.02em] text-[#2a1d17] sm:text-[2rem]">
               {product.name}
             </h2>
-            <p className="mt-3 text-2xl font-semibold text-[#402820]">₹{finalPrice}</p>
+            <p className="mt-3 font-display text-2xl font-semibold text-[#2a1d17]">₹{finalPrice}</p>
             {product.description && (
-              <p className="mt-5 line-clamp-4 text-sm leading-6 text-[#402820]/65">{product.description}</p>
+              <p className="mt-4 line-clamp-4 text-[13px] leading-relaxed text-[#402820]/[0.65]">{product.description}</p>
             )}
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-[#8e1b32]/10 bg-white p-3">
-                <HiOutlineHeart size={18} className="text-[#8e1b32]" />
-                <p className="mt-2 text-xs font-semibold text-[#402820]">Made personal</p>
+              <div className="border border-[#402820]/[0.12] p-3">
+                <HiOutlineHeart size={16} className="text-[#742029]" />
+                <p className="mt-2 text-[11px] font-medium text-[#402820]/[0.75]">Made personal</p>
               </div>
-              <div className="rounded-2xl border border-[#166534]/10 bg-white p-3">
-                <HiOutlineSparkles size={18} className="text-[#166534]" />
-                <p className="mt-2 text-xs font-semibold text-[#402820]">Beautifully wrapped</p>
+              <div className="border border-[#402820]/[0.12] p-3">
+                <HiOutlineSparkles size={16} className="text-[#b78a3c]" />
+                <p className="mt-2 text-[11px] font-medium text-[#402820]/[0.75]">Beautifully wrapped</p>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
               {!isPersonalizable && (
                 <button
                   type="button"
                   onClick={() => onAddToBag(product)}
-                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-[#8e1b32] to-[#166534] px-5 py-3 text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5"
+                  className="btn-primary flex-1"
                 >
-                  Add to gift bag
+                  Add to bag
                 </button>
               )}
               <Link
                 to={`/products/${product.slug}`}
                 onClick={onClose}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#402820]/15 bg-white px-5 py-3 text-sm font-semibold text-[#402820] transition-all hover:border-[#8e1b32]/30 hover:text-[#8e1b32]"
+                className={`${isPersonalizable ? 'btn-primary' : 'btn-secondary'} flex-1`}
               >
-                {isPersonalizable ? 'Personalize this gift' : 'View details'}
-                <HiOutlineArrowRight size={16} />
+                {isPersonalizable ? 'Personalise this gift' : 'View details'}
+                <HiOutlineArrowRight size={14} />
               </Link>
             </div>
           </div>

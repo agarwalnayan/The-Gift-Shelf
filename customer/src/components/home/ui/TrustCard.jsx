@@ -30,7 +30,7 @@ const TrustCard = ({ icon, title, description, className = '' }) => {
         <h4 className="font-display text-sm font-semibold text-charcoal">{title}</h4>
       )}
       {description && (
-        <p className="mt-1 text-xs text-charcoal/60">{description}</p>
+        <p className="mt-1 text-xs text-charcoal/[0.6]">{description}</p>
       )}
     </div>
   );

@@ -7,9 +7,8 @@ import { FESTIVE_CAMPAIGN } from '../../config/festiveCampaign.js';
 const STORAGE_KEY = 'tgs_announcement_dismissed';
 
 /**
- * Slim, dismissible festive announcement bar above the Navbar.
- * Prefers admin-configured announcementBar when enabled; falls back to
- * the editable FESTIVE_CAMPAIGN banner so marketing hooks stay live.
+ * Slim editorial announcement bar above the header. Admin-configured copy
+ * wins; otherwise the editable campaign message is shown.
  */
 const AnnouncementBar = () => {
   const { announcementBar, isLoading } = useMarketing();
@@ -43,34 +42,37 @@ const AnnouncementBar = () => {
 
   return (
     <div
-      className="relative z-40 border-b border-[#e8bd67]/25"
+      className="relative z-40"
       style={{
-        background: activeBar.backgroundColor
-          ? `linear-gradient(90deg, #3b1019 0%, ${activeBar.backgroundColor} 50%, #3b1019 100%)`
-          : '#5c1422',
+        backgroundColor: activeBar.backgroundColor || '#5c1422',
         color: activeBar.textColor || '#fdf6e7',
       }}
     >
-      <div className="container-tgs relative flex items-center justify-center gap-x-2.5 gap-y-1 px-8 py-2 text-center text-[11px] font-medium tracking-[0.02em] sm:text-xs">
+      <div className="container-tgs flex min-h-[36px] items-center justify-center gap-x-3 gap-y-1 py-2 pl-2 pr-9 text-center text-[10px] font-medium uppercase tracking-[0.15em] sm:min-h-[40px] sm:text-[10.5px]">
+        <span aria-hidden="true" className="hidden text-[#e8bd67] sm:inline">
+          ✦
+        </span>
         <span className="line-clamp-1 sm:line-clamp-none">{activeBar.message}</span>
         {activeBar.linkText && activeBar.linkUrl && (
-          isExternal ? (
-            <a
-              href={activeBar.linkUrl}
-              className="shrink-0 whitespace-nowrap font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/60 underline-offset-4 transition-colors hover:text-white"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {activeBar.linkText}
-            </a>
-          ) : (
-            <Link
-              to={activeBar.linkUrl}
-              className="shrink-0 whitespace-nowrap font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/60 underline-offset-4 transition-colors hover:text-white"
-            >
-              {activeBar.linkText}
-            </Link>
-          )
+          <span className="hidden shrink-0 sm:inline">
+            {isExternal ? (
+              <a
+                href={activeBar.linkUrl}
+                className="font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/[0.5] underline-offset-[5px] transition-colors hover:text-white"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {activeBar.linkText}
+              </a>
+            ) : (
+              <Link
+                to={activeBar.linkUrl}
+                className="font-semibold text-[#f3d59b] underline decoration-[#f3d59b]/[0.5] underline-offset-[5px] transition-colors hover:text-white"
+              >
+                {activeBar.linkText}
+              </Link>
+            )}
+          </span>
         )}
       </div>
 
@@ -79,7 +81,7 @@ const AnnouncementBar = () => {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss announcement"
-          className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#fdf6e7]/75 transition-colors hover:bg-white/10 hover:text-white"
+          className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-[#fdf6e7]/[0.65] transition-colors hover:text-white"
         >
           <HiXMark size={15} />
         </button>

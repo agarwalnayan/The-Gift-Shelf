@@ -16,7 +16,7 @@ const badges = [
 
 const TrustSection = () => {
   return (
-    <section className="border-t border-charcoal/10 bg-white py-10 sm:py-12">
+    <section className="border-t border-charcoal/[0.1] bg-white py-10 sm:py-12">
       <div className="container-tgs">
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
           {badges.map((badge) => (
@@ -26,7 +26,7 @@ const TrustSection = () => {
               </div>
               <div>
                 <p className="text-xs font-semibold text-charcoal sm:text-sm">{badge.title}</p>
-                <p className="text-[11px] text-charcoal/50 sm:text-xs">{badge.description}</p>
+                <p className="text-[11px] text-charcoal/[0.5] sm:text-xs">{badge.description}</p>
               </div>
             </div>
           ))}

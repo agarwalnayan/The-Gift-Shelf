@@ -1,3 +1,4 @@
+import { HiOutlineGift } from 'react-icons/hi2';
 import { getPromotionTiers, getPDPTierStatuses, renderProductCardBenefit } from '../../utils/promotionRenderer.js';
 
 const PromotionCard = ({ promotion, cartQuantity = 0 }) => {
@@ -12,41 +13,43 @@ const PromotionCard = ({ promotion, cartQuantity = 0 }) => {
   const isTiered = tiers && tiers.length > 0;
 
   return (
-    <div className="rounded-xl border border-[#F0D8CC] bg-[#FFF8F4] p-4 shadow-sm sm:p-5">
+    <div className="border border-[#c9a35a]/[0.35] bg-[#fbf5ea] p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#B85C38] text-white sm:h-10 sm:w-10">
-          <span className="text-base sm:text-lg">🎁</span>
-        </div>
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[#c9a35a]/[0.5] text-[#8a5a1c]">
+          <HiOutlineGift size={16} />
+        </span>
         <div className="flex-1">
           {isTiered ? (
             <>
-              <p className="text-sm font-semibold text-[#B85C38]">Save More</p>
-              <p className="mt-1 text-xs text-charcoal/60">The more you add, the more you save</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a5a1c]">
+                Save more
+              </p>
+              <p className="mt-1 text-[12px] text-[#402820]/[0.6]">The more you add, the more you save</p>
               <div className="mt-3 space-y-2">
                 {tierStatuses.map((tier, index) => (
                   <div
                     key={index}
-                    className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
+                    className={`flex items-center justify-between border px-3 py-2 text-[12.5px] ${
                       tier.isUnlocked
-                        ? 'bg-[#B85C38]/10 border border-[#B85C38]/20'
+                        ? 'border-[#12372a]/[0.25] bg-[#12372a]/[0.06]'
                         : tier.isNext
-                          ? 'bg-white border border-[#B85C38]/30 shadow-sm'
-                          : 'bg-white/60 border border-transparent'
+                          ? 'border-[#c9a35a]/[0.5] bg-white'
+                          : 'border-transparent bg-white/[0.5]'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       {tier.isUnlocked ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B85C38] text-white text-xs">✓</span>
+                        <span className="flex h-4 w-4 items-center justify-center bg-[#12372a] text-[10px] text-[#fffaf4]">✓</span>
                       ) : tier.isNext ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#B85C38] text-[10px] font-bold text-[#B85C38]">★</span>
+                        <span className="flex h-4 w-4 items-center justify-center border border-[#c9a35a] text-[9px] font-bold text-[#8a5a1c]">★</span>
                       ) : (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-charcoal/20 text-[10px] text-charcoal/40">{index + 1}</span>
+                        <span className="flex h-4 w-4 items-center justify-center border border-[#402820]/[0.2] text-[9px] text-[#402820]/[0.4]">{index + 1}</span>
                       )}
-                      <span className={`font-medium ${tier.isUnlocked ? 'text-[#B85C38]' : 'text-charcoal/70'}`}>
+                      <span className={`font-medium ${tier.isUnlocked ? 'text-[#12372a]' : 'text-[#402820]/[0.7]'}`}>
                         {tier.label}
                       </span>
                     </div>
-                    <span className={`text-sm font-semibold ${tier.isNext ? 'text-[#B85C38]' : 'text-charcoal/60'}`}>
+                    <span className={`font-semibold ${tier.isNext ? 'text-[#8a5a1c]' : 'text-[#402820]/[0.6]'}`}>
                       {tier.value}
                     </span>
                   </div>
@@ -54,10 +57,10 @@ const PromotionCard = ({ promotion, cartQuantity = 0 }) => {
               </div>
             </>
           ) : (
-            <p className="text-base font-semibold text-charcoal">{benefitText}</p>
+            <p className="text-[13px] font-medium text-[#2a1d17]">{benefitText}</p>
           )}
 
-          <div className="mt-3 flex items-center gap-1.5 text-xs text-charcoal/50">
+          <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[#402820]/[0.5]">
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>

@@ -10,7 +10,7 @@ const Input = ({ label, id, error, className = '', ...props }) => {
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={inputId} className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#402820]/60">
+        <label htmlFor={inputId} className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#402820]/[0.6]">
           {label}
         </label>
       )}

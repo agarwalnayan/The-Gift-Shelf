@@ -12,7 +12,7 @@ const InstagramGallery = () => {
           Gift Stories
         </h2>
         
-        <p className="text-base text-charcoal/60 mb-2">
+        <p className="text-base text-charcoal/[0.6] mb-2">
           See how our customers personalise their gifts
         </p>
         

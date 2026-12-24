@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { HiOutlineShieldCheck, HiOutlineTruck, HiOutlineGiftTop, HiOutlineEnvelope, HiOutlinePhone } from 'react-icons/hi2';
+import { HiOutlineShieldCheck, HiOutlineTruck, HiOutlineGiftTop, HiOutlineEnvelope, HiOutlinePhone, HiOutlineSparkles } from 'react-icons/hi2';
 import { FaFacebook, FaInstagram, FaXTwitter, FaYoutube } from 'react-icons/fa6';
 import { useMarketing } from '../../context/MarketingContext.jsx';
 
@@ -7,8 +7,9 @@ const footerLinks = [
   {
     heading: 'Shop',
     links: [
-      { label: 'All Products', to: '/products' },
+      { label: 'All Gifts', to: '/products' },
       { label: 'Categories', to: '/categories' },
+      { label: 'Collections', to: '/collections' },
       { label: 'New Arrivals', to: '/products?sort=newest' },
     ],
   },
@@ -22,24 +23,23 @@ const footerLinks = [
     ],
   },
   {
-    heading: 'Company',
+    heading: 'The House',
     links: [
-      { label: 'About Us', to: '/about' },
+      { label: 'Our Story', to: '/about' },
       { label: 'Contact', to: '/contact' },
       { label: 'Privacy Policy', to: '/privacy-policy' },
+      { label: 'Terms of Service', to: '/terms-of-service' },
     ],
   },
 ];
 
 const microTrust = [
-  { icon: HiOutlineShieldCheck, label: 'Secure Payments' },
-  { icon: HiOutlineGiftTop, label: 'Premium Packaging' },
-  { icon: HiOutlineTruck, label: 'Fast Delivery' },
+  { icon: HiOutlineShieldCheck, label: 'Secure payments' },
+  { icon: HiOutlineGiftTop, label: 'Gift-ready packaging' },
+  { icon: HiOutlineTruck, label: 'Delivered across India' },
+  { icon: HiOutlineSparkles, label: 'Hand-personalised to order' },
 ];
 
-// Social links map straight to the admin's Global Site Settings fields —
-// only rendered when a URL is actually configured, so nothing broken/empty
-// ever shows up on the storefront.
 const socialLinks = (globalConfig) => [
   { url: globalConfig.facebookUrl, icon: FaFacebook, label: 'Facebook' },
   { url: globalConfig.instagramUrl, icon: FaInstagram, label: 'Instagram' },
@@ -53,54 +53,60 @@ const Footer = () => {
   const activeSocialLinks = socialLinks(globalConfig).filter((item) => item.url);
 
   return (
-    <footer className="relative overflow-hidden border-t border-[#402820]/10 bg-[#f7f1e8]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60">
-        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#c9a35a]/10 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-[#8e1b32]/[0.06] blur-3xl" />
-      </div>
-      <div className="relative border-b border-[#8e1b32]/10">
-        <div className="container-tgs flex flex-wrap items-center justify-center gap-x-8 gap-y-3 py-5 sm:justify-between">
+    <footer className="relative overflow-hidden bg-[#12372a] text-[#fbf7f1]">
+      <div className="border-b border-[#f3d59b]/[0.15]">
+        <div className="container-tgs grid grid-cols-2 gap-x-4 gap-y-4 py-6 sm:grid-cols-4 sm:py-7">
           {microTrust.map((item) => (
-            <div key={item.label} className="flex items-center gap-2 text-xs font-medium text-[#402820]/65 sm:text-sm">
-              <item.icon size={18} className="text-[#8e1b32]" />
-              {item.label}
+            <div key={item.label} className="flex items-center gap-2.5">
+              <item.icon size={18} className="shrink-0 text-[#d8b36a]" />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fbf7f1]/[0.75]">
+                {item.label}
+              </span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="relative container-tgs grid grid-cols-1 gap-x-6 gap-y-10 py-10 text-center sm:grid-cols-2 sm:py-14 sm:text-left md:grid-cols-4">
-        <div className="flex flex-col items-center sm:col-span-2 sm:items-start md:col-span-1">
+      <div className="container-tgs grid gap-12 py-14 sm:py-16 lg:grid-cols-[1.15fr_1.85fr] lg:gap-20 lg:py-20">
+        <div>
           <Link to="/" aria-label={`${brandName} home`} className="inline-flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt=""
-              className="h-11 w-11 rounded-full border border-[#c9a35a]/30 bg-[#fffaf4] object-contain p-0.5"
-            />
-            <span className="whitespace-nowrap font-display text-lg font-semibold tracking-[-0.01em] text-[#2a1d17] sm:text-xl">{brandName}</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fbf7f1]">
+              <img src="/logo.png" alt="" className="h-11 w-11 rounded-full object-contain" />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-display text-[22px] font-semibold leading-none tracking-[-0.02em] text-[#fbf7f1]">
+                {brandName}
+              </span>
+              <span className="mt-1.5 text-[8px] font-semibold uppercase tracking-[0.25em] text-[#d8b36a]">
+                Craft your own box of happiness
+              </span>
+            </span>
           </Link>
-          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8e1b32]">Gifts made to be remembered</p>
-          <p className="mt-2 max-w-[220px] text-sm leading-relaxed text-[#402820]/65">
-            Thoughtfully curated gifts for every occasion, delivered with care.
+
+          <p className="mt-7 max-w-md font-display text-[1.9rem] font-medium italic leading-[1.15] tracking-[-0.015em] text-[#fbf7f1] sm:text-[2.2rem]">
+            Gifts made to be remembered.
+          </p>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#fbf7f1]/[0.6]">
+            Thoughtfully curated keepsakes, personalised with names, photos and words that only you could give.
           </p>
 
           {(globalConfig.contactEmail || globalConfig.contactPhone) && (
-            <div className="mt-5 space-y-2">
+            <div className="mt-7 space-y-2.5">
               {globalConfig.contactEmail && (
                 <a
                   href={`mailto:${globalConfig.contactEmail}`}
-                  className="flex items-center gap-1.5 text-[13px] text-[#402820]/65 transition-colors hover:text-[#8e1b32]"
+                  className="flex items-center gap-2 text-[13px] text-[#fbf7f1]/[0.65] transition-colors hover:text-[#f3d59b]"
                 >
-                  <HiOutlineEnvelope size={16} />
+                  <HiOutlineEnvelope size={15} className="text-[#d8b36a]" />
                   {globalConfig.contactEmail}
                 </a>
               )}
               {globalConfig.contactPhone && (
                 <a
                   href={`tel:${globalConfig.contactPhone}`}
-                  className="flex items-center gap-1.5 text-[13px] text-[#402820]/65 transition-colors hover:text-[#8e1b32]"
+                  className="flex items-center gap-2 text-[13px] text-[#fbf7f1]/[0.65] transition-colors hover:text-[#f3d59b]"
                 >
-                  <HiOutlinePhone size={16} />
+                  <HiOutlinePhone size={15} className="text-[#d8b36a]" />
                   {globalConfig.contactPhone}
                 </a>
               )}
@@ -108,7 +114,7 @@ const Footer = () => {
           )}
 
           {activeSocialLinks.length > 0 && (
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-6 flex items-center gap-3">
               {activeSocialLinks.map((item) => (
                 <a
                   key={item.label}
@@ -116,35 +122,46 @@ const Footer = () => {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={item.label}
-                  className="text-[#402820]/45 transition-colors hover:text-[#8e1b32]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f3d59b]/[0.25] text-[#fbf7f1]/[0.75] transition-colors hover:border-[#f3d59b] hover:text-[#f3d59b]"
                 >
-                  <item.icon size={18} />
+                  <item.icon size={15} />
                 </a>
               ))}
             </div>
           )}
         </div>
 
-        {footerLinks.map((section) => (
-          <div key={section.heading}>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#402820]/40">{section.heading}</p>
-            <ul className="mt-4 space-y-2.5">
-              {section.links.map((link) => (
-                <li key={link.label}>
-                  <Link to={link.to} className="text-sm text-[#402820]/70 transition-colors hover:text-[#8e1b32]">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-10">
+          {footerLinks.map((section) => (
+            <div key={section.heading}>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#d8b36a]">
+                {section.heading}
+              </p>
+              <ul className="mt-5 space-y-3">
+                {section.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="text-[13px] text-[#fbf7f1]/[0.7] transition-colors hover:text-[#f3d59b]"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="relative border-t border-[#8e1b32]/10 py-6">
-        <p className="container-tgs text-center text-[11px] tracking-[0.04em] text-[#402820]/50">
-          &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
-        </p>
+      <div className="border-t border-[#f3d59b]/[0.15]">
+        <div className="container-tgs flex flex-col items-center justify-between gap-2 py-5 text-[10px] uppercase tracking-[0.16em] text-[#fbf7f1]/[0.4] sm:flex-row">
+          <p>&copy; {new Date().getFullYear()} {brandName}. All rights reserved.</p>
+          <p className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="text-[#d8b36a]">✦</span>
+            Made with care, sent with meaning
+          </p>
+        </div>
       </div>
     </footer>
   );

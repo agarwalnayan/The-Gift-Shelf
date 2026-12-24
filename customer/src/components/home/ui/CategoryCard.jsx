@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
-import { HiOutlineArrowRight } from 'react-icons/hi2';
 
 /**
- * CategoryCard - editorial category tile:
- * warm framed image, serif title, quiet "Explore" line.
+ * Arch-framed category tile — the storefront's recurring keepsake motif.
  */
 const CategoryCard = ({ category, className = '' }) => {
   if (!category) return null;
@@ -11,39 +9,40 @@ const CategoryCard = ({ category, className = '' }) => {
   return (
     <Link
       to={`/categories/${category.slug}`}
-      className={`group flex flex-col ${className}`}
+      className={`group flex flex-col items-center ${className}`}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-[#402820]/10 bg-[#f4ede2] shadow-[0_16px_40px_-30px_rgba(42,29,23,0.45)] transition-all duration-400 group-hover:-translate-y-1.5 group-hover:border-[#c9a35a]/40 group-hover:shadow-[0_28px_60px_-35px_rgba(42,29,23,0.5)]">
-        {category.image?.url ? (
-          <img
-            src={category.image.url}
-            alt={category.name}
-            loading="lazy"
-            className="h-full w-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.06]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center font-display text-4xl text-[#402820]/20">
-            {category.name?.[0]}
+      <div className="relative w-full max-w-[196px]">
+        <div className="tgs-arch relative aspect-[3/4] overflow-hidden border border-[#c9a35a]/[0.45] bg-[#efe6da] p-[5px] transition-all duration-500 group-hover:border-[#8e1b32]/[0.45] group-hover:shadow-[0_22px_38px_-28px_rgba(64,40,32,0.55)]">
+          <div className="tgs-arch h-full w-full overflow-hidden bg-[#e7dccd]">
+            {category.image?.url ? (
+              <img
+                src={category.image.url}
+                alt={category.name}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-center transition-transform duration-[1.2s] ease-out group-hover:scale-[1.05]"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center font-display text-4xl text-[#402820]/[0.2]">
+                {category.name?.[0]}
+              </span>
+            )}
           </div>
-        )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1f1611]/45 to-transparent opacity-70" />
+        </div>
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 left-1/2 hidden -translate-x-1/2 text-[10px] text-[#c9a35a] sm:block"
+        >
+          ✦
+        </span>
       </div>
 
-      <div className="mt-3.5 flex items-start justify-between gap-2 px-1">
-        <div className="min-w-0">
-          <h3 className="font-display text-[16px] font-medium leading-snug text-[#2a1d17] transition-colors duration-300 group-hover:text-[#8e1b32] sm:text-[17px]">
-            {category.name}
-          </h3>
-          <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#402820]/45">
-            Explore gifts
-          </p>
-        </div>
-        <HiOutlineArrowRight
-          size={15}
-          aria-hidden="true"
-          className="mt-1 shrink-0 text-[#8e1b32] opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100"
-        />
-      </div>
+      <h3 className="mt-4 max-w-[190px] text-center font-display text-[16px] font-medium leading-[1.2] text-[#2a1d17] transition-colors duration-300 group-hover:text-[#742029] sm:text-[18px]">
+        {category.name}
+      </h3>
+      <p className="mt-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#402820]/[0.45]">
+        Explore gifts
+      </p>
     </Link>
   );
 };

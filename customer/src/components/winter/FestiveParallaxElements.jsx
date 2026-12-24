@@ -46,7 +46,7 @@ const FestiveParallaxElements = ({ variant = 'divider' }) => {
   return (
     <div className="relative overflow-hidden py-4 sm:py-5" aria-hidden="true">
       <div className="container-tgs flex items-center justify-center gap-4">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#b78a3c]/35 to-[#402820]/20" />
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#b78a3c]/[0.35] to-[#402820]/[0.2]" />
 
         <div
           className="flex items-center gap-3 sm:gap-5"
@@ -58,14 +58,14 @@ const FestiveParallaxElements = ({ variant = 'divider' }) => {
         >
           <PineBotanicalMotif className="hidden h-7 w-7 opacity-75 sm:block" />
           <NorthStarMotif className="h-5 w-5 opacity-85" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#402820]/65">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#402820]/[0.65]">
             Winter Edition
           </span>
           <NorthStarMotif className="h-5 w-5 opacity-85" />
           <PineBotanicalMotif className="hidden h-7 w-7 -scale-x-100 opacity-75 sm:block" />
         </div>
 
-        <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#b78a3c]/35 to-[#402820]/20" />
+        <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#b78a3c]/[0.35] to-[#402820]/[0.2]" />
       </div>
     </div>
   );

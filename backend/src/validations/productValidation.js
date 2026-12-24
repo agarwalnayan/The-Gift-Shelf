@@ -62,6 +62,24 @@ export const bulkActionSchema = Joi.object({
   action: Joi.string().valid('activate', 'deactivate', 'publish', 'draft', 'feature', 'unfeature', 'delete').required(),
 });
 
+export const bulkUpdateSchema = Joi.object({
+  updates: Joi.array().items(
+    Joi.object({
+      id: objectId.required(),
+      name: Joi.string().trim().min(2).max(150),
+      description: Joi.string().trim(),
+      shortDescription: Joi.string().trim().max(250).allow('', null),
+      price: Joi.number().min(0),
+      discountPrice: Joi.number().min(0),
+      brand: Joi.string().trim().max(100).allow('', null),
+      material: Joi.string().trim().allow('', null),
+      publishStatus: Joi.string().valid('draft', 'published'),
+      isActive: Joi.boolean(),
+      isFeatured: Joi.boolean(),
+    }).min(1)
+  ).min(1).required(),
+});
+
 export const weightSchema = Joi.object({
   value: Joi.number().min(0),
   unit: Joi.string().valid('g', 'kg'),

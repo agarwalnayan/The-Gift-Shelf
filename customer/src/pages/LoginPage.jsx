@@ -50,33 +50,30 @@ const LoginPage = () => {
   const isCheckoutFlow = location.state?.from?.pathname === '/checkout';
 
   return (
-    <div className="relative overflow-hidden bg-[#fbf7f1] px-4 py-10 sm:px-6 sm:py-16 lg:py-20">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 h-96 w-96 rounded-full bg-[#e8bd67]/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-1/4 h-96 w-96 rounded-full bg-[#12372a]/[0.07] blur-3xl" />
+    <div className="bg-transparent px-4 py-10 sm:px-6 sm:py-16 lg:py-20">
 
       <div className="container-tgs relative grid max-w-5xl items-stretch gap-8 lg:grid-cols-[1.02fr_0.98fr]">
         <AuthWinterPanel isCheckoutFlow={isCheckoutFlow} />
 
-        <div className="relative flex w-full flex-col justify-center overflow-hidden rounded-[2.25rem] border border-[#402820]/10 bg-white/95 p-6 shadow-[0_35px_80px_-45px_rgba(42,29,23,0.45)] backdrop-blur sm:p-8 lg:p-10">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[#e8bd67]/10 blur-2xl" />
+        <div className="relative flex w-full flex-col justify-center overflow-hidden border border-[#402820]/[0.12] bg-[#fffdf8] p-6 sm:p-8 lg:p-10">
 
           <div className="relative">
             {/* Quick switch tabs */}
-            <div className="mb-8 inline-flex w-full rounded-full border border-[#402820]/10 bg-[#f7f1e8] p-1">
-              <span className="flex-1 rounded-full bg-[#2a1d17] py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#fffaf4] shadow-sm">
+            <div className="mb-8 inline-flex w-full border-b border-[#402820]/[0.12]">
+              <span className="flex-1 border-b-2 border-[#742029] py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-[#742029]">
                 Sign In
               </span>
               <Link
                 to="/register"
                 state={location.state}
-                className="flex-1 rounded-full py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#402820]/55 transition-colors hover:text-[#402820]"
+                className="flex-1 border-b-2 border-transparent py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-[#402820]/[0.5] transition-colors hover:text-[#402820]"
               >
                 Create Account
               </Link>
             </div>
 
             {accountCreated && (
-              <div className="mb-6 rounded-2xl border border-[#166534]/20 bg-[#f2f7f3] px-4 py-3.5">
+              <div className="mb-6 border border-[#166534]/[0.2] bg-[#f2f6f3] px-4 py-3.5">
                 <p className="text-sm leading-relaxed text-[#14552d]">
                   Your TGS account has been created. Please sign in using the password you just created.
                 </p>
@@ -89,23 +86,23 @@ const LoginPage = () => {
                 {isCheckoutFlow ? 'Secure Checkout · Sign In' : 'Welcome back to The Gift Shelf'}
               </p>
             </div>
-            <h1 className="mt-4 font-display text-[2rem] font-semibold leading-[1.08] tracking-[-0.02em] text-[#2a1d17] sm:text-[2.5rem]">
+            <h1 className="mt-4 font-display text-[2.1rem] font-medium leading-[1.05] tracking-[-0.025em] text-[#2a1d17] sm:text-[2.6rem]">
               {isCheckoutFlow ? (
                 <>
                   Almost there —{' '}
-                  <em className="font-medium italic text-[#8e1b32]">secure your gifts.</em>
+                  <em className="font-normal italic text-[#742029]">secure your gifts.</em>
                 </>
               ) : (
                 <>
                   Welcome back to{' '}
-                  <em className="font-medium italic text-[#8e1b32]">the shelf.</em>
+                  <em className="font-normal italic text-[#742029]">the shelf.</em>
                 </>
               )}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#402820]/65">
+            <p className="mt-3 text-sm leading-relaxed text-[#402820]/[0.65]">
               {isCheckoutFlow
-                ? 'Sign in to complete your order — your festive gift bag is safely saved.'
-                : 'Access your saved gifts, live order tracking, and winter hampers.'}
+                ? 'Sign in to complete your order — your gift bag is safely saved.'
+                : 'Access your saved gifts, live order tracking, and your personal gifting shelf.'}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-4">
@@ -132,7 +129,7 @@ const LoginPage = () => {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-[36px] rounded-md text-[#402820]/45 transition-colors hover:text-[#402820] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a35a]/50"
+                  className="absolute right-3 top-[36px] rounded-md text-[#402820]/[0.45] transition-colors hover:text-[#402820] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a35a]/[0.5]"
                 >
                   {showPassword ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
                 </button>
@@ -143,7 +140,7 @@ const LoginPage = () => {
                   <HiOutlineShieldCheck size={14} />
                   Encrypted &amp; secure
                 </span>
-                <Link to="/forgot-password" className="font-medium text-[#8e1b32] underline-offset-4 hover:underline">
+                <Link to="/forgot-password" className="font-medium text-[#742029] underline-offset-4 hover:underline">
                   Forgot password?
                 </Link>
               </div>
@@ -153,12 +150,12 @@ const LoginPage = () => {
               </Button>
             </form>
 
-            <p className="mt-7 text-center text-sm text-[#402820]/60">
+            <p className="mt-7 text-center text-sm text-[#402820]/[0.6]">
               New here?{' '}
               <Link
                 to="/register"
                 state={location.state}
-                className="font-semibold text-[#8e1b32] underline-offset-4 hover:underline"
+                className="font-semibold text-[#742029] underline-offset-4 hover:underline"
               >
                 Create your free account
               </Link>

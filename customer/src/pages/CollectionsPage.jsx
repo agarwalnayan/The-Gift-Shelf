@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { HiOutlineArrowRight, HiOutlineGift } from 'react-icons/hi2';
 import { useMarketing } from '../context/MarketingContext.jsx';
+import CollectionCard from '../components/collection/CollectionCard.jsx';
 
 const assignUniqueCovers = (collections) => {
   const used = new Set();
@@ -24,85 +25,57 @@ const CollectionsPage = () => {
   const cards = useMemo(() => assignUniqueCovers(rawCollections), [rawCollections]);
 
   return (
-    <div className="relative overflow-hidden py-10 sm:py-14">
-      <div className="container-tgs relative">
-        <header className="page-banner">
-          <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/45">
-            <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-[#402820]/70">Collections</span>
-          </nav>
-          <p className="page-eyebrow">Curated Editions</p>
-          <h1 className="page-title">Gift collections, thoughtfully curated.</h1>
-          <p className="page-lead">
-            Explore curated edits shaped by occasion, style and sentiment — every collection links straight to matching gifts.
-          </p>
-        </header>
+    <div className="container-tgs page-shell">
+      <header className="page-banner">
+        <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/[0.45]">
+          <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#402820]/[0.7]">Collections</span>
+        </nav>
+        <p className="page-eyebrow">Curated editions</p>
+        <h1 className="page-title">
+          Gift collections, <em className="font-normal italic text-[#742029]">thoughtfully</em> curated.
+        </h1>
+        <p className="page-lead">
+          Curated edits shaped by occasion, style and sentiment — every collection links straight to matching gifts.
+        </p>
+      </header>
 
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl bg-[#402820]/5" />
-            ))}
-          </div>
-        ) : cards.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#402820]/15 bg-white/80 p-12 text-center">
-            <HiOutlineGift size={32} className="mx-auto text-[#b78a3c]" />
-            <p className="mt-3 font-display text-xl font-semibold text-[#402820]">New collections coming soon</p>
-            <p className="mt-1.5 text-sm text-[#402820]/60">Browse our full catalog while we curate the next seasonal edit.</p>
-            <Link to="/products" className="btn-primary mt-5 inline-flex">
-              Shop all gifts
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map(({ collection, coverImage }) => {
-              const count = collection.productCount ?? 0;
-              const hasProducts = count > 0;
-              return (
-                <Link
-                  key={collection._id}
-                  to={`/products?collection=${encodeURIComponent(collection.slug)}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#402820]/10 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#b78a3c]/45 hover:shadow-xl"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2ece3]">
-                    {coverImage ? (
-                      <img
-                        src={coverImage}
-                        alt={collection.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#12372a] to-[#5e1726] text-[#f3d59b]/80">
-                        <HiOutlineGift size={28} />
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">Curating soon</span>
-                      </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1a110d]/60 via-[#1a110d]/15 to-transparent" />
-                    <span className="absolute bottom-3 left-3 inline-flex h-6 items-center rounded-full border border-[#f3d59b]/40 bg-[#1a110d]/65 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#fdf6e7] backdrop-blur-sm">
-                      {hasProducts ? `${count} ${count === 1 ? 'gift' : 'gifts'}` : 'Coming soon'}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <h2 className="font-display text-lg font-semibold leading-snug text-[#402820] transition-colors group-hover:text-[#8e1b32] sm:text-xl">
-                      {collection.name}
-                    </h2>
-                    {collection.description && (
-                      <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.45] text-[#402820]/65">{collection.description}</p>
-                    )}
-                    <span className="mt-auto inline-flex items-center gap-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8e1b32]">
-                      {hasProducts ? 'Explore collection' : 'View collection'}
-                      <HiOutlineArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="animate-pulse">
+              <div className="aspect-[4/5] border border-[#402820]/[0.08] bg-[#efe6da]" />
+              <div className="mt-4 h-5 w-2/3 bg-[#402820]/[0.08]" />
+              <div className="mt-2 h-3 w-full bg-[#402820]/[0.05]" />
+            </div>
+          ))}
+        </div>
+      ) : cards.length === 0 ? (
+        <div className="border border-dashed border-[#402820]/[0.2] bg-[#fffdf8] px-8 py-14 text-center">
+          <HiOutlineGift size={30} className="mx-auto text-[#b78a3c]" />
+          <p className="mt-4 font-display text-2xl font-medium text-[#402820]">New collections coming soon</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-[#402820]/[0.6]">
+            Browse our full catalogue while we curate the next edit.
+          </p>
+          <Link to="/products" className="btn-primary mt-6 inline-flex">
+            Shop all gifts
+            <HiOutlineArrowRight size={14} />
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-x-5 gap-y-12 min-[460px]:grid-cols-2 sm:gap-x-7 lg:grid-cols-4">
+          {cards.map(({ collection, coverImage }, index) => (
+            <CollectionCard
+              key={collection._id}
+              collection={collection}
+              coverImage={coverImage}
+              index={index}
+              tone="light"
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

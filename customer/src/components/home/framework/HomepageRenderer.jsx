@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useMarketing } from '../../../context/MarketingContext.jsx';
 import { getSiteSettings } from '../../../api/siteSettingsApi.js';
+import { getProductsApi } from '../../../api/productApi.js';
 import EmptyState from './EmptyState.jsx';
 import HeroSkeleton from './skeletons/HeroSkeleton.jsx';
 import ProductGridSkeleton from './skeletons/ProductGridSkeleton.jsx';
@@ -11,17 +12,18 @@ import TrustStrip from '../TrustStrip.jsx';
 import FeaturedCategories from '../FeaturedCategories.jsx';
 import BudgetCollections from '../BudgetCollections.jsx';
 import WhyChooseSection from '../WhyChooseSection.jsx';
+import PersonalizationProcess from '../PersonalizationProcess.jsx';
 import ProductCarousel from '../ui/ProductCarousel.jsx';
 import HomeSection from './HomeSection.jsx';
 import FeaturedCollections from '../FeaturedCollections.jsx';
 
 /**
  * Homepage flow — calm, editorial, deliberately short:
- * Hero → promise ticker → Best Loved (4) → Collections (4) → New Arrivals (4)
- * → Categories → Budget edits → The Gift Shelf promise.
+ * Hero → promise ticker → Best Loved (4) → New Arrivals (4) → Categories
+ * → Collections (dark pine edit) → Personalisation ritual → Budget edits
+ * → The Gift Shelf promise.
  *
- * Outdated campaign blocks and duplicate trust bars are intentionally omitted
- * so the storefront reads as one cohesive premium catalogue.
+ * Admin section toggles are preserved via site settings.
  */
 const HomepageRenderer = () => {
   const {
@@ -37,6 +39,7 @@ const HomepageRenderer = () => {
   const [homepageConfig, setHomepageConfig] = useState({});
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const [error, setError] = useState(null);
+  const [topRatedFallback, setTopRatedFallback] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -59,9 +62,29 @@ const HomepageRenderer = () => {
     };
   }, []);
 
+  // If admin hasn't curated `featuredProducts`, fall back to the highest
+  // rated gifts so the "Best Loved Gifts" edit never disappears silently.
+  useEffect(() => {
+    if (isMarketingLoading || (featuredProducts && featuredProducts.length > 0)) return undefined;
+    let isMounted = true;
+
+    getProductsApi({ sort: 'rating', limit: 4 })
+      .then(({ data }) => {
+        if (isMounted) setTopRatedFallback(data?.data?.products || []);
+      })
+      .catch(() => {
+        if (isMounted) setTopRatedFallback([]);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isMarketingLoading, featuredProducts]);
+
   const config = useMemo(() => homepageConfig || {}, [homepageConfig]);
   const isSectionEnabled = (sectionKey) => config[sectionKey] !== false;
   const hasData = (data) => Array.isArray(data) && data.length > 0;
+  const bestLovedProducts = hasData(featuredProducts) ? featuredProducts : topRatedFallback;
   const shouldRenderSection = (sectionKey, data) => isSectionEnabled(sectionKey) && hasData(data);
 
   const isLoading = isMarketingLoading || isLoadingSettings;
@@ -94,25 +117,21 @@ const HomepageRenderer = () => {
 
       {isSectionEnabled('trustStrip') && <TrustStrip />}
 
-      {shouldRenderSection('featuredProducts', featuredProducts) && (
+      {isSectionEnabled('featuredProducts') && hasData(bestLovedProducts) && (
         <HomeSection background="white">
           <ProductCarousel
+            eyebrow="Most loved on the shelf"
             title="Best Loved Gifts"
-            products={featuredProducts}
-            viewAllLink="/products?featured=true"
+            products={bestLovedProducts}
+            viewAllLink="/products?sort=rating"
           />
-        </HomeSection>
-      )}
-
-      {isSectionEnabled('featuredCollections') && hasData(featuredCollections) && (
-        <HomeSection background="warm">
-          <FeaturedCollections collections={featuredCollections} />
         </HomeSection>
       )}
 
       {shouldRenderSection('newArrivals', newArrivals) && (
         <HomeSection background="white">
           <ProductCarousel
+            eyebrow="Fresh from the studio"
             title="New Arrivals"
             products={newArrivals}
             viewAllLink="/products?sort=newest"
@@ -125,6 +144,12 @@ const HomepageRenderer = () => {
           <FeaturedCategories categories={featuredCategories} />
         </HomeSection>
       )}
+
+      {isSectionEnabled('featuredCollections') && hasData(featuredCollections) && (
+        <FeaturedCollections collections={featuredCollections} />
+      )}
+
+      {isSectionEnabled('personalizationProcess') && <PersonalizationProcess />}
 
       {shouldRenderSection('budgetCollections', budgetCollections) && (
         <HomeSection background="white">

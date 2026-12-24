@@ -40,7 +40,7 @@ const ShoppingIntentSection = ({ featuredSections = [], festival }) => {
                     {section.title?.[0] || '?'}
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/[0.3] via-transparent to-transparent" />
               </div>
 
               <div className="px-5 py-5 sm:px-6 sm:py-6">

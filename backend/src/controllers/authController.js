@@ -4,6 +4,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import { generateToken, setTokenCookie, clearTokenCookie } from '../utils/generateToken.js';
+import { setCsrfCookie, clearCsrfCookie, generateCsrfToken } from '../middleware/csrfMiddleware.js';
 import { sendEmail } from '../services/emailService.js';
 import { env } from '../config/env.js';
 
@@ -20,6 +21,7 @@ export const registerUser = asyncHandler(async (req, res) => {
   const user = await User.create({ name, email, password, phone });
   const token = generateToken(user._id, user.role);
   setTokenCookie(res, token);
+  setCsrfCookie(res, generateCsrfToken());
 
   res
     .status(201)
@@ -44,12 +46,14 @@ export const loginUser = asyncHandler(async (req, res) => {
 
   const token = generateToken(user._id, user.role);
   setTokenCookie(res, token);
+  setCsrfCookie(res, generateCsrfToken());
 
   res.status(200).json(new ApiResponse(200, { user: user.toSafeObject(), token }, 'Logged in successfully'));
 });
 
 export const logoutUser = asyncHandler(async (req, res) => {
   clearTokenCookie(res);
+  clearCsrfCookie(res);
   res.status(200).json(new ApiResponse(200, null, 'Logged out successfully'));
 });
 
@@ -102,8 +106,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
   const { token } = req.params;
   const { password } = req.body;
 
-  if (!password || password.length < 8) {
-    throw new ApiError(400, 'Password must be at least 8 characters long');
+  if (!password || password.length < 10) {
+    throw new ApiError(400, 'Password must be at least 10 characters long');
   }
 
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
@@ -124,6 +128,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
   const authToken = generateToken(user._id, user.role);
   setTokenCookie(res, authToken);
+  setCsrfCookie(res, generateCsrfToken());
 
   res
     .status(200)

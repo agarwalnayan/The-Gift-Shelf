@@ -29,9 +29,9 @@ class ErrorBoundary extends Component {
 
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#fffaf4] px-6 text-center">
-        <div className="max-w-md rounded-2xl border border-charcoal/10 bg-white p-8 shadow-sm">
+        <div className="max-w-md rounded-2xl border border-charcoal/[0.1] bg-white p-8 shadow-sm">
           <h1 className="font-display text-2xl font-semibold text-charcoal">Something went wrong</h1>
-          <p className="mt-2 text-sm text-charcoal/60">
+          <p className="mt-2 text-sm text-charcoal/[0.6]">
             We hit an unexpected problem while loading this page. Your cart and account are safe.
           </p>
           <button

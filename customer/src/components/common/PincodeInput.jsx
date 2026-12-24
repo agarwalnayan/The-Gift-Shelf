@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HiMagnifyingGlass, HiXMark, HiCheck, HiExclamationTriangle } from 'react-icons/hi2';
+import { HiXMark, HiCheck, HiExclamationTriangle } from 'react-icons/hi2';
 import axiosInstance from '../../api/axiosInstance.js';
 
 const PincodeInput = ({ 
@@ -8,7 +8,8 @@ const PincodeInput = ({
   onCityStateFound, 
   className = '',
   placeholder = 'Enter 6-digit PIN code',
-  disabled = false 
+  disabled = false,
+  id,
 }) => {
   const [pincode, setPincode] = useState(value || '');
   const [loading, setLoading] = useState(false);
@@ -83,18 +84,19 @@ const PincodeInput = ({
     <div className={`relative ${className}`}>
       <div className="relative">
         <input
+          id={id}
           type="text"
           value={pincode}
           onChange={handlePincodeChange}
           placeholder={placeholder}
           disabled={disabled}
           maxLength={6}
-          className={`input-field pr-20 ${error ? 'border-red-300 focus:border-red-500' : ''}`}
+          className={`input-field pr-10 ${error ? 'border-red-300 focus:border-red-500' : ''}`}
         />
         
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {loading && (
-            <div className="text-charcoal/40 text-xs">Looking up...</div>
+            <div className="text-charcoal/[0.4] text-xs">Looking up...</div>
           )}
           
           {success && !loading && (
@@ -109,7 +111,7 @@ const PincodeInput = ({
             <button
               type="button"
               onClick={handleClear}
-              className="text-charcoal/40 hover:text-charcoal"
+              className="text-charcoal/[0.4] hover:text-charcoal"
             >
               <HiXMark size={16} />
             </button>

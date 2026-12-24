@@ -21,8 +21,8 @@ const PromoBannerSection = ({ banners, startIndex = 0 }) => {
         />
       )}
       {(banner.title || banner.subtitle) && (
-        <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-charcoal/60 via-transparent to-transparent p-5">
-          {banner.subtitle && <p className="text-xs font-medium uppercase tracking-wide text-cream/80">{banner.subtitle}</p>}
+        <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-charcoal/[0.6] via-transparent to-transparent p-5">
+          {banner.subtitle && <p className="text-xs font-medium uppercase tracking-wide text-cream/[0.8]">{banner.subtitle}</p>}
           {banner.title && <p className="mt-1 font-display text-lg font-semibold text-cream">{banner.title}</p>}
         </div>
       )}

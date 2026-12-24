@@ -29,7 +29,7 @@ const OccasionCard = ({ item, className = '' }) => {
           {item.name?.[0]}
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-charcoal/70 via-charcoal/5 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-charcoal/[0.7] via-charcoal/[0.05] to-transparent" />
       <p className="absolute bottom-4 left-4 font-display text-base font-semibold text-cream sm:text-lg">
         {item.name}
       </p>

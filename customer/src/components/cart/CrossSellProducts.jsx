@@ -59,14 +59,14 @@ const CrossSellProducts = ({ excludeProductIds = [], limit = 4, compact = false 
   const displayLimit = compact ? 2 : 4;
 
   return (
-    <div className="mt-4 border-t border-[#402820]/10 pt-5">
+    <div className="mt-4 border-t border-[#402820]/[0.1] pt-5">
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-px w-5 bg-[#c9a35a]" />
         <p className="font-display text-lg font-semibold text-[#2a1d17]">You may also like</p>
       </div>
       {isBundleActive && (
         <div className="mt-2 flex items-center gap-2 text-xs font-medium text-[#14552d]">
-          <span className="flex items-center gap-1 rounded-full border border-[#c9a35a]/30 bg-[#faf5ec] px-2.5 py-1 text-[#402820]">
+          <span className="flex items-center gap-1 rounded-full border border-[#c9a35a]/[0.3] bg-[#faf5ec] px-2.5 py-1 text-[#402820]">
             <HiOutlineSparkles size={12} className="text-[#b78a3c]" /> Bundle: Save ₹{bundleSavings}
           </span>
         </div>

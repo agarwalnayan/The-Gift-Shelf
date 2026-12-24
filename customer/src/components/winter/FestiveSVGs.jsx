@@ -190,7 +190,7 @@ export const OrnamentDropGraphic = ({ className = 'w-8 h-14' }) => (
 export const FrostEdgeAccent = ({ className = 'w-16 h-0.5', flip = false }) => (
   <div
     aria-hidden="true"
-    className={`pointer-events-none rounded-full bg-gradient-to-r from-[#e8bd67]/70 via-white/90 to-transparent ${className}`}
+    className={`pointer-events-none rounded-full bg-gradient-to-r from-[#e8bd67]/[0.7] via-white/[0.9] to-transparent ${className}`}
     style={flip ? { transform: 'scaleX(-1)' } : undefined}
   />
 );

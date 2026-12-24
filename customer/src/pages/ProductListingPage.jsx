@@ -142,10 +142,10 @@ const ProductListingPage = () => {
 
   return (
     <div className="container-tgs page-shell">
-      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/45">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#402820]/[0.45]">
         <Link to="/" className="transition-colors hover:text-[#8e1b32]">Home</Link>
         <span aria-hidden="true">/</span>
-        <span className="text-[#402820]/70">{pageTitle}</span>
+        <span className="text-[#402820]/[0.7]">{pageTitle}</span>
       </nav>
 
       <header className="page-banner">
